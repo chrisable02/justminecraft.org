@@ -1,13 +1,15 @@
 (()=>{'use strict';
 const A='https://auth.justminecraft.org';
 const INTERVAL=5*60*1000;
-let lastBeat=0,inFlight=false;
+let lastBeat=0,inFlight=false;const key='jmc:lastHeartbeat';
 const beat=async()=>{
   if(document.hidden||inFlight||Date.now()-lastBeat<INTERVAL)return;
+  try{if(Date.now()-Number(localStorage.getItem(key)||0)<INTERVAL)return;}catch{}
   lastBeat=Date.now();
   inFlight=true;
   try{
-    await fetch(A+'/heartbeat',{method:'POST',credentials:'include',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({page:location.pathname})});
+    const response=await fetch(A+'/heartbeat',{method:'POST',credentials:'include',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({page:location.pathname})});
+    if(response.ok)try{localStorage.setItem(key,String(Date.now()))}catch{}
   }catch{}finally{inFlight=false}
 };
 beat();

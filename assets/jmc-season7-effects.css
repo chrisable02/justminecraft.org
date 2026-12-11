@@ -70,3 +70,7 @@
 #s7Preview .s7-final-burst.explode i{animation:s7smoke .75s ease-out both}
 @keyframes s7smoke{0%{opacity:1;transform:translate(0,0) scale(.45);background:#fff}25%{opacity:1;transform:translate(calc(var(--dx)*.45),calc(var(--dy)*.45)) scale(1.6)}65%{opacity:.75;transform:translate(var(--dx),var(--dy)) scale(1.2)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.7)}}
 @media(prefers-reduced-motion:reduce){#s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{animation:none!important}}
+
+#s7Preview .s7-final-burst i{width:clamp(48px,9vw,90px);height:clamp(48px,9vw,90px);margin:0;left:0;top:0;translate:-50% -50%}
+#s7Preview .s7-final-burst.explode i{animation-duration:.95s}
+@media(max-width:600px){#s7Preview .s7-final-burst{scale:.65}}

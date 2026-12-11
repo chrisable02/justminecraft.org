@@ -12,7 +12,7 @@ const season6Featured=[
 ];
 for(let i=season6Featured.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[season6Featured[i],season6Featured[j]]=[season6Featured[j],season6Featured[i]]}
 const featuredGallery=document.getElementById("featuredGallery");
-season6Featured.slice(0,4).forEach(p=>{const card=document.createElement("article");card.className="card";card.dataset.title=p.title;card.dataset.category="season6";card.dataset.credit=p.credit;card.innerHTML='<img class="gallery-img" loading="lazy" decoding="async" src="'+p.src+'" alt="'+p.title.replace(/"/g,"&quot;")+'"><div class="card-label">'+p.title+'</div>';featuredGallery.appendChild(card)});
+season6Featured.slice(0,4).forEach(p=>{const card=document.createElement("article");card.className="card";card.dataset.title=p.title;card.dataset.category="season6";card.dataset.credit=p.credit;card.innerHTML='<img class="gallery-img" loading="lazy" decoding="async" src="/assets/thumbs/'+p.src.split('/').pop()+'.webp" data-full-src="'+p.src+'" alt="'+p.title.replace(/"/g,"&quot;")+'"><div class="card-label">'+p.title+'</div>';featuredGallery.appendChild(card)});
 
 // Lightweight JMC motion effects
 const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -25,7 +25,7 @@ if(!reducedMotion){
 
 const modal=document.getElementById('modal'), modalTitle=document.getElementById('modalTitle'), modalCredit=document.getElementById('modalCredit'), modalArt=document.getElementById('modalArt');
 document.querySelectorAll('.gallery-filter').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.gallery-filter').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const filter=btn.dataset.filter;document.querySelectorAll('.gallery .card').forEach(card=>card.style.display=(filter==='all'||card.dataset.category===filter)?'':'none');}));
-document.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>{ modalTitle.textContent=card.dataset.title; modalCredit.textContent=`Screenshot by ${card.dataset.credit || 'JMC community'}`; const img=card.querySelector('.gallery-img'); modalArt.replaceChildren();if(img){const full=document.createElement('img');full.src=img.src;full.alt=card.dataset.title||'';modalArt.append(full)}else{modalArt.textContent=(card.dataset.title||'').toUpperCase()} modal.classList.add('open'); }));
+document.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>{ modalTitle.textContent=card.dataset.title; modalCredit.textContent=`Screenshot by ${card.dataset.credit || 'JMC community'}`; const img=card.querySelector('.gallery-img'); modalArt.replaceChildren();if(img){const full=document.createElement('img');full.src=img.dataset.fullSrc||img.src;full.alt=card.dataset.title||'';modalArt.append(full)}else{modalArt.textContent=(card.dataset.title||'').toUpperCase()} modal.classList.add('open'); }));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))modal.classList.remove('open')});
 modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
 document.querySelectorAll('.mini-copy').forEach(btn=>btn.addEventListener('click',async()=>{const old=btn.textContent;try{await navigator.clipboard.writeText(btn.dataset.copy);btn.textContent='✓ Copied!';btn.classList.remove('copied');void btn.offsetWidth;btn.classList.add('copied');setTimeout(()=>{btn.textContent=old;btn.classList.remove('copied')},1200)}catch(e){btn.textContent='Copy manually'}}));

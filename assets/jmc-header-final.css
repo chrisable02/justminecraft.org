@@ -14,3 +14,13 @@ html body header.nav .nav-cta{font-size:14px!important;line-height:1.2!important
 html body header.nav .nav-links>a{font-family:inherit!important;letter-spacing:normal!important;line-height:1.2!important}
 html body header.nav .staff-nav-link[hidden],.mobile-drawer .staff-nav-link[hidden]{display:none!important}
 @media(max-width:900px){html body header.nav .jmc-login{font-size:10px!important;min-height:38px!important}html body header.nav .jmc-user-btn{min-height:38px!important}}
+
+/* Exact header box geometry across page-specific flex and grid defaults. */
+html body header.nav{display:block!important;box-sizing:border-box!important;height:72px!important;min-height:72px!important;max-height:72px!important}
+html body header.nav .container.nav-inner{height:71px!important;min-height:71px!important;max-height:71px!important;align-items:center!important;align-content:center!important}
+html body header.nav .jmc-auth{align-self:center!important;align-items:center!important;height:42px!important;padding:0!important;border:0!important;line-height:1.2!important}
+html body header.nav .jmc-user-btn,html body header.nav .jmc-login{height:42px!important;max-height:42px!important;margin:0!important;align-self:center!important;align-items:center!important;justify-content:center!important;appearance:none!important;vertical-align:middle!important}
+html body header.nav .jmc-user-btn{border:1px solid rgba(139,234,53,.28)!important;background:rgba(139,234,53,.06)!important}
+html body header.nav .nav-links{align-self:center!important;align-items:center!important}
+@media(max-width:1099px){html body header.nav .container.nav-inner{width:calc(100% - 26px)!important;max-width:none!important;gap:8px!important}}
+@media(max-width:900px){html body header.nav .jmc-auth,html body header.nav .jmc-user-btn,html body header.nav .jmc-login{height:38px!important;max-height:38px!important}}

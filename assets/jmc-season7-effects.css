@@ -60,3 +60,13 @@
 
 #s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{animation:s7zeroshake .95s linear both}
 @media(prefers-reduced-motion:reduce){#s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{animation:none!important}}
+
+#s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{color:#a4ed57;text-shadow:0 0 35px #8bea35;animation:s7tntflash .5s steps(1,end) infinite}
+#s7Preview[data-final="count"] .s7-finale[data-second="2"]>span{animation-duration:.33s}
+#s7Preview[data-final="count"] .s7-finale[data-second="1"]>span{animation-duration:.2s}
+@keyframes s7tntflash{0%,100%{color:#a4ed57;text-shadow:0 0 35px #8bea35;transform:scale(1)}50%{color:#fff;text-shadow:0 0 24px #fff;transform:scale(1.08)}}
+#s7Preview .s7-final-burst{z-index:4}
+#s7Preview .s7-final-burst i{width:42px;height:42px;background:var(--c);box-shadow:none;clip-path:polygon(25% 0,75% 0,75% 12%,88% 12%,88% 25%,100% 25%,100% 75%,88% 75%,88% 88%,75% 88%,75% 100%,25% 100%,25% 88%,12% 88%,12% 75%,0 75%,0 25%,12% 25%,12% 12%,25% 12%);margin:-21px}
+#s7Preview .s7-final-burst.explode i{animation:s7smoke .75s ease-out both}
+@keyframes s7smoke{0%{opacity:1;transform:translate(0,0) scale(.45);background:#fff}25%{opacity:1;transform:translate(calc(var(--dx)*.45),calc(var(--dy)*.45)) scale(1.6)}65%{opacity:.75;transform:translate(var(--dx),var(--dy)) scale(1.2)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.7)}}
+@media(prefers-reduced-motion:reduce){#s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{animation:none!important}}

@@ -37,3 +37,7 @@ html body header.nav .nav-links>a[aria-current="page"]::after,html body header.n
 /* Explicit active indicator independent of legacy pseudo-element rules. */
 html body header.nav .nav-links>a[aria-current="page"]{position:relative!important}
 html body header.nav .nav-links>a[aria-current="page"]::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-10px!important;width:100%!important;height:2px!important;background:#8bea35!important;border-radius:3px!important;opacity:1!important;visibility:visible!important;transform:none!important}
+
+/* Dedicated indicator avoids page-specific pseudo-element conflicts. */
+html body header.nav .nav-links>a[aria-current]::after{content:none!important}
+html body header.nav .nav-links>a[aria-current]::before{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-10px!important;height:2px!important;background:#8bea35!important;border-radius:3px!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:none!important}

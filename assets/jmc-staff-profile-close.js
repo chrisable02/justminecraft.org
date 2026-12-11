@@ -1,0 +1,2 @@
+
+(()=>{const modal=document.getElementById('playerProfileModal'),btn=document.getElementById('profileClose');if(!modal)return;const close=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true')};btn?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();close()});modal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close()})})();

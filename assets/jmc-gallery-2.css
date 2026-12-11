@@ -1,0 +1,5 @@
+
+.filters{display:flex;gap:8px;flex-wrap:nowrap;margin:25px 0;max-width:100%;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}
+.filters button{flex:0 0 auto;padding:9px 13px;border-radius:99px;border:1px solid var(--line);background:#ffffff08;color:var(--muted);font-weight:800}
+.filters button.active{background:#8bea35!important;color:#102006!important;border-color:#8bea35!important}
+.gallery-content{padding-top:32px!important}

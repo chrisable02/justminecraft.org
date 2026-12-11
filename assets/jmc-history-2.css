@@ -1,0 +1,7 @@
+
+@media(min-width:901px){
+body header.nav .container.nav-inner{width:min(1160px,calc(100% - 40px))!important;max-width:1160px!important;height:72px!important;margin:0 auto!important;padding:0!important;display:grid!important;grid-template-columns:220px minmax(0,1fr) 310px!important;gap:20px!important;align-items:center!important}
+body header.nav .nav-links{justify-self:center!important;display:flex!important;align-items:center!important;gap:20px!important;white-space:nowrap!important}
+body header.nav .nav-cta{width:auto!important;max-width:none!important;white-space:nowrap!important;line-height:1.2!important;min-height:42px!important;padding:10px 15px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+body header.nav .jmc-auth{width:auto!important;min-width:0!important;max-width:160px!important}
+}

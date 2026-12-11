@@ -57,3 +57,6 @@
 #s7Preview[data-final="live"] .s7-finale{height:clamp(115px,16vw,170px);overflow:visible}
 #s7Preview[data-final="live"] .s7-finale>span{color:#8bea35;font-size:clamp(42px,8vw,96px);white-space:nowrap;text-shadow:0 0 35px #8bea35;animation:s7liveburst .8s cubic-bezier(.15,.8,.25,1) both}
 @media(prefers-reduced-motion:reduce){#s7Preview[data-final] .s7-finale>span{animation:none!important}}
+
+#s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{animation:s7zeroshake .95s linear both}
+@media(prefers-reduced-motion:reduce){#s7Preview[data-final="count"] .s7-finale[data-urgent="1"]>span{animation:none!important}}

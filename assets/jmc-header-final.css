@@ -33,3 +33,7 @@ html body header.nav .container.nav-inner{position:absolute!important;top:0!impo
 
 /* Keep the current page underline visible after hover ends. */
 html body header.nav .nav-links>a[aria-current="page"]::after,html body header.nav .nav-links>a.active::after{right:0!important}
+
+/* Explicit active indicator independent of legacy pseudo-element rules. */
+html body header.nav .nav-links>a[aria-current="page"]{position:relative!important}
+html body header.nav .nav-links>a[aria-current="page"]::after{content:""!important;display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:-10px!important;width:100%!important;height:2px!important;background:#8bea35!important;border-radius:3px!important;opacity:1!important;visibility:visible!important;transform:none!important}

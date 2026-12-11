@@ -29,41 +29,18 @@ header.nav .jmc-login,header.nav .jmc-user-btn{max-width:152px!important}
 @media(max-width:900px){header.nav .jmc-auth{width:46px!important;min-width:46px!important;margin-right:50px!important}.jmc-auth .jmc-login{position:absolute!important;right:50px!important;width:max-content!important;max-width:none!important}}
 
 
-/* jmc-header-zero-shift */
-
+/* Desktop header defaults; responsive refinements follow below. */
 @media(min-width:901px){
-header.nav .container.nav-inner{display:grid!important;grid-template-columns:220px minmax(0,1fr) 180px!important;gap:20px!important}
+header.nav .container.nav-inner{display:grid!important;grid-template-columns:220px minmax(0,1fr) 310px!important;gap:20px!important}
 header.nav .brand{justify-self:start!important}
 header.nav .nav-links{justify-self:center!important}
-header.nav .jmc-auth{grid-column:3!important;grid-row:1!important;justify-self:end!important;width:180px!important;min-width:180px!important;margin:0!important}
-header.nav .nav-cta{grid-column:3!important;grid-row:1!important;justify-self:end!important;margin:0!important}
-header.nav .jmc-auth:not(.auth-ready){visibility:hidden!important}
-header.nav .jmc-auth.auth-ready{visibility:visible!important}
-header.nav .jmc-auth.auth-ready~.nav-cta[style*="display: none"]{display:none!important}
-}
-
-
-/* jmc-nonmember-header-fix */
-
-@media(min-width:901px){
-header.nav .container.nav-inner{grid-template-columns:220px minmax(0,1fr) 310px!important}
-header.nav .jmc-auth{grid-column:3!important;grid-row:1!important;justify-self:end!important;width:auto!important;min-width:0!important}
-header.nav .nav-cta{grid-column:3!important;grid-row:1!important;justify-self:end!important}
-header.nav .jmc-auth.auth-ready:not(.logged-in)+.nav-cta{margin-left:0!important}
-header.nav .jmc-auth.logged-in + .nav-cta:not([style*="display: none"]){margin-right:160px!important}
-}
-
-
-/* jmc-header-action-layout */
-
-@media(min-width:901px){
-header.nav .container.nav-inner{grid-template-columns:220px minmax(0,1fr) 310px!important}
 header.nav .jmc-auth{grid-column:3!important;grid-row:1!important;justify-self:end!important;width:auto!important;min-width:0!important;margin:0!important}
 header.nav .nav-cta{grid-column:3!important;grid-row:1!important;justify-self:end!important;margin:0!important}
+header.nav .jmc-auth.auth-ready~.nav-cta[style*="display: none"]{display:none!important}
+header.nav .jmc-auth.auth-ready:not(.logged-in)+.nav-cta{margin-left:0!important}
 header.nav .jmc-auth:not(.logged-in)+.nav-cta:not([style*="display: none"]){margin-right:175px!important}
 header.nav .jmc-auth.logged-in+.nav-cta:not([style*="display: none"]){margin-right:165px!important}
 }
-
 
 /* jmc-mobile-auth-layout-v2 */
 

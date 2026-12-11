@@ -1,0 +1,12 @@
+
+.hero{grid-template-rows:1fr auto;overflow:visible}
+.hero .online-players-section{position:relative;z-index:3;width:100%;padding:12px 0 18px;background:transparent!important;border:0!important;align-self:end}
+.hero .online-players-section>.container{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.hero .online-players-head{margin:0;align-items:center;gap:10px;flex-direction:row}
+.hero .online-players-head .kicker{display:none}
+.hero .online-players-head h2{font-size:17px;margin:0;white-space:nowrap}
+.hero .player-head-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:none}
+.hero .player-chip{width:76px}
+.hero .player-head{width:44px;height:44px}
+.hero .player-updated{margin:0;font-size:11px}
+@media(max-width:560px){.hero .online-players-section>.container{gap:10px}.hero .online-players-section{overflow:visible}.hero .player-chip{width:65px}}

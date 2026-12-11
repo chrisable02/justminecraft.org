@@ -8,11 +8,11 @@
 
 /* jmc-role-badges-style */
 
-.jmc-account-roles{display:flex;flex-wrap:wrap;gap:5px;padding:9px 5px 4px}.jmc-role{display:inline-block;padding:4px 6px;border:1px solid;border-radius:5px;font-size:8px;font-weight:900;line-height:1;letter-spacing:.02em}
+
 
 
 /* jmc-account-role-badges */
-.jmc-account-roles{display:flex;flex-wrap:wrap;gap:5px;padding:9px 5px 4px}.jmc-role-badge{display:inline-block;padding:4px 6px;border:1px solid;border-radius:5px;font-size:8px;font-weight:900;line-height:1;letter-spacing:.02em}
+.jmc-account-roles{display:flex;flex-wrap:wrap;gap:5px;padding:9px 5px 4px}.jmc-role,.jmc-role-badge{display:inline-block;padding:4px 6px;border:1px solid;border-radius:5px;font-size:8px;font-weight:900;line-height:1;letter-spacing:.02em}
 
 /* jmc-role-name-color-fix */
 .jmc-user-btn #jmcUserName{color:inherit}.jmc-user-btn #jmcUserName[style]{text-shadow:none}

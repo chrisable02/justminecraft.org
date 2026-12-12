@@ -9,3 +9,11 @@ main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-con
 main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) > .container > p{font-size:16px!important;line-height:1.7!important;color:#9daaa1!important;max-width:780px!important;margin:0!important}
 main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) + .section{border-top:0!important}
 @media(max-width:620px){main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)){padding:48px 0 32px!important}main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) > .container{width:calc(100% - 28px)!important;min-height:190px}}
+
+/* Identical interior hero canvas and divider at each breakpoint. */
+main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)){height:320px!important;min-height:320px!important;max-height:320px!important;background:radial-gradient(ellipse 650px 280px at 50% 0,rgba(139,234,53,.11),transparent 100%),#0b1510!important;isolation:isolate}
+main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content))::before,main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content))::after{content:none!important;display:none!important}
+main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) > .container{background:none!important;min-height:0!important}
+main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) > .container::before,main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) > .container::after{content:none!important;display:none!important}
+@media(max-width:620px){main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)){height:310px!important;min-height:310px!important;max-height:310px!important}}
+@media(max-width:380px){main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)){height:350px!important;min-height:350px!important;max-height:350px!important}}

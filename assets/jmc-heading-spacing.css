@@ -21,3 +21,8 @@ main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-con
 /* Reset underlying page gradients, then paint exactly one shared hero glow. */
 html:has(main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content))),body:has(main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content))),body:has(main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content))) .root,main:has(> :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content))){background:#07100d!important}
 html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)){background:radial-gradient(ellipse 650px 260px at 50% 0px,rgba(139,234,53,.14) 0%,rgba(139,234,53,.055) 48%,transparent 100%),#07100d!important;background-repeat:no-repeat!important;background-size:100% 100%!important;box-shadow:none!important}
+
+/* Flat content canvas below the shared intro divider; preserve cards and hero. */
+html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) ~ section{background:#07100d!important;box-shadow:none!important}
+html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) ~ section::before,html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) ~ section::after{content:none!important;display:none!important}
+html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) ~ section > .container{background-image:none!important}

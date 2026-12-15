@@ -14,9 +14,9 @@ html body header.nav .nav-links>a{display:block;position:relative;color:#b6c0b9!
 html body header.nav .nav-links>a[aria-current]{color:#a4ed57!important}
 html body header.nav .nav-links>a:hover{color:#fff!important}
 html body header.nav .nav-links>a::before,html body header.nav .nav-links>a::after{content:none!important;display:none!important}
-header.nav .header-indicator{position:absolute;bottom:1px;left:0;height:2px;background:#8bea35;border-radius:3px;pointer-events:none;visibility:hidden}
+header.nav .header-indicator{position:absolute;bottom:1px;left:0;height:2px;width:1px;transform-origin:left center;will-change:transform;background:#8bea35;border-radius:3px;pointer-events:none;visibility:hidden}
 header.nav .indicator-ready .header-indicator{visibility:visible}
-header.nav .header-indicator.animate{transition:transform .24s ease,width .24s ease}
+header.nav .header-indicator.animate{transition:transform .16s cubic-bezier(.2,.75,.25,1)}
 html body header.nav .jmc-auth{grid-column:3;grid-row:1;justify-self:end;position:relative!important;display:flex!important;align-items:center;flex-shrink:0;width:auto!important;margin:0!important}
 html body header.nav .jmc-auth:not(.logged-in){margin-right:114px!important}
 header.nav .jmc-login,header.nav .jmc-user-btn{height:42px;min-height:42px;align-items:center;justify-content:center;white-space:nowrap;font:800 12px/1.2 system-ui,sans-serif}

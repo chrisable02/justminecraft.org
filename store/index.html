@@ -16,7 +16,7 @@ const members=await window.jmcPublicMembers(),people=new Map();
 for(const m of members){const name=m.minecraft_name.trim(),roles=new Set(m.roles.map(r=>String(r?.name||'').toLowerCase())),rank=ranks.find(r=>roles.has(r));if(!rank)continue;const key=name.toLowerCase(),old=people.get(key);if(!old||ranks.indexOf(rank)<ranks.indexOf(old.rank))people.set(key,{name,rank});}
 const list=[...people.values()].sort((a,b)=>ranks.indexOf(a.rank)-ranks.indexOf(b.rank)||a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
 const key=JSON.stringify(list);if(key!==lastKey){wall.replaceChildren(...list.map(({name,rank})=>{const el=document.createElement('div');el.className='supporter-entry';const head=document.createElement('img');head.className='supporter-head';head.alt='';head.loading='lazy';window.jmcSkin(head,name,64);const label=document.createElement('strong');label.textContent=name;const tag=tags.get(rank)?.cloneNode();el.append(head,label);if(tag)el.append(tag);return el}));lastKey=key;}
-status.textContent=list.length?list.length+' community supporter'+(list.length===1?'':'s'):'No supporters to display yet.';
-}catch(e){status.textContent=lastKey===null?'Supporter directory temporarily unavailable.':'Unable to refresh supporters — showing last known ranks.';}finally{busy=false;}}
+status.hidden=list.length>0;status.textContent=list.length?'':'No supporters to display yet.';
+}catch(e){status.hidden=false;status.textContent=lastKey===null?'Supporter directory temporarily unavailable.':'Unable to refresh supporters — showing last known ranks.';}finally{busy=false;}}
 refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});})();
 </script></body></html>

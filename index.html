@@ -130,6 +130,14 @@ html.header-test body header.nav .nav-links>a[aria-current]{color:#a4ed57!import
 html.header-test body header.nav .jmc-auth{flex:0 0 auto}
 .header-test .header-indicator{bottom:0}
 @media(max-width:1190px){html.header-test body header.nav .nav-links{display:none!important}html.header-test body header.nav .mobile-menu-btn{display:block!important}html.header-test body header.nav .brand{margin-right:auto}html.header-test body header.nav .container.nav-inner{gap:10px!important;width:calc(100% - 28px)!important}}
+</style><style>
+@media(min-width:1191px){
+html.header-test body header.nav .container.nav-inner{width:min(1540px,calc(100% - 40px))!important;gap:clamp(12px,1.2vw,20px)!important}
+html.header-test body header.nav .nav-links{gap:clamp(10px,1.15vw,20px)}
+html.header-test body header.nav .nav-links>a{font-size:clamp(14px,1.05vw,16px)!important;font-weight:650!important}
+}
+html.header-test body header.nav .nav-cta{flex:0 0 auto!important;white-space:nowrap!important;min-width:max-content!important;padding-inline:16px!important}
+html.header-test body header.nav .jmc-auth{flex-shrink:0!important}
 </style></head>
 <body>
 <div class="root">

@@ -32,3 +32,7 @@ html body header.nav .jmc-auth:has(.jmc-login:not([hidden])){margin-right:114px!
 html body header.nav .jmc-auth:has(.jmc-user-btn:not([hidden])){margin-right:0!important}
 }
 @media(min-width:1191px) and (max-width:1390px){html body header.nav .container.nav-inner{grid-template-columns:minmax(165px,1fr) auto minmax(245px,1fr)!important}html body header.nav .nav-links{gap:14px!important}}
+
+/* Suppress all legacy link decorations, including high-specificity active rules. */
+html body header.nav .nav-links > a:is([aria-current],.active,:hover,:focus,:focus-visible, :not([aria-current]))::before,html body header.nav .nav-links > a:is([aria-current],.active,:hover,:focus,:focus-visible, :not([aria-current]))::after{content:none!important;display:none!important;background:none!important;box-shadow:none!important}
+html body header.nav .nav-links > a{border-bottom:0!important;box-shadow:none!important;text-decoration:none!important;background-image:none!important}

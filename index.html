@@ -42,6 +42,7 @@
 <script>if(new URLSearchParams(location.search).get('heropreview')==='1')document.documentElement.classList.add('jmc-hero-test');</script>
 <style>
 .jmc-hero-test .hero{isolation:isolate;background:#09150e}
+.jmc-hero-test .hero::before{content:none!important;display:none!important}
 .jmc-hero-test .hero-art{display:none}
 .jmc-hero-test .hero-test-bg{position:absolute;inset:0;z-index:-2;background-position:center;background-size:cover;opacity:0;transition:opacity 2s ease;pointer-events:none}
 .jmc-hero-test .hero-test-bg.active{opacity:1}

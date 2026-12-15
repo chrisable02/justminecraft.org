@@ -1,5 +1,5 @@
 
-/* assets/jmc-home-1.css */
+/* assets/jmc-home-base.css */
 
 :root {
   --bg: #07100d;
@@ -21,7 +21,7 @@ button, a { font: inherit; }
 a { color: inherit; text-decoration: none; }
 .root { min-height: 100vh; background: radial-gradient(circle at 50% -10%, rgba(139,234,53,.12), transparent 34%), linear-gradient(180deg, var(--bg), #08110d 45%, #07100d); }
 .container { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
-.nav { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(16px); background: rgba(7,16,13,.78); border-bottom: 1px solid var(--line); }
+
 .hero { min-height: 710px; display:grid; place-items:center; text-align:center; position:relative; overflow:hidden; background:linear-gradient(rgba(4,10,8,.70),rgba(4,10,8,.88)),url("/assets/guardian-forest.webp?v=30006f4c9b4c") center/cover no-repeat; }
 .hero::before { content:""; position:absolute; inset:8% 10% 10%; background: radial-gradient(circle, rgba(139,234,53,.18), transparent 55%); filter:blur(12px); }
 .hero-grid { position:absolute; inset:0; opacity:.22; background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size:56px 56px; mask-image:linear-gradient(to bottom, black, transparent 85%); }
@@ -180,8 +180,6 @@ main .c{width:min(var(--jmc-content),calc(100% - var(--jmc-gutter)))!important;m
 
 
 
-/* assets/jmc-home-2.css */
-
 .monthly-voters{margin:18px 0 20px;padding:17px;border:1px solid rgba(139,234,53,.18);border-radius:14px;background:rgba(139,234,53,.035)}
 .monthly-voters-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:13px}.monthly-label{display:block;color:var(--green);font-size:9px;font-weight:900;letter-spacing:.14em}.monthly-voters h4{margin:3px 0 0;font-size:18px}.monthly-note{color:var(--muted);font-size:10px}
 .voter-podium{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.voter-rank{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025)}.voter-rank .place{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(139,234,53,.12);color:var(--green-2);font-size:10px;font-weight:900}.voter-rank img{width:38px;height:38px;border-radius:7px}.voter-rank strong,.voter-rank div span{display:block}.voter-rank strong{font-size:12px}.voter-rank div span{margin-top:2px;color:var(--muted);font-size:10px}
@@ -197,8 +195,6 @@ main .c{width:min(var(--jmc-content),calc(100% - var(--jmc-gutter)))!important;m
 
 .player-name.anonymous-player-name{white-space:normal!important;line-height:1.2!important;text-align:center!important}
 
-
-/* assets/jmc-home-3.css */
 
 .mini-copy{min-width:108px!important;box-sizing:border-box!important;white-space:nowrap!important;text-align:center!important;flex-shrink:0!important}
 .mini-copy.copied{transform:none!important}

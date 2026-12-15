@@ -16,7 +16,7 @@ with Image.open(assets / "logo.png") as original:
         im = original.convert("RGBA")
         im.thumbnail((width, 401), Image.Resampling.LANCZOS)
         im.save(assets / f"logo-{width}.webp", quality=90, method=6)
-sources = ["jmc-home-1.css","jmc-home-2.css","jmc-home-3.css","jmc-page-transitions.css","jmc-polish.css","jmc-news.css","jmc-home-4.css","jmc-home-5.css"]
+sources = ["jmc-home-base.css","jmc-page-transitions.css","jmc-polish.css","jmc-news.css","jmc-home-4.css","jmc-home-5.css"]
 bundle = assets / "jmc-home-bundle.css"
 # Version local image URLs before hashing the bundle.
 bundle.write_text("".join("\n/* assets/" + s + " */\n" + stamp((assets / s).read_text()) + "\n" for s in sources))

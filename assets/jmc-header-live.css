@@ -1,38 +1,36 @@
-html body header.nav{height:76px!important;min-height:76px!important;max-height:76px!important;background:rgba(7,16,13,.96)!important;backdrop-filter:blur(16px)!important}
-html body header.nav.header-scrolled{background:rgba(7,16,13,.78)!important;box-shadow:0 5px 22px #0003}
-html body header.nav .container.nav-inner{display:flex!important;align-items:center!important;justify-content:space-between!important;height:74px!important;min-height:74px!important;max-height:74px!important;width:min(1540px,calc(100% - 40px))!important;max-width:1540px!important;gap:clamp(12px,1.2vw,20px)!important}
-html body header.nav .nav-links{position:relative!important;flex:1 1 auto!important;gap:clamp(10px,1.15vw,20px)!important;justify-content:center!important}
-html body header.nav .nav-links>a{font-size:clamp(14px,1.05vw,16px)!important;font-weight:650!important;padding:10px 0!important;white-space:nowrap!important}
-html body header.nav .nav-links>a::before,html body header.nav .nav-links>a::after{content:none!important}
+/* Single canonical header for every JMC page. */
+html{scrollbar-gutter:stable;scroll-padding-top:86px}
+html body{margin:0}
+html body header.nav{position:sticky!important;top:0!important;z-index:100!important;width:100%!important;height:76px!important;min-height:76px!important;max-height:76px!important;margin:0!important;padding:0!important;box-sizing:border-box!important;background:rgba(7,16,13,.96)!important;backdrop-filter:blur(16px);border:0!important;border-bottom:1px solid #ffffff19!important;font:650 15px/1.2 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-align:left!important;flex-shrink:0}
+header.nav *{box-sizing:border-box}
+html body header.nav .container.nav-inner{position:relative!important;display:grid!important;grid-template-columns:minmax(180px,1fr) auto minmax(270px,1fr)!important;grid-template-rows:74px!important;align-items:center!important;width:min(1440px,calc(100% - 40px))!important;max-width:1440px!important;height:74px!important;min-height:74px!important;max-height:74px!important;margin:0 auto!important;padding:0!important;gap:0!important;transform:none!important}
+header.nav.header-scrolled{background:rgba(7,16,13,.78)!important;box-shadow:0 5px 22px #0003}
+html body header.nav .brand{grid-column:1;grid-row:1;justify-self:start;display:flex!important;align-items:center;gap:10px;color:#f4f7f2!important;text-decoration:none!important;font:900 16px/1.2 system-ui,sans-serif!important;letter-spacing:-.04em;white-space:nowrap}
+header.nav .brand-mark{width:58px;height:38px;display:grid;place-items:center;flex:0 0 58px}
+header.nav .brand-mark img{width:58px;height:38px;object-fit:contain;display:block;filter:drop-shadow(0 0 16px #8bea3540);transition:filter .2s}
+header.nav .brand:hover img{filter:drop-shadow(0 0 9px #8bea3577)}
+html body header.nav .nav-links{grid-column:2;grid-row:1;position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:clamp(16px,1.65vw,32px)!important;height:74px!important;width:auto!important;margin:0!important;padding:0!important;white-space:nowrap}
+html body header.nav .nav-links>a{display:block;position:relative;color:#b6c0b9!important;font:650 clamp(14px,1.05vw,16px)/1.2 system-ui,sans-serif!important;text-decoration:none!important;padding:10px 0!important;margin:0!important;border:0!important;box-shadow:none!important;background:none!important}
 html body header.nav .nav-links>a[aria-current]{color:#a4ed57!important}
-html body header.nav .nav-links:not(.indicator-ready)>a[aria-current]::before{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:2px!important;background:#8bea35!important;border-radius:3px!important}
-html body header.nav .header-indicator{position:absolute;bottom:0;left:0;height:2px;background:#8bea35;border-radius:3px;pointer-events:none;visibility:hidden}
-html body header.nav .indicator-ready .header-indicator{visibility:visible}
-html body header.nav .indicator-ready .header-indicator.animate{transition:transform .24s ease,width .24s ease}
-html body header.nav .jmc-user-btn::after{content:none!important}
-html body header.nav .brand:hover img{filter:drop-shadow(0 0 9px #8bea3577)!important}
-html body header.nav .nav-cta{flex:0 0 auto!important;white-space:nowrap!important;min-width:max-content!important;padding-inline:16px!important}
-html body header.nav .jmc-auth{flex-shrink:0!important}
-@media(max-width:1190px){html body header.nav .nav-links{display:none!important}html body header.nav .mobile-menu-btn{display:inline-grid!important;place-items:center!important}html body header.nav .brand{margin-right:auto!important}html body header.nav .container.nav-inner{gap:10px!important;width:calc(100% - 28px)!important}}
-.mobile-drawer{top:76px!important}
-.mobile-drawer.open{animation:jmcDrawer .2s ease-out}@keyframes jmcDrawer{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){html body header.nav .header-indicator,.mobile-drawer{transition:none!important;animation:none!important}}
-
-/* One indicator only, with stable desktop spacing in both account states. */
-html body header.nav .nav-links>a::before,html body header.nav .nav-links>a::after,html body header.nav .nav-links:not(.indicator-ready)>a[aria-current]::before{content:none!important;display:none!important}
-html body header.nav .nav-links{height:74px!important;align-items:center!important}
-html body header.nav .header-indicator{bottom:1px!important}
-@media(min-width:1191px){
-html body header.nav .container.nav-inner{width:min(1440px,calc(100% - 40px))!important;max-width:1440px!important;display:grid!important;grid-template-columns: minmax(180px,1fr) auto minmax(270px,1fr)!important;grid-template-rows:74px!important;gap:0!important}
-html body header.nav .brand{grid-column:1;grid-row:1;justify-self:start}
-html body header.nav .nav-links{grid-column:2;grid-row:1;gap:clamp(16px,1.65vw,32px)!important;justify-content:center!important}
-html body header.nav .jmc-auth{grid-column:3;grid-row:1;justify-self:end}
-html body header.nav .nav-cta{grid-column:3;grid-row:1;justify-self:end}
-html body header.nav .jmc-auth:has(.jmc-login:not([hidden])){margin-right:114px!important}
-html body header.nav .jmc-auth:has(.jmc-user-btn:not([hidden])){margin-right:0!important}
-}
+html body header.nav .nav-links>a:hover{color:#fff!important}
+html body header.nav .nav-links>a::before,html body header.nav .nav-links>a::after{content:none!important;display:none!important}
+header.nav .header-indicator{position:absolute;bottom:1px;left:0;height:2px;background:#8bea35;border-radius:3px;pointer-events:none;visibility:hidden}
+header.nav .indicator-ready .header-indicator{visibility:visible}
+header.nav .header-indicator.animate{transition:transform .24s ease,width .24s ease}
+html body header.nav .jmc-auth{grid-column:3;grid-row:1;justify-self:end;position:relative!important;display:flex!important;align-items:center;flex-shrink:0;width:auto!important;margin:0!important}
+html body header.nav .jmc-auth:not(.logged-in){margin-right:114px!important}
+header.nav .jmc-login,header.nav .jmc-user-btn{height:42px;min-height:42px;align-items:center;justify-content:center;white-space:nowrap;font:800 12px/1.2 system-ui,sans-serif}
+header.nav .jmc-user-btn::after{content:none!important}
+html body header.nav .nav-cta{grid-column:3;grid-row:1;justify-self:end;display:inline-flex;align-items:center;min-height:42px;padding:10px 16px;border:1px solid #8bea3559;border-radius:10px;background:#8bea3514;color:#c4ff70;text-decoration:none;font:800 14px/1.2 system-ui,sans-serif;white-space:nowrap}
+header.nav #jmcJoinCta.jmc-join-hidden{display:none!important}
+header.nav #jmcJoinCta:not(.jmc-join-ready){visibility:hidden;pointer-events:none}
+header.nav .staff-nav-link[hidden],.mobile-drawer .staff-nav-link[hidden]{display:none!important}
+.mobile-menu-btn{display:none!important;width:42px;height:42px;border:1px solid #8bea354d;border-radius:10px;background:#8bea3512;color:#c4ff70;font-size:20px}
+.mobile-drawer{display:none;position:sticky;top:76px;z-index:99;background:#07100dfa;border-bottom:1px solid #ffffff19;padding:10px 13px 16px;max-height:calc(100dvh - 76px);overflow:auto}
+.mobile-drawer.open{display:grid;animation:jmcDrawer .2s ease-out}
+.mobile-drawer a{padding:13px 10px;border-bottom:1px solid #ffffff10;color:#d5ddd7;font:800 14px/1.2 system-ui,sans-serif;text-decoration:none}
+.mobile-drawer a[aria-current]{color:#a4ed57}
+@keyframes jmcDrawer{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:1191px) and (max-width:1390px){html body header.nav .container.nav-inner{grid-template-columns:minmax(165px,1fr) auto minmax(245px,1fr)!important}html body header.nav .nav-links{gap:14px!important}}
-
-/* Suppress all legacy link decorations, including high-specificity active rules. */
-html body header.nav .nav-links > a:is([aria-current],.active,:hover,:focus,:focus-visible, :not([aria-current]))::before,html body header.nav .nav-links > a:is([aria-current],.active,:hover,:focus,:focus-visible, :not([aria-current]))::after{content:none!important;display:none!important;background:none!important;box-shadow:none!important}
-html body header.nav .nav-links > a{border-bottom:0!important;box-shadow:none!important;text-decoration:none!important;background-image:none!important}
+@media(max-width:1190px){html body header.nav .container.nav-inner{display:flex!important;gap:10px!important;width:calc(100% - 28px)!important}html body header.nav .brand{margin-right:auto;min-width:0}html body header.nav .brand>span:last-child{overflow:hidden;text-overflow:ellipsis}html body header.nav .nav-links,html body header.nav .nav-cta{display:none!important}html body header.nav .jmc-auth{order:2;margin:0!important}html body header.nav .jmc-auth:not(.logged-in){margin:0!important}html body header.nav .mobile-menu-btn{display:grid!important;place-items:center;order:3;flex:0 0 42px}header.nav .jmc-login{font-size:10px;padding:8px}header.nav .jmc-user-btn span{display:none}}
+@media(prefers-reduced-motion:reduce){header.nav .header-indicator,.mobile-drawer{transition:none!important;animation:none!important}}

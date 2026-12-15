@@ -7,3 +7,15 @@
 .footer .info-links a{display:inline!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#9daaa1!important;text-decoration:none!important;font-weight:400!important}
 .footer .info-links a:hover{color:#f4f7f2!important;background:none!important}
 @media(max-width:620px){.footer>.container{width:calc(100% - 26px)!important}.footer-inner{flex-direction:column!important;align-items:flex-start!important}}
+
+/* Canonical footer, isolated from page-specific styles. */
+footer.jmc-footer{box-sizing:border-box!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:42px 0!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important;background:#07100d!important;color:#9daaa1!important;font:400 15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-align:left!important;flex-shrink:0!important}
+footer.jmc-footer *{box-sizing:border-box}
+footer.jmc-footer .jmc-footer-wrap{width:min(1160px,calc(100% - 40px));margin:0 auto;padding:0}
+footer.jmc-footer .jmc-footer-top{display:flex;justify-content:space-between;align-items:flex-end;gap:28px}
+footer.jmc-footer .jmc-footer-brand img{display:block!important;width:110px!important;height:auto!important;margin:0 0 6px!important}
+footer.jmc-footer .jmc-footer-links{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer.jmc-footer .jmc-footer-links a{display:inline!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#9daaa1!important;text-decoration:none!important;font:inherit!important}
+footer.jmc-footer .jmc-footer-links a:hover{color:#f4f7f2!important}
+footer.jmc-footer .jmc-footer-bottom{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:620px){footer.jmc-footer .jmc-footer-wrap{width:calc(100% - 26px)}footer.jmc-footer .jmc-footer-top{flex-direction:column;align-items:flex-start}}

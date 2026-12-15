@@ -108,9 +108,6 @@ a { color: inherit; text-decoration: none; }
 .ip { margin-top:34px; padding:17px 20px; border:1px dashed rgba(139,234,53,.4); border-radius:13px; display:flex; justify-content:space-between; align-items:center; gap:12px; background:rgba(139,234,53,.05); }
 .ip code { font-size:18px; color:var(--green-2); font-weight:900; }
 .copy { border:1px solid var(--line); background:rgba(255,255,255,.05); color:#fff; padding:9px 13px; border-radius:9px; cursor:pointer; font-weight:800; }
-.footer { padding:55px 0 70px; border-top:1px solid var(--line); color:var(--muted); }
-.footer-inner { display:flex; justify-content:space-between; gap:30px; align-items:center; }
-.footer strong { color:#fff; }
 .modal { position:fixed; inset:0; z-index:50; display:none; place-items:center; background:rgba(0,0,0,.78); padding:25px; }
 .modal.open { display:grid; }
 .modal-box { width:min(850px,100%); border:1px solid var(--line); background:var(--surface); border-radius:20px; padding:14px; position:relative; }
@@ -118,7 +115,7 @@ a { color: inherit; text-decoration: none; }
 .modal-art img { max-width:100%; max-height:100%; width:auto !important; height:auto !important; object-fit:contain !important; object-position:center; display:block; }
 .close { position:absolute; top:24px; right:24px; border:0; background:rgba(0,0,0,.5); color:#fff; width:40px; height:40px; border-radius:50%; cursor:pointer; font-size:20px; }
 @media (max-width: 820px) { .features { grid-template-columns:1fr 1fr; } .gallery { grid-template-columns:repeat(2,1fr); } .card, .card:nth-child(6n+1), .card:nth-child(6n+6) { grid-column:span 1; aspect-ratio:16/10; } .steps { grid-template-columns:1fr 1fr; } .rules { grid-template-columns:1fr; } .about-head, .gallery-head { align-items:start; flex-direction:column; } }
-@media (max-width: 560px) { .gallery { max-height:680px; padding-right:6px; } .container { width:min(var(--max), calc(100% - 26px)); } .hero { min-height:650px; } .features, .gallery, .steps { grid-template-columns:1fr; } .card, .card:nth-child(6n+1), .card:nth-child(6n+6) { grid-column:1; } .hero-art { width:390px; } .footer-inner { flex-direction:column; align-items:flex-start; } .ip { align-items:flex-start; flex-direction:column; } }
+@media (max-width: 560px) { .gallery { max-height:680px; padding-right:6px; } .container { width:min(var(--max), calc(100% - 26px)); } .hero { min-height:650px; } .features, .gallery, .steps { grid-template-columns:1fr; } .card, .card:nth-child(6n+1), .card:nth-child(6n+6) { grid-column:1; } .hero-art { width:390px; } .ip { align-items:flex-start; flex-direction:column; } }
 
 /* Motion & ambience */
 @keyframes logoBreathe { 0%,100%{filter:drop-shadow(0 0 10px rgba(139,234,53,.16))} 50%{filter:drop-shadow(0 0 24px rgba(139,234,53,.42))} }
@@ -178,34 +175,9 @@ a { color: inherit; text-decoration: none; }
 
 :root{--jmc-content:1160px;--jmc-gutter:40px}
 main .container,
-main .c,
-footer .container{width:min(var(--jmc-content),calc(100% - var(--jmc-gutter)))!important;max-width:var(--jmc-content)!important;margin-left:auto!important;margin-right:auto!important}
+main .c{width:min(var(--jmc-content),calc(100% - var(--jmc-gutter)))!important;max-width:var(--jmc-content)!important;margin-left:auto!important;margin-right:auto!important}
 @media(max-width:620px){:root{--jmc-gutter:26px}}
 
-
-
-/* assets/jmc-footer.css */
-/* Canonical JMC footer — shared by every page */
-.footer{padding:42px 0!important;border-top:1px solid rgba(255,255,255,.1)!important;color:#9daaa1!important;background:#07100d!important}
-.footer>.container{width:min(1160px,calc(100% - 40px))!important;max-width:1160px!important;margin:0 auto!important;padding:0!important}
-.footer-inner{display:flex!important;justify-content:space-between!important;gap:28px!important;align-items:flex-end!important}
-.footer-inner>div:first-child img{width:110px!important;height:auto!important;display:inline-block!important}
-.footer .info-links{display:flex!important;gap:18px!important;flex-wrap:wrap!important;align-items:center!important}
-.footer .info-links a{display:inline!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#9daaa1!important;text-decoration:none!important;font-weight:400!important}
-.footer .info-links a:hover{color:#f4f7f2!important;background:none!important}
-@media(max-width:620px){.footer>.container{width:calc(100% - 26px)!important}.footer-inner{flex-direction:column!important;align-items:flex-start!important}}
-
-/* Canonical footer, isolated from page-specific styles. */
-footer.jmc-footer{box-sizing:border-box!important;display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:42px 0!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important;background:#07100d!important;color:#9daaa1!important;font:400 15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;text-align:left!important;flex-shrink:0!important}
-footer.jmc-footer *{box-sizing:border-box}
-footer.jmc-footer .jmc-footer-wrap{width:min(1160px,calc(100% - 40px));margin:0 auto;padding:0}
-footer.jmc-footer .jmc-footer-top{display:flex;justify-content:space-between;align-items:flex-end;gap:28px}
-footer.jmc-footer .jmc-footer-brand img{display:block!important;width:110px!important;height:auto!important;margin:0 0 6px!important}
-footer.jmc-footer .jmc-footer-links{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-footer.jmc-footer .jmc-footer-links a{display:inline!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#9daaa1!important;text-decoration:none!important;font:inherit!important}
-footer.jmc-footer .jmc-footer-links a:hover{color:#f4f7f2!important}
-footer.jmc-footer .jmc-footer-bottom{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
-@media(max-width:620px){footer.jmc-footer .jmc-footer-wrap{width:calc(100% - 26px)}footer.jmc-footer .jmc-footer-top{flex-direction:column;align-items:flex-start}}
 
 
 /* assets/jmc-home-2.css */

@@ -1,0 +1,19 @@
+html body header.nav{height:76px!important;min-height:76px!important;max-height:76px!important;background:rgba(7,16,13,.96)!important;backdrop-filter:blur(16px)!important}
+html body header.nav.header-scrolled{background:rgba(7,16,13,.78)!important;box-shadow:0 5px 22px #0003}
+html body header.nav .container.nav-inner{display:flex!important;align-items:center!important;justify-content:space-between!important;height:74px!important;min-height:74px!important;max-height:74px!important;width:min(1540px,calc(100% - 40px))!important;max-width:1540px!important;gap:clamp(12px,1.2vw,20px)!important}
+html body header.nav .nav-links{position:relative!important;flex:1 1 auto!important;gap:clamp(10px,1.15vw,20px)!important;justify-content:center!important}
+html body header.nav .nav-links>a{font-size:clamp(14px,1.05vw,16px)!important;font-weight:650!important;padding:10px 0!important;white-space:nowrap!important}
+html body header.nav .nav-links>a::before,html body header.nav .nav-links>a::after{content:none!important}
+html body header.nav .nav-links>a[aria-current]{color:#a4ed57!important}
+html body header.nav .nav-links:not(.indicator-ready)>a[aria-current]::before{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:2px!important;background:#8bea35!important;border-radius:3px!important}
+html body header.nav .header-indicator{position:absolute;bottom:0;left:0;height:2px;background:#8bea35;border-radius:3px;pointer-events:none;visibility:hidden}
+html body header.nav .indicator-ready .header-indicator{visibility:visible}
+html body header.nav .indicator-ready .header-indicator.animate{transition:transform .24s ease,width .24s ease}
+html body header.nav .jmc-user-btn::after{content:none!important}
+html body header.nav .brand:hover img{filter:drop-shadow(0 0 9px #8bea3577)!important}
+html body header.nav .nav-cta{flex:0 0 auto!important;white-space:nowrap!important;min-width:max-content!important;padding-inline:16px!important}
+html body header.nav .jmc-auth{flex-shrink:0!important}
+@media(max-width:1190px){html body header.nav .nav-links{display:none!important}html body header.nav .mobile-menu-btn{display:inline-grid!important;place-items:center!important}html body header.nav .brand{margin-right:auto!important}html body header.nav .container.nav-inner{gap:10px!important;width:calc(100% - 28px)!important}}
+.mobile-drawer{top:76px!important}
+.mobile-drawer.open{animation:jmcDrawer .2s ease-out}@keyframes jmcDrawer{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){html body header.nav .header-indicator,.mobile-drawer{transition:none!important;animation:none!important}}

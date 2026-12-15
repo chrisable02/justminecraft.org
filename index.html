@@ -39,7 +39,29 @@
 .hero .online-players-section{padding:16px 0 20px}
 @media(max-width:600px){.hero .hero-content{width:calc(100% - 28px);padding:30px 0 18px}.hero .jmc-hero-logo{width:min(240px,65vw)}#s7Preview .s7-clock{gap:6px}#s7Preview .s7-clock>div{padding:12px 3px}.hero .hero-content>p{font-size:15px}#s7Preview h1{font-size:clamp(32px,8vw,48px)}}
 </style>
-</head>
+<script>if(new URLSearchParams(location.search).get('heropreview')==='1')document.documentElement.classList.add('jmc-hero-test');</script>
+<style>
+.jmc-hero-test .hero{isolation:isolate;background:#09150e}
+.jmc-hero-test .hero-art{display:none}
+.jmc-hero-test .hero-test-bg{position:absolute;inset:0;z-index:-2;background-position:center;background-size:cover;opacity:0;transition:opacity 2s ease;pointer-events:none}
+.jmc-hero-test .hero-test-bg.active{opacity:1}
+.jmc-hero-test .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(4,10,8,.65),rgba(4,10,8,.76) 55%,#07100d 100%);pointer-events:none}
+.jmc-hero-test .hero .jmc-hero-logo{animation:jmcLogoGlow 6s ease-in-out infinite}
+@keyframes jmcLogoGlow{50%{filter:drop-shadow(0 0 24px rgba(139,234,53,.35))}}
+.jmc-hero-test #s7Preview .s7-clock{align-content:center;gap:0;padding:10px 8px;background:rgba(9,22,14,.9);border:1px solid #466037;border-radius:16px}
+.jmc-hero-test #s7Preview .s7-clock>div{background:none;border:0;border-radius:0;box-shadow:none;padding:8px 4px}
+.jmc-hero-test #s7Preview .s7-clock>div+div{border-left:1px solid rgba(139,234,53,.22)}
+.jmc-hero-test .hero .hero-content>p{max-width:760px;text-wrap:balance}
+.hero-test-date,.hero-test-identity,.hero-test-scroll{display:none}
+.jmc-hero-test .hero-test-date{display:block;color:#c0d0bf;font-size:13px;line-height:20px;margin:-6px auto 18px}
+.jmc-hero-test .hero-test-identity{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:18px auto 0;color:#d3e2d1;font-size:13px}
+.jmc-hero-test .hero-test-identity span+span:before{content:"";display:inline-block;width:4px;height:4px;background:#8bea35;border-radius:50%;vertical-align:middle;margin-right:18px}
+.jmc-hero-test .hero-test-scroll{display:block;color:#a4ed57;font-size:24px;line-height:24px;text-decoration:none;margin:10px auto 0;width:40px}
+.jmc-hero-test .hero-test-embers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.jmc-hero-test .hero-test-embers i{position:absolute;bottom:0;left:var(--x);width:4px;height:4px;background:#a4ed57;box-shadow:0 0 8px #8bea35;animation:jmcEmber var(--duration) var(--delay) infinite linear}
+@keyframes jmcEmber{0%{opacity:0;transform:translateY(0)}20%{opacity:.55}85%{opacity:.25}100%{opacity:0;transform:translate(35px,-65vh)}}
+@media(prefers-reduced-motion:reduce){.jmc-hero-test .hero-test-bg{transition:none}.jmc-hero-test .hero .jmc-hero-logo{animation:none}.jmc-hero-test .hero-test-embers{display:none}}
+</style></head>
 <body>
 <div class="root">
 <header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/">Home</a><a href="/gallery/">Gallery</a><a href="/news/">News</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/community/">Community</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Login with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a href="/#support">Vote for JMC</a><a href="http://play.justminecraft.org:8100/" target="_blank" rel="noopener">Open BlueMap ↗</a><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/">Home</a><a href="/gallery/">Gallery</a><a href="/news/">News</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/community/">Community</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
@@ -50,8 +72,8 @@
     <img src="/assets/logo.png?v=214728b2a20a" alt="JustMineCraft" srcset="/assets/logo-360.webp?v=1f8cee43131b 360w, /assets/logo-540.webp?v=8cec07077029 540w, /assets/logo-900.webp?v=de75a160b48f 900w" sizes="(max-width: 500px) 72vw, 360px" width="900" height="401" class="jmc-hero-logo">
     <div class="eyebrow">JustMineCraft · 18+ Minecraft SMP</div>
     <div id="s7Preview"><h1>Season 7 <span>Launch</span></h1><p>Our next adventure begins in...</p><div class="s7-clock"><div><strong id="s7n0">99</strong><small>Days</small></div><div><strong id="s7n1">00</strong><small>Hours</small></div><div><strong id="s7n2">00</strong><small>Minutes</small></div><div><strong id="s7n3">00</strong><small>Seconds</small></div></div></div><script src="/assets/jmc-season7-preview.js?v=584fdfa0facb"></script><script defer src="/assets/jmc-season7-effects.js?v=b6228a45644b"></script>
-    <p>JustMineCraft is a community-driven Minecraft SMP built around factions, towns, businesses, massive builds, player-run events, and the freedom to make the world your own.</p>
-    <div class="actions"><a class="btn btn-primary" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join the Discord</a><a class="btn btn-secondary" href="#world">Explore JMC</a></div>
+    <div class="hero-test-date">March 19, 2027 · 11:36 PM EDT</div><p>JustMineCraft is a community-driven Minecraft SMP built around factions, towns, businesses, massive builds, player-run events, and the freedom to make the world your own.</p>
+    <div class="hero-test-identity"><span>18+ Community</span><span>Whitelisted</span><span>Vanilla+</span></div><div class="actions"><a class="btn btn-primary" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join the Discord</a><a class="btn btn-secondary" href="#world">Explore JMC</a></div><a class="hero-test-scroll" href="#world" aria-label="Explore JMC below">⌄</a>
   </div>
 <section class="online-players-section" id="onlinePlayersSection"><div class="container">
   <div class="online-players-head"><div><div class="kicker">Who's Playing?</div><h2>Online Players</h2></div><div class="online-count" id="onlinePlayerCount">Checking…</div></div>
@@ -129,4 +151,6 @@
 </div>
 <div class="modal" id="modal"><div class="modal-box"><div class="modal-art" id="modalArt">WORLD</div><div style="padding:10px 8px 4px"><h3 id="modalTitle" style="margin:8px 0 0">Preview</h3><p id="modalCredit" style="margin:6px 0 4px;color:var(--muted);font-size:14px">Screenshot by JMC community</p></div></div></div>
 <script src="/assets/jmc-public-members.js?v=5e4199373adb"></script><script src="/assets/jmc-home.js?v=live-roles-1"></script><script src="/assets/jmc-news-menu.js?v=f723b1f059ce"></script>
-<script src="/assets/jmc-news.js?v=b184f5a31a80"></script><script src="/assets/jmc-auth.js?v=7fda80776f51"></script><script src="/assets/jmc-presence.js?v=0da6bc4f5ff1"></script></body></html>
+<script src="/assets/jmc-news.js?v=b184f5a31a80"></script><script src="/assets/jmc-auth.js?v=7fda80776f51"></script><script src="/assets/jmc-presence.js?v=0da6bc4f5ff1"></script><script>
+(()=>{if(!document.documentElement.classList.contains('jmc-hero-test'))return;const hero=document.querySelector('.hero');const images=['guardian-forest.webp','gaming-district.webp','glxy-base.webp','rumgie-base.webp','jools-base.webp','ice-spike-protector.webp'];const layers=[0,1].map(()=>{const el=document.createElement('div');el.className='hero-test-bg';hero.prepend(el);return el});let index=0,active=0;layers[0].style.backgroundImage='url(/assets/'+images[0]+')';layers[0].classList.add('active');if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{const next=(index+1)%images.length;const img=new Image();img.onload=()=>{const other=1-active;layers[other].style.backgroundImage='url(/assets/'+images[next]+')';layers[other].classList.add('active');layers[active].classList.remove('active');active=other;index=next};img.src='/assets/'+images[next]},12000);const embers=document.createElement('div');embers.className='hero-test-embers';embers.setAttribute('aria-hidden','true');for(let i=0;i<24;i++){const el=document.createElement('i');el.style.setProperty('--x',Math.random()*100+'%');el.style.setProperty('--duration',10+Math.random()*12+'s');el.style.setProperty('--delay',-Math.random()*20+'s');embers.append(el)}hero.prepend(embers)})();
+</script></body></html>

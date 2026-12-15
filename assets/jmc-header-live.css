@@ -17,3 +17,18 @@ html body header.nav .jmc-auth{flex-shrink:0!important}
 .mobile-drawer{top:76px!important}
 .mobile-drawer.open{animation:jmcDrawer .2s ease-out}@keyframes jmcDrawer{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){html body header.nav .header-indicator,.mobile-drawer{transition:none!important;animation:none!important}}
+
+/* One indicator only, with stable desktop spacing in both account states. */
+html body header.nav .nav-links>a::before,html body header.nav .nav-links>a::after,html body header.nav .nav-links:not(.indicator-ready)>a[aria-current]::before{content:none!important;display:none!important}
+html body header.nav .nav-links{height:74px!important;align-items:center!important}
+html body header.nav .header-indicator{bottom:1px!important}
+@media(min-width:1191px){
+html body header.nav .container.nav-inner{width:min(1440px,calc(100% - 40px))!important;max-width:1440px!important;display:grid!important;grid-template-columns: minmax(180px,1fr) auto minmax(270px,1fr)!important;grid-template-rows:74px!important;gap:0!important}
+html body header.nav .brand{grid-column:1;grid-row:1;justify-self:start}
+html body header.nav .nav-links{grid-column:2;grid-row:1;gap:clamp(16px,1.65vw,32px)!important;justify-content:center!important}
+html body header.nav .jmc-auth{grid-column:3;grid-row:1;justify-self:end}
+html body header.nav .nav-cta{grid-column:3;grid-row:1;justify-self:end}
+html body header.nav .jmc-auth:has(.jmc-login:not([hidden])){margin-right:114px!important}
+html body header.nav .jmc-auth:has(.jmc-user-btn:not([hidden])){margin-right:0!important}
+}
+@media(min-width:1191px) and (max-width:1390px){html body header.nav .container.nav-inner{grid-template-columns:minmax(165px,1fr) auto minmax(245px,1fr)!important}html body header.nav .nav-links{gap:14px!important}}

@@ -9,6 +9,9 @@ for page in pages:
     for asset in ("jmc-header-live.css", "jmc-footer.css", "jmc-site-ui.css"):
         if len(re.findall(r'<link\b[^>]*href="/assets/' + re.escape(asset) + r'(?:\?[^"]*)?"', s)) != 1:
             errors.append(f"{page}: expected exactly one {asset} link")
+    for asset in re.findall(r'<link\b[^>]*href="(/assets/[^"?]+\.css)(?:\?[^"]*)?"', s):
+        if not (root / asset.lstrip("/")).is_file():
+            errors.append(f"{page}: missing stylesheet {asset}")
     if re.search(r'href="/assets/jmc-header(?:-final)?\.css', s):
         errors.append(f"{page}: retired header stylesheet")
     if '<footer class="jmc-footer">' not in s or '<header class="nav">' not in s:

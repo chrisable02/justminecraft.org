@@ -1,1 +1,3 @@
 CREATE TABLE IF NOT EXISTS saved_worlds (id INTEGER PRIMARY KEY AUTOINCREMENT, seed TEXT NOT NULL, border INTEGER NOT NULL, dim INTEGER NOT NULL, name TEXT NOT NULL, author_id TEXT NOT NULL, author_name TEXT NOT NULL, created INTEGER NOT NULL, UNIQUE(seed,border,dim));
+CREATE TABLE IF NOT EXISTS saved_world_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, world_id INTEGER NOT NULL REFERENCES saved_worlds(id) ON DELETE CASCADE, body TEXT NOT NULL, author_id TEXT NOT NULL, author_name TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER);
+CREATE INDEX IF NOT EXISTS saved_world_notes_world ON saved_world_notes(world_id,created);

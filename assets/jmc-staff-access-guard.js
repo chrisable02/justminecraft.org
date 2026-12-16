@@ -1,7 +1,7 @@
 
 (async()=>{
   const main=document.getElementById('staffMain');
-  const allowed=new Set(['Admin','Maintainer','Moderator','Helper']);
+  const allowed=new Set(['Admin','Maintainer','Moderator','Helper','Founder']);
   const notice=document.createElement('div');
   notice.id='staffAccessNotice';
   notice.className='container';

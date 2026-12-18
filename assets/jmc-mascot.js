@@ -21,7 +21,7 @@ const canvas=document.createElement('canvas');canvas.width=112;canvas.height=128
 const hitArea=document.createElement('div');hitArea.className='jmc-mascot-hit-area';hitArea.hidden=true;el.appendChild(hitArea);
 for(const [action,label] of [['pet','Pet Character'],['smack','Smack Character'],['trip','Trip Character']]){
  const button=document.createElement('button');button.type='button';button.className='jmc-mascot-hit';
- button.dataset.action=action;button.setAttribute('aria-label',label);button.title=label;hitArea.appendChild(button);
+ button.dataset.action=action;button.setAttribute('aria-label',label);hitArea.appendChild(button);
 }
 const effects=document.createElement('div');effects.id='jmc-mascot-effects';effects.setAttribute('aria-hidden','true');
 document.body.appendChild(el);document.body.appendChild(effects);

@@ -117,3 +117,28 @@ body:has(#podium-picker[open]){overflow:hidden}
 #jmc-stats .stat-texture{width:22px;height:22px;margin-right:9px}
 @media(max-width:700px){#jmc-stats .section>.container>.card{padding:16px;margin-bottom:16px}#jmc-stats .stats-quick-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#jmc-stats .stats-quick-nav button{padding:8px;white-space:normal}#jmc-stats th,#jmc-stats td{padding:10px}#jmc-stats .stats-profile-header{gap:12px;padding:12px}#jmc-stats .stat-tile{padding:14px}}
 @media(prefers-reduced-motion:reduce){#jmc-stats button{transition:none!important}}
+
+/* Match the shared JMC header action styling and interaction states. */
+#jmc-stats .overall-heading{display:flex;align-items:center;gap:10px;width:100%}
+#jmc-stats .overall-heading h2{margin:0 auto 0 0;flex:1 1 auto}
+#jmc-stats #podium-control{margin:0 0 0 auto;flex:0 0 auto}
+#jmc-stats .score-info{margin:0;flex:0 0 auto}
+#jmc-stats .overall-heading #podium-control[hidden]+.score-info{margin-left:auto}
+#jmc-stats :is(#podium-pose,#podium-picker-close,.score-info button,.stats-profile-header button,.stats-table-wrap+button,.stats-controls>button){min-height:42px;border:1px solid #8bea3559;border-radius:10px;background:#8bea3514;color:var(--green2);font-family:inherit;font-weight:800;transition:background .16s ease,border-color .16s ease,color .16s ease,transform .16s ease}
+#jmc-stats :is(#podium-pose,.stats-profile-header button,.stats-table-wrap+button,.stats-controls>button){padding:10px 16px;font-size:14px;line-height:1.2}
+#jmc-stats :is(#podium-picker-close,.score-info button){width:42px;height:42px;padding:0}
+#jmc-stats :is(#podium-pose,#podium-picker-close,.score-info button,.stats-profile-header button,.stats-table-wrap+button,.stats-controls>button):hover:not(:disabled){background:#8bea3526;border-color:#8bea3590;color:var(--green2);transform:translateY(-1px)}
+#jmc-stats :is(#podium-pose,#podium-picker-close,.score-info button,.stats-profile-header button,.stats-table-wrap+button,.stats-controls>button):active:not(:disabled){transform:translateY(0)}
+#jmc-stats :is(.player-link,th button,.profile-group summary){transition:color .16s ease,background .16s ease}
+#jmc-stats :is(.player-link,th button,.profile-group summary):hover{color:var(--green2)}
+#jmc-stats .profile-group summary:hover{background:#8bea350b}
+#jmc-stats :is(input,select){transition:border-color .16s ease,background .16s ease}
+#jmc-stats :is(input,select):hover{border-color:#8bea3559}
+#jmc-stats :is(input,select):focus{border-color:#8bea3590}
+#jmc-stats .pose-option{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+#jmc-stats button.podium-place{transition:filter .16s ease,transform .16s ease}
+#jmc-stats button.podium-place:hover{filter:brightness(1.08);transform:translateY(-2px)}
+#jmc-stats button.podium-place:active{transform:translateY(0)}
+#jmc-stats button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+@media(max-width:620px){#jmc-stats .overall-heading h2{flex:1 0 100%;margin:0}#jmc-stats #podium-control{margin-left:auto}#jmc-stats .overall-heading .score-info{margin-left:0}}
+@media(prefers-reduced-motion:reduce){#jmc-stats :is(button,input,select,summary){transition:none!important;transform:none!important}}

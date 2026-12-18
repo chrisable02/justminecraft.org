@@ -49,3 +49,7 @@
   #info .jmc-portal-example{grid-template-columns:1fr;gap:8px}
   #info .jmc-portal-arrow{transform:rotate(90deg)}
 }
+
+/* Inventory icons align with headings without changing card spacing. */
+#info .info-card h3{display:flex;align-items:center;gap:9px}
+#info .jmc-border-card h3 .jmc-item-icon{--jmc-icon-size:32px}

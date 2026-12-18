@@ -1,0 +1,27 @@
+/* Minecraft inventory render icons for JMC, compiled into a 10-cell transparent PNG.
+   Source: https://github.com/Webisso/minecraft-item-icons (inventory render gallery).
+   Minecraft imagery belongs to Mojang/Microsoft; JMC is an independent fan server.
+   Atlas cell order (32 x 32 px): compass, repeater, grass-block, barrier, diamond-ore, redstone, creeper-spawn-egg, emerald, name-tag, ender-pearl.
+   Add icons to the atlas and update the position values if the number of cells changes. */
+.jmc-item-icon {
+  --jmc-icon-size:28px;
+  display:inline-block;
+  vertical-align:middle;
+  flex:0 0 var(--jmc-icon-size);
+  width:var(--jmc-icon-size);
+  height:var(--jmc-icon-size);
+  background-image:url("./jmc-item-icons.png");
+  background-repeat:no-repeat;
+  background-size:1000% 100%;
+  image-rendering:pixelated;
+}
+.jmc-item-icon--compass{background-position:0.00000000% 0}
+.jmc-item-icon--repeater{background-position:11.11111111% 0}
+.jmc-item-icon--grass-block{background-position:22.22222222% 0}
+.jmc-item-icon--barrier{background-position:33.33333333% 0}
+.jmc-item-icon--diamond-ore{background-position:44.44444444% 0}
+.jmc-item-icon--redstone{background-position:55.55555556% 0}
+.jmc-item-icon--creeper-spawn-egg{background-position:66.66666667% 0}
+.jmc-item-icon--emerald{background-position:77.77777778% 0}
+.jmc-item-icon--name-tag{background-position:88.88888889% 0}
+.jmc-item-icon--ender-pearl{background-position:100.00000000% 0}

@@ -66,6 +66,28 @@ window.jmcClearing = async frame => {
  tile('oak',56,145,30,4);
  for(const [x,y,k] of [[400,128,'ore'],[420,128,'stone'],[440,128,'stone'],[460,128,'stone'],[440,108,'stone']])block(k,x,y,20);
  g=ctx;ctx.imageSmoothingEnabled=false;
+ // Cached ambient lighting; dynamic fire lighting is composited at scene resolution.
+ const ambient=document.createElement('canvas');ambient.width=480;ambient.height=184;
+ const light=ambient.getContext('2d');
+ let wash=light.createLinearGradient(0,0,0,184);
+ wash.addColorStop(0,'rgba(68,44,105,.10)');wash.addColorStop(.55,'rgba(255,170,95,.04)');wash.addColorStop(1,'rgba(27,20,49,.32)');
+ light.fillStyle=wash;light.fillRect(0,0,480,184);
+ let vignette=light.createRadialGradient(244,92,65,244,92,265);
+ vignette.addColorStop(0,'rgba(12,10,28,0)');vignette.addColorStop(1,'rgba(12,10,28,.44)');
+ light.fillStyle=vignette;light.fillRect(0,0,480,184);
+ function shadow(x,y,w,h,alpha){g.save();g.translate(x,y);g.scale(w,h);const s=g.createRadialGradient(0,0,0,0,0,1);s.addColorStop(0,'rgba(15,12,24,'+alpha+')');s.addColorStop(1,'rgba(15,12,24,0)');g.fillStyle=s;g.fillRect(-1,-1,2,2);g.restore();}
+ function lighting(time){
+  g.save();g.drawImage(ambient,0,0);
+  g.globalCompositeOperation='screen';
+  const sun=g.createRadialGradient(246,65,8,246,65,112);
+  sun.addColorStop(0,'rgba(255,190,112,.25)');sun.addColorStop(.4,'rgba(255,139,84,.10)');sun.addColorStop(1,'rgba(255,139,84,0)');
+  box(134,0,224,177,sun);
+  const flicker=.82+.10*Math.sin(time*9)+.06*Math.sin(time*17);
+  const fire=g.createRadialGradient(194,132,2,194,132,72);
+  fire.addColorStop(0,'rgba(255,174,66,'+(.48*flicker)+')');fire.addColorStop(.35,'rgba(255,121,36,'+(.23*flicker)+')');fire.addColorStop(1,'rgba(255,94,20,0)');
+  box(122,60,144,124,fire);g.restore();
+ }
+
  const pause=document.querySelector('#pause'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const stops={wave:91,warm:169,sword:282,mine:381,jump:237};
  const route=['mine','jump','sword','warm','wave'];
@@ -101,8 +123,7 @@ window.jmcClearing = async frame => {
    box(45+u*16,54-u*51,5+Math.floor(9*u),6,'#ebbbbf');
   }
   g.globalAlpha=1;
-  const glow=g.createRadialGradient(194,138,0,194,138,39+3*Math.sin(time*9));
-  glow.addColorStop(0,'#ffa533aa');glow.addColorStop(1,'#ff761200');box(150,96,88,88,glow);
+  shadow(77,150,55,5,.55);shadow(194,150,24,4,.65);shadow(310,150,25,4,.55);shadow(440,150,42,5,.55);
   g.drawImage(textures.fire,0,Math.floor(time*12)%8*16,16,16,182,114,24,26);
   g.drawImage(textures.campLog,0,0,16,4,178,140,32,8);
   // Fence-post training dummy with target and carved pumpkin.
@@ -112,7 +133,7 @@ window.jmcClearing = async frame => {
   const sprite=frame(kind,t,dir);
   if(sprite){
    const y=150-(kind==='jump'?Math.sin(t*Math.PI)*24:0);
-   box(x-11,148,22,3,'#21192e77');
+   shadow(x,149,15,3,kind==='jump'?.32:.68);
    g.drawImage(sprite,x-28,y-64,56,64);
    if(sprite.grip){
     const [a,b,angle]=sprite.grip;
@@ -123,6 +144,7 @@ window.jmcClearing = async frame => {
   }
   for(const p of particles){p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=156*dt;p.life-=dt;box(p.x,p.y,2,2,p.c)}
   particles=particles.filter(p=>p.life>0);
+  lighting(time);
   if(!paused&&age>duration*(tool?3:1)+1)choose(route[(index+1)%route.length]);
  }
  requestAnimationFrame(draw);

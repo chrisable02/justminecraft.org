@@ -1,5 +1,5 @@
 #jmc-stats .hero{background:none!important}#jmc-stats .stats-status{color:var(--muted);font-size:13px;margin-bottom:16px}#jmc-stats .stats-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}#jmc-stats .stat-tile{border:1px solid var(--line);background:#ffffff06;border-radius:16px;padding:20px;min-width:0}#jmc-stats .stat-tile span{display:block;color:var(--muted);font-size:13px}#jmc-stats .stat-tile strong{display:block;color:var(--green2);font-size:clamp(20px,3vw,32px);margin-top:8px;overflow-wrap:anywhere}#jmc-stats .stats-controls{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}#jmc-stats label{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:13px;flex:1;min-width:150px}#jmc-stats select,#jmc-stats input{background:#0c1812;border:1px solid #ffffff25;color:var(--text);border-radius:9px;padding:10px;font:inherit;max-width:100%;width:100%}#jmc-stats table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}#jmc-stats th,#jmc-stats td{padding:12px 8px;border-bottom:1px solid var(--line)}#jmc-stats th{font-size:12px;color:var(--muted)}#jmc-stats td:last-child,#jmc-stats th:last-child{text-align:right}#jmc-stats .stats-table-wrap{overflow:auto}#jmc-stats .player-link{display:inline-flex;align-items:center;gap:10px;background:none;border:0;color:var(--text);font:inherit;font-weight:700;cursor:pointer;padding:0;text-align:left}#jmc-stats .player-link:hover{color:var(--green2)}#jmc-stats .player-link img{width:32px;height:32px;image-rendering:pixelated;border-radius:4px}#jmc-stats .profile-group{margin-top:20px}#jmc-stats .profile-group summary{cursor:pointer;color:var(--green2);font-weight:700;padding:10px 0}#jmc-stats [hidden]{display:none!important}@media(max-width:700px){#jmc-stats .stats-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#jmc-stats .card{padding:16px}#jmc-stats .stats-controls{display:grid;grid-template-columns:1fr}#jmc-stats label{min-width:0}}
-#jmc-stats .demo-banner{padding:14px;border:1px solid #d5a94d;border-radius:10px;color:#f5d38a;margin-bottom:16px}#jmc-stats .demo-banner a{text-decoration:underline}
+
 #jmc-stats .overall-card{border-color:#8bea3550;margin-bottom:18px}#jmc-stats .overall-subtitle{color:var(--muted);font-size:13px}#jmc-stats .overall-rules{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}#jmc-stats .overall-rules span{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px}#jmc-stats .overall-rules strong{color:var(--green2);margin-left:5px}#jmc-stats .overall-table{min-width:530px}#jmc-stats .overall-table td:nth-child(n+3),#jmc-stats .overall-table th:nth-child(n+3){text-align:right}#jmc-stats .overall-points{font-weight:800;color:var(--green2);font-size:18px}#jmc-stats .overall-place-1 td:first-child{color:#ffda55;font-weight:800}#jmc-stats .overall-place-2 td:first-child{color:#c5d0dc;font-weight:800}#jmc-stats .overall-place-3 td:first-child{color:#d29a70;font-weight:800}
 
 #jmc-stats .overall-card{margin-top:18px}
@@ -78,7 +78,7 @@ body:has(#podium-picker[open]){overflow:hidden}
 #jmc-stats .card h2,#jmc-stats .pose-picker-heading h2{font-size:clamp(20px,2.2vw,24px);font-weight:750;line-height:1.25;letter-spacing:-.025em;margin:0 0 12px}
 #jmc-stats .overall-heading h2,#jmc-stats .pose-picker-heading h2{margin:0}
 #jmc-stats .card h3{font-size:18px;font-weight:700;margin:24px 0 12px}
-#jmc-stats :is(.overall-subtitle,#firsts-note,.stats-status,#podium-pose-status){font-size:13px;line-height:1.55;color:var(--stats-muted)}
+#jmc-stats :is(.overall-subtitle,.stats-status,#podium-pose-status){font-size:13px;line-height:1.55;color:var(--stats-muted)}
 #jmc-stats .overall-subtitle{margin:10px 0}
 #jmc-stats .stats-summary{gap:12px}
 #jmc-stats .stat-tile{padding:18px;border-radius:12px}
@@ -162,7 +162,7 @@ body:has(#podium-picker[open]){overflow:hidden}
 
 /* Consistent section rhythm, table alignment and responsive profile layout. */
 #jmc-stats .stats-summary{margin-bottom:20px}
-#jmc-stats #firsts-note{margin:10px 0 16px}
+
 #jmc-stats .overall-table th:nth-child(2),#jmc-stats .overall-table td:nth-child(2){text-align:left}
 #jmc-stats .profile-group table th:first-child,#jmc-stats .profile-group table td:first-child{text-align:left}
 #jmc-stats .profile-group table th:not(:first-child),#jmc-stats .profile-group table td:not(:first-child){text-align:right}

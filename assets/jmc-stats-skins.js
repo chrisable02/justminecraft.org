@@ -116,15 +116,15 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
   ctx.restore();
  }
 }
-window.jmcStatsSkin=function(canvas,player,position,demo,choice=0){
- const seed=demo?Number(player.uuid.split("-")[1])||0:0;
+window.jmcStatsSkin=function(canvas,player,position,choice=0){
+ const seed=0;
  draw(canvas,sampleSkin(seed),position,choice);
- skinFor(demo?player.name:player.uuid).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+ skinFor(player.uuid).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
 };
-window.jmcStatsSkinGallery=async function(figures,player,position,demo,isCurrent){
- const skin=await skinFor(demo?player.name:player.uuid);
+window.jmcStatsSkinGallery=async function(figures,player,position,isCurrent){
+ const skin=await skinFor(player.uuid);
  if(!isCurrent())return false;
- const seed=demo?Number(player.uuid.split("-")[1])||0:0;
+ const seed=0;
  const preview=skin||sampleSkin(seed);
  for(const {canvas,choice,highRes} of figures)draw(canvas,preview,position,choice,true,highRes);
  return Boolean(skin);

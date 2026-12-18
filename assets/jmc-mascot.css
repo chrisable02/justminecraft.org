@@ -1,0 +1,28 @@
+/* Decorative companion stays below the page's dialogs and never catches input. */
+#jmc-mascot {
+  position: fixed; left: 0; bottom: max(3px,env(safe-area-inset-bottom,0px));
+  width: 84px; height: 96px; z-index: 15; pointer-events: none;
+  user-select: none; contain: layout paint style; will-change: transform;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.45));
+}
+#jmc-mascot[hidden] { display: none !important; }
+#jmc-mascot canvas {
+  display: block; width: 100%; height: 100%;
+  image-rendering: pixelated; pointer-events: none;
+}
+footer.jmc-footer .jmc-footer-links button.jmc-mascot-toggle {
+  appearance: none; cursor: pointer; border: 0; padding: 0; margin: 0;
+  background: transparent; box-shadow: none; color: #9daaa1;
+  font: inherit; min-height: unset; border-radius: 3px;
+  transition: color 160ms ease; transform: none;
+}
+footer.jmc-footer .jmc-footer-links button.jmc-mascot-toggle:hover {
+  color: #f4f7f2; transform: none;
+}
+@media(max-width:620px) {
+  #jmc-mascot { width:65px; height:74px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  #jmc-mascot { will-change:auto; }
+  footer.jmc-footer .jmc-footer-links button.jmc-mascot-toggle { transition:none; }
+}

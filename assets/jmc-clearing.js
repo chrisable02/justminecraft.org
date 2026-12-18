@@ -98,7 +98,18 @@ window.jmcClearing = async frame => {
   task=next;age=0;impact=-1;index=route.indexOf(next);
   if(paused){x=stops[task];age=.24}
  }
- document.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>choose(b.dataset.task));
+ const reactionAtlas=new Image();reactionAtlas.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAYCAMAAAAF1QXXAAAAYFBMVEV4dnV6eHaCgH38/PyEgoGBfnu0tbVubGuurq6PFg3KMTenGhV1HBB3IxiyMja1PEPILSmWDRSJJBmEJySqDxGtGiWoISO/v8G/wb7Awr/Ew8bf///7XGf6YGn/dHsAAAA+AAcpAAAAIHRSTlMA////////////////////////////////////////AL+YQvsAAAGSSURBVHja7VXZcoMwDJSEDyBJm953//8zKx/YkiFlWto+dLIDxCsR70o2AHDGIhCbgGX8riA2VEVsRgkYYsh/GE2/oa8EEVXELhsokkQ0M2TMV+WFAzxlwJbZpSRR68BEaEO4rj8JtgHELJ85aQNZXXQo5m1jSC2y8rdmgH8ILR/FEDuwfFLO8xiJRMdCLpy6IVQdoBFZAI++qbg1wLCSh3qi5MT1ksWcaDr3hohEC8K9okGeEebga+bhBi/9sDyFcDXk45Fv8NEB4PIenm9yaGhW9D7TZKkYgOSmGMRWYS6on+tErQrofcjSVT+1ZKpXzq8DoATbKWeBFfipvMlQtRPfi3VFqoU/fTUDnr9P/xfjEeA4ns539Vov8FKHG3H5/jaO98ONVoxTu85F7ngUBn3XK+4S32rgdby7GoaDrDnN/8QGHpOPqOR44DJ3gm/ExXi72w3DXoSmylkoOnmIvIu8K/nKtzoI+gPMOxAq7EUHetEByTfjWtcv90Ba82defb0nFN+Ow/6z7PJT0P3UU/ABUfUJ/qn0OigAAAAASUVORK5CYII=';
+ let reaction=null,hover=false,hitRect=null,facing=1,escape=0,fx=[],lastClick=-Infinity;
+ const reactionTimes={pet:1.05,smack:.66,trip:1.38};
+ function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*480/r.width,(e.clientY-r.top)*184/r.height];}
+ function target(e){const [a,b]=point(e);return hitRect&&a>=hitRect[0]&&a<=hitRect[2]&&b>=hitRect[1]&&b<=hitRect[3];}
+ function burst(action){const n=action==='pet'?5:action==='smack'?4:5;for(let i=0;i<n;i++)fx.push({action,x:x+(i-(n-1)/2)*3,y:action==='pet'?112:action==='smack'?130:146,dx:(i-(n-1)/2)*12,dy:action==='pet'?-24:-12,age:0,life:action==='pet'?1:.65});}
+ function react(action){if(paused||performance.now()-lastClick<180||reaction?.action==='trip')return;lastClick=performance.now();reaction={action,age:0,dust:false};escape=0;if(action!=='trip')burst(action);}
+ canvas.addEventListener('pointermove',e=>{hover=e.pointerType!=='touch'&&target(e);canvas.style.cursor=target(e)?'pointer':'default';});
+ canvas.addEventListener('pointerleave',()=>{hover=false;canvas.style.cursor='default';});
+ canvas.addEventListener('click',e=>{if(!target(e))return;const [,b]=point(e),fraction=(b-hitRect[1])/(hitRect[3]-hitRect[1]);react(e.shiftKey?'trip':e.altKey?'smack':fraction<.32?'pet':fraction>.78?'trip':'smack');});
+ canvas.addEventListener('contextmenu',e=>{if(target(e)){e.preventDefault();react('smack');}});
+
  function setPause(v){paused=v;pause.textContent=v?'Play Scene':'Pause Scene'}
  setPause(paused);pause.onclick=()=>setPause(!paused);
  motion.onchange=()=>setPause(motion.matches);
@@ -107,14 +118,18 @@ window.jmcClearing = async frame => {
   if(now-last<(paused?250:32))return;
   const dt=paused?0:Math.min(.06,(now-last)/1000);last=now;time+=dt;
   const delta=stops[task]-x,walking=Math.abs(delta)>.1;
-  if(walking)x+=Math.sign(delta)*Math.min(Math.abs(delta),dt*55);
-  else age+=dt;
+  if(!reaction&&!escape&&!hover){if(walking)x+=Math.sign(delta)*Math.min(Math.abs(delta),dt*55);else age+=dt;}
   let kind=walking?'walk':task,dir=walking?Math.sign(delta):1;
+  if(!reaction&&!escape&&!hover)facing=dir;
+  if(hover&&!reaction&&!escape){kind='idle';dir=facing;}
   const tool=kind==='mine'||kind==='sword';
   const duration=tool ? .7 : kind==='jump' ? .85 : 1.8;
   if(!walking&&age>=duration*(tool?3:1))kind='idle';
-  const t=walking?time*1.55%1:kind==='idle'?time*.5%1:age/duration%1;
-  const hit=tool&&kind!=='idle'&&t>=.36&&t<.54;
+  let t=kind==='walk'?time*1.55%1:kind==='idle'?time*.5%1:age/duration%1;
+  if(hover&&!reaction&&!escape){kind='idle';t=time*.5%1;}
+  if(reaction){const a=reaction.action;reaction.age+=dt;kind=a;dir=facing;t=Math.min(1,reaction.age/reactionTimes[a]);if(a==='trip'&&!reaction.dust&&t>=.27){reaction.dust=true;burst('trip');}if(a==='smack'&&t<.45)x=Math.max(18,Math.min(462,x-facing*dt*50));if(t>=1){reaction=null;if(a==='smack'){escape=1.5;facing*=-1;}}}
+  else if(escape>0){escape=Math.max(0,escape-dt);kind='run';dir=facing;t=time*2.25%1;x=Math.max(18,Math.min(462,x+dir*dt*85));}
+  const hit=(kind==='mine'||kind==='sword')&&t>=.36&&t<.54;
   if(hit&&impact!==Math.floor(age/duration)){
    impact=Math.floor(age/duration);
    for(let i=0;i<10;i++)particles.push({x:x+26,y:kind==='mine'?131:121,dx:rand(58)-29,dy:-rand(52)-12,life:.5,c:kind==='mine'?'#62ffe2':'#ffcf66'});
@@ -137,6 +152,7 @@ window.jmcClearing = async frame => {
    const y=150-(kind==='jump'?Math.sin(t*Math.PI)*24:0);
    shadow(x,149,15,3,kind==='jump'?.32:.68);
    g.drawImage(sprite,x-28,y-64,56,64);
+   const bounds=sprite.hitBounds||[20,20,60,80];hitRect=[x-28+bounds[0]*.56,y-64+bounds[1]*.64,x-28+(bounds[0]+bounds[2])*.56,y-64+(bounds[1]+bounds[3])*.64];
    if(sprite.grip){
     const [a,b,angle]=sprite.grip;
     g.save();g.translate(x-28+a/2,y-64+b/2);g.rotate((angle-36)*Math.PI/180);
@@ -147,7 +163,8 @@ window.jmcClearing = async frame => {
   for(const p of particles){p.x+=p.dx*dt;p.y+=p.dy*dt;p.dy+=156*dt;p.life-=dt;box(p.x,p.y,2,2,p.c)}
   particles=particles.filter(p=>p.life>0);
   lighting(time);
-  if(!paused&&age>duration*(tool?3:1)+1)choose(route[(index+1)%route.length]);
+  for(const p of fx){p.age+=dt;p.x+=p.dx*dt;p.y+=p.dy*dt;if(reactionAtlas.complete&&reactionAtlas.naturalWidth){const n=Math.min(7,Math.floor(p.age/.075));const sx=p.action==='pet'?0:p.action==='smack'?16+Math.min(5,n)*8:n*16;const sy=p.action==='trip'?0:16;const size=p.action==='trip'?16:8;g.save();g.globalAlpha=Math.max(0,1-p.age/p.life);g.drawImage(reactionAtlas,sx,sy,size,size,p.x-5,p.y-5,10,10);g.restore();}}fx=fx.filter(p=>p.age<p.life);
+  if(!paused&&!reaction&&!escape&&!hover&&age>duration*(tool?3:1)+1)choose(route[(index+1)%route.length]);
  }
  requestAnimationFrame(draw);
 };

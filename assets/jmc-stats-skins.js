@@ -64,10 +64,10 @@ function isSlim(image){
  if(image.height!==image.width)return false;
  try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);return g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{return false}
 }
-function draw(canvas,skin,position,choice=0,preview=false){
+function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
  const ctx=canvas.getContext("2d"),p=choice===22?pose[position]||pose[0]:choice?extraPoses[(choice===9?11:choice)-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
  ctx.clearRect(0,0,canvas.width,canvas.height);
- const tilt=12*TAU,scale=preview?5.8:9;
+ const tilt=12*TAU,scale=highRes?Infinity:preview?5.8:9;
  const project=point=>{const [x,y,z]=rotY(point,p.yaw*TAU);return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)]};
  // UV order: right side, front, left side, back, top and bottom.
  function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false){
@@ -126,7 +126,7 @@ window.jmcStatsSkinGallery=async function(figures,player,position,demo,isCurrent
  if(!isCurrent())return false;
  const seed=demo?Number(player.uuid.split("-")[1])||0:0;
  const preview=skin||sampleSkin(seed);
- for(const {canvas,choice} of figures)draw(canvas,preview,position,choice,true);
+ for(const {canvas,choice,highRes} of figures)draw(canvas,preview,position,choice,true,highRes);
  return Boolean(skin);
 };
 })();

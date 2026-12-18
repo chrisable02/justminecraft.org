@@ -261,21 +261,30 @@ function loop(now){
  else if(kind==='trip'&&age<.35){x+=dir*(1-age/.35)*63*dt}
  const [left,right]=bounds();
  if(x<left||x>right){x=Math.max(left,Math.min(right,x));if(!reactions.has(kind))dir=x<=left?1:-1;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=.6}}
- if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30}
+ if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30;if(kind==='run'&&now-lastDust>220){lastDust=now;burst('run')}if(kind==='trip'&&!tripDust&&age>=until*.27){tripDust=true;burst('trip')}}
  raf=requestAnimationFrame(loop);
 }
+const particleStyle=document.createElement('style');particleStyle.textContent=`
+#jmc-mascot-effects .jmc-mascot-particle{background-image:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAAAYCAMAAAAF1QXXAAAAYFBMVEV4dnV6eHaCgH38/PyEgoGBfnu0tbVubGuurq6PFg3KMTenGhV1HBB3IxiyMja1PEPILSmWDRSJJBmEJySqDxGtGiWoISO/v8G/wb7Awr/Ew8bf///7XGf6YGn/dHsAAAA+AAcpAAAAIHRSTlMA////////////////////////////////////////AL+YQvsAAAGSSURBVHja7VXZcoMwDJSEDyBJm953//8zKx/YkiFlWto+dLIDxCsR70o2AHDGIhCbgGX8riA2VEVsRgkYYsh/GE2/oa8EEVXELhsokkQ0M2TMV+WFAzxlwJbZpSRR68BEaEO4rj8JtgHELJ85aQNZXXQo5m1jSC2y8rdmgH8ILR/FEDuwfFLO8xiJRMdCLpy6IVQdoBFZAI++qbg1wLCSh3qi5MT1ksWcaDr3hohEC8K9okGeEebga+bhBi/9sDyFcDXk45Fv8NEB4PIenm9yaGhW9D7TZKkYgOSmGMRWYS6on+tErQrofcjSVT+1ZKpXzq8DoATbKWeBFfipvMlQtRPfi3VFqoU/fTUDnr9P/xfjEeA4ns539Vov8FKHG3H5/jaO98ONVoxTu85F7ngUBn3XK+4S32rgdby7GoaDrDnN/8QGHpOPqOR44DJ3gm/ExXi72w3DXoSmylkoOnmIvIu8K/nKtzoI+gPMOxAq7EUHetEByTfjWtcv90Ba82defb0nFN+Ow/6z7PJT0P3UU/ABUfUJ/qn0OigAAAAASUVORK5CYII=);background-color:transparent; background-repeat:no-repeat;clip-path:none;box-shadow:none;width:16px;height:16px;background-size:256px 48px}
+#jmc-mascot-effects .jmc-mascot-heart{background-position:0 -32px}
+#jmc-mascot-effects .jmc-mascot-heart::after{content:none}
+#jmc-mascot-effects .jmc-mascot-hurt{background-position:-32px -32px}
+#jmc-mascot-effects .jmc-mascot-dust{width:24px;height:24px;background-size:192px 36px;background-position:0 0}
+`;document.head.appendChild(particleStyle);
+let lastDust=0,tripDust=false;
+function animateParticle(p,action,delay){if(motion.matches)return;const frames=action==='smack'?6:8;if(action==='pet')return;let i=0;const advance=()=>{if(!p.isConnected)return; p.style.backgroundPosition=action==='smack'?(-32-16*i)+'px -32px':(-24*i)+'px 0';if(++i<frames)setTimeout(advance,75);};setTimeout(advance,delay);}
 function burst(action){
- const rect=hitArea.getBoundingClientRect(),amount=action==='pet'?5:action==='smack'?4:5;
+ const rect=hitArea.getBoundingClientRect(),amount=action==='pet'?5:action==='smack'?4:action==='run'?1:5;
  for(let i=0;i<amount;i++){
   const particle=document.createElement('span');particle.className='jmc-mascot-particle '+(action==='pet'?'jmc-mascot-heart':action==='smack'?'jmc-mascot-hurt':'jmc-mascot-dust');
-  const px=rect.left+rect.width/2,py=action==='trip'?rect.bottom-4:rect.top+7;
+  const px=rect.left+rect.width/2,py=action==='trip'||action==='run'?rect.bottom-4:action==='smack'?rect.top+rect.height*.45:rect.top+7;
   const slight=(i-(amount-1)/2)*8;
   particle.style.left=Math.round(px+slight*.45)+'px';particle.style.top=Math.round(py)+'px';
   particle.style.setProperty('--dx',Math.round(slight*1.7+random(-7,7))+'px');
-  particle.style.setProperty('--dy',action==='pet'?Math.round(random(-36,-60))+'px':action==='trip'?Math.round(random(-8,-20))+'px':Math.round(random(-10,-30))+'px');
+  particle.style.setProperty('--dy',action==='pet'?Math.round(random(-36,-60))+'px':(action==='trip'||action==='run')?Math.round(random(-8,-20))+'px':Math.round(random(-10,-30))+'px');
   particle.style.setProperty('--delay',Math.round(i*(action==='pet'?63:22))+'ms');
   if(motion.matches)particle.classList.add('jmc-mascot-particle-still');
-  effects.appendChild(particle);
+  effects.appendChild(particle);animateParticle(particle,action,Math.round(i*(action==='pet'?63:22)));if(action==='run')particle.style.setProperty('--dx',(-dir*random(12,25))+'px');
   particle.addEventListener('animationend',()=>particle.remove(),{once:true});
   setTimeout(()=>particle.remove(),1500);
  }
@@ -286,7 +295,7 @@ function interact(action){
  if(now-lastInteraction<180||(kind==='trip'&&age<until*.8)||(kind==='smack'&&age<.22))return;
  lastInteraction=now;clearTimeout(reducedReset);
  kind=action;age=0;until=action==='pet'?1.05:action==='smack'?.66:1.38;
- burst(action);renderCurrent();
+ tripDust=false;if(action!=='trip'||motion.matches)burst(action);renderCurrent();
  if(motion.matches){reducedReset=setTimeout(()=>{kind='idle';age=0;renderCurrent()},650)}
 }
 hitArea.addEventListener('click',event=>{

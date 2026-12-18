@@ -158,11 +158,11 @@ function pose(kind,n,dir){
    [0,0,0,0,0,0,0],
    [.10,trip?12:30,trip?-30:-75,trip?-65:-95,45,-35,0],
    [.22,trip?52:72,back?-125:-105,back?-145:-120,-35,55,0],
-   [.30,90,back?-115:-82,back?-130:-90,12,-8,0],
-   [.39,84,back?-90:-72,back?-100:-80,5,-5,0],
-   [.48,90,back?-45:-70,back?-55:-75,0,0,0],
-   [.61,90,back?-35:-70,back?-45:-75,0,0,0],
-   [.73,back?55:65,back?-70:-115,back?-80:-110,-55,-35,0],
+   [.30,90,back?-115:-18,back?-130:-12,back?12:0,back?-8:0,0],
+   [.39,back?84:90,back?-90:-3,back?-100:-5,back?5:0,back?-5:0,0],
+   [.48,90,back?-45:0,back?-55:0,0,0,0],
+   [.61,90,back?-35:-5,back?-45:-5,0,0,0],
+   [.73,back?55:65,back?-70:-95,back?-80:-95,-55,-35,0],
    [.86,25,-45,-55,-38,20,0],
    [1,0,0,0,0,0,0]
   ];
@@ -172,7 +172,7 @@ function pose(kind,n,dir){
   yaw=dir*72;lean=sign*v[1];
   arms=[[v[2],0,-5-(back?20:8)*Math.sin(Math.PI*t)],[v[3],0,5+(back?25:8)*Math.sin(Math.PI*t)]];
   legs=[[v[4],0,-3],[v[5],0,3]];
-  head=[-sign*12*Math.sin(Math.PI*t),0,0];
+  head=[back?12*Math.sin(Math.PI*t):-12*Math.sin(Math.PI*t)*Math.min(1,Math.abs(t-.46)/.22),0,0];
  }else{
   arms=[[2*sway,0,-5],[-2*sway,0,5]];
   head=[0,Math.sin(a)*8,0];
@@ -265,7 +265,7 @@ if(clearing){
 }
 function nextActivity(){
  if(reactions.has(kind)){
-  const was=kind;
+  const was=kind;landingSlide=0;
   kind=was==='smack'?'run':'idle';if(was==='smack')dir*=-1;
   age=0;until=was==='smack'?random(1.5,2.7):random(.8,1.5);return;
  }
@@ -303,7 +303,7 @@ function renderCurrent(){
 function loop(now){
  raf=0;if(!enabled||document.hidden||motion.matches)return;
  const dt=lastTime?Math.min(.08,(now-lastTime)/1000):0;lastTime=now;
- if(grab?.active||flight){kind='flail';age+=dt*3;if(flight){flight.vy-=1100*dt;x+=flight.vx*dt;lift+=flight.vy*dt;spin+=flight.omega*dt;const [a,b]=bounds();if(x<a||x>b){x=clampX(x);edgeDust(x===a?'left':'right');flight.vx*=-.65;flight.travel=Math.sign(flight.vx);}if(lift>ceiling()){lift=ceiling();edgeDust('top');flight.vy=-Math.abs(flight.vy)*.55;}if(lift<=0){lift=0;edgeDust('bottom');if(Math.abs(flight.vy)>180&&flight.bounces<2){flight.vy=Math.abs(flight.vy)*.35;flight.vx*=.65;flight.bounces++;}else{const travel=flight.travel||dir;const backward=travel!==dir;const slide=flight.vx*.22;resetThrow();kind=backward?'fallBack':'fallForward';landingSlide=slide;until=1.8;age=until*.22;tripDust=true;renderCurrent();}}}renderCurrent();raf=requestAnimationFrame(loop);return;}age+=dt;
+ if(grab?.active||flight){kind='flail';age+=dt*3;if(flight){flight.vy-=1100*dt;x+=flight.vx*dt;lift+=flight.vy*dt;spin+=flight.omega*dt;const [a,b]=bounds();if(x<a||x>b){x=clampX(x);edgeDust(x===a?'left':'right');flight.vx*=-.65;flight.travel=Math.sign(flight.vx);}if(lift>ceiling()){lift=ceiling();edgeDust('top');flight.vy=-Math.abs(flight.vy)*.55;}if(lift<=0){lift=0;edgeDust('bottom');if(Math.abs(flight.vy)>180&&flight.bounces<2){flight.vy=Math.abs(flight.vy)*.35;flight.vx*=.65;flight.bounces++;}else{const travel=flight.travel||dir;const backward=travel!==dir;const slide=Math.max(-260,Math.min(260,flight.vx*.7));resetThrow();kind=backward?'fallBack':'fallForward';landingSlide=slide;until=1.8;age=until*.22;tripDust=true;renderCurrent();}}}renderCurrent();raf=requestAnimationFrame(loop);return;}age+=dt;
  if(age>=until){
   if(hovered&&!reactions.has(kind)&&kind==='idle'){age=0;until=1}
   else nextActivity();
@@ -311,8 +311,11 @@ function loop(now){
  if(kind==='walk'||kind==='run'||kind==='jump'){
   x+=dir*(kind==='run'?102:kind==='jump'?30:47)*dt;
  }else if(kind==='smack'&&age<.32){x-=dir*(1-age/.32)*140*dt}
- else if(kind==='trip'&&age<.35){x+=dir*(1-age/.35)*63*dt}
- else if(kind==='fallForward'||kind==='fallBack'){x+=landingSlide*dt;landingSlide*=Math.exp(-9*dt)}
+ else if(kind==='trip'||kind==='fallForward'||kind==='fallBack'){
+  // Preserve momentum through the prone pose and ease to a stop during recovery.
+  const friction=3.1,decay=Math.exp(-friction*dt);
+  x+=landingSlide*(1-decay)/friction;landingSlide*=decay;
+ }
  const [left,right]=bounds();
  if(x<left||x>right){x=Math.max(left,Math.min(right,x));if(!reactions.has(kind))dir=x<=left?1:-1;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=.6}}
  if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30;if(kind==='run'&&now-lastDust>220){lastDust=now;burst('run')}if(kind==='trip'&&!tripDust&&age>=until*.30){tripDust=true;burst('trip')}}
@@ -355,6 +358,7 @@ function interact(action){
  if(now-lastInteraction<180||((kind==='trip'||kind==='fallForward'||kind==='fallBack')&&age<until*.8)||(kind==='smack'&&age<.22))return;
  lastInteraction=now;clearTimeout(reducedReset);
  kind=action;age=0;until=action==='pet'?1.05:action==='smack'?.66:1.8;
+ landingSlide=action==='trip'?dir*105:0;
  tripDust=false;if(action!=='trip'||motion.matches)burst(action);renderCurrent();
  if(motion.matches){reducedReset=setTimeout(()=>{kind='idle';age=0;renderCurrent()},650)}
 }

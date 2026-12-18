@@ -31,7 +31,9 @@ const extraPoses=[
 {yaw:0,head:[0,-25,0],arms:[[0,0,-90],[0,0,8]],legs:[[0,0,-5],[0,0,5]]},
 {yaw:20,head:[0,0,0],arms:[[-20,0,-8],[-20,0,8]],legs:[[-90,0,0],[-90,0,0]]},
 null, // Retired Meditation; preserve all remaining pose IDs.
-{yaw:-20,head:[-15,0,12],arms:[[-30,0,-135],[-65,0,125]],legs:[[-45,0,-25],[35,0,25]]}
+{yaw:-20,head:[-15,0,12],arms:[[-30,0,-135],[-65,0,125]],legs:[[-45,0,-25],[35,0,25]]},
+{yaw:42,head:[-7,-12,-7],arms:[[-12,0,-52],[12,0,62]],legs:[[-82,0,-8],[8,0,5]]},
+{yaw:8,head:[3,0,-7],arms:[[0,0,-22],[0,0,22]],legs:[[0,0,-84],[0,0,84]]}
 ];const cache=new Map();
 function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
 function skinFor(id){
@@ -128,4 +130,5 @@ window.jmcStatsSkinGallery=async function(figures,player,position,demo,isCurrent
  return Boolean(skin);
 };
 })();
+
 

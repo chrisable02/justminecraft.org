@@ -32,3 +32,29 @@
 
 #jmc-stats .adv-name{display:inline-flex;align-items:center;gap:10px}#jmc-stats .adv-name img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}#jmc-stats .adv-category td{color:var(--green2);font-weight:800;text-align:left;background:#ffffff05;padding:14px 8px}
 #jmc-stats .overall-heading{display:flex;align-items:center;gap:10px}#jmc-stats .overall-heading h2{margin:0}#jmc-stats .score-info{position:relative;display:inline-flex}#jmc-stats .score-info button{border:1px solid #8bea3560;background:#8bea3510;color:var(--green2);width:25px;height:25px;border-radius:50%;font:700 15px Georgia;cursor:pointer}#jmc-stats #score-tooltip{display:none;position:absolute;top:32px;left:0;z-index:20;background:#102019;border:1px solid #8bea3550;border-radius:10px;padding:14px;min-width:190px;box-shadow:0 8px 24px #0008;font-size:13px}#jmc-stats #score-tooltip span,#jmc-stats #score-tooltip small{display:block;margin-top:6px}#jmc-stats .score-info:hover #score-tooltip,#jmc-stats .score-info:focus-within #score-tooltip,#jmc-stats .score-info.is-open #score-tooltip{display:block}#jmc-stats #podium-control{max-width:220px;margin:12px 0}
+
+#jmc-stats #podium-pose{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 15px;border:1px solid #8bea3555;border-radius:9px;background:#8bea3510;color:var(--green2);line-height:1.3;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+#jmc-stats #podium-pose:hover:not(:disabled){background:#8bea3521;border-color:#8bea35a0}
+#jmc-stats #podium-pose:disabled{opacity:.5;cursor:wait}
+#jmc-stats #podium-picker{position:fixed;inset:0;box-sizing:border-box;width:min(960px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 40px);margin:auto;padding:0;border:1px solid #8bea3560;border-radius:16px;background:#101e17;color:var(--text);box-shadow:0 24px 90px #000a;overflow:auto;overscroll-behavior:contain}
+#jmc-stats #podium-picker::backdrop{background:#050c08c9;backdrop-filter:blur(5px)}
+#jmc-stats .pose-picker-panel{padding:0 20px 20px}
+#jmc-stats .pose-picker-heading{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#101e17;padding:18px 0 14px;border-bottom:1px solid #ffffff13}
+#jmc-stats .pose-picker-heading h2{margin:0;font-size:22px;line-height:1.2}
+#jmc-stats #podium-picker-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffffff25;border-radius:9px;background:#ffffff08;color:var(--text);font-family:inherit;font-size:24px;line-height:1;cursor:pointer}
+#jmc-stats #podium-picker-close:hover{background:#ffffff14;border-color:#8bea3560}
+#jmc-stats #podium-pose-status{margin:10px 0;color:var(--muted);font-size:13px}
+#jmc-stats #podium-pose-status:empty{display:none}
+#jmc-stats .pose-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
+#jmc-stats .pose-option{position:relative;display:grid;place-items:end center;min-width:0;aspect-ratio:1/1.08;padding:8px 4px 5px;overflow:hidden;border:1px solid #ffffff18;border-radius:11px;background:#0a1710;cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+#jmc-stats .pose-preview{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated;filter:drop-shadow(2px 3px 0 #0004)}
+#jmc-stats .pose-option:hover:not(:disabled){border-color:#8bea3580;background:#14281a}
+#jmc-stats .pose-option[aria-pressed="true"]{border-color:#8bea35;background:radial-gradient(ellipse at 50% 80%,#8bea3520,transparent 70%),#122319;box-shadow:inset 0 0 0 1px #8bea3550}
+#jmc-stats .pose-option[aria-pressed="true"]::after{content:"✓";position:absolute;top:6px;right:6px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#8bea35;color:#142011;font:800 13px/1 system-ui}
+#jmc-stats .pose-option:disabled{cursor:wait;opacity:.65}
+#jmc-stats :is(#podium-pose,#podium-picker-close,.pose-option):focus-visible{outline:2px solid #8bea35;outline-offset:2px}
+@media(max-width:760px){#jmc-stats .pose-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:460px){#jmc-stats .pose-picker-panel{padding:0 12px 12px}#jmc-stats .pose-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}#jmc-stats .pose-picker-heading h2{font-size:19px}}
+@media(prefers-reduced-motion:reduce){#jmc-stats :is(.pose-option,#podium-pose){transition:none}}
+
+body:has(#podium-picker[open]){overflow:hidden}

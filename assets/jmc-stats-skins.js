@@ -30,7 +30,7 @@ const extraPoses=[
 {yaw:35,body:25,head:[-20,0,0],arms:[[-20,0,-8],[-20,0,8]],legs:[[-25,0,-5],[-25,0,5]]},
 {yaw:0,head:[0,-25,0],arms:[[0,0,-90],[0,0,8]],legs:[[0,0,-5],[0,0,5]]},
 {yaw:20,head:[0,0,0],arms:[[-20,0,-8],[-20,0,8]],legs:[[-90,0,0],[-90,0,0]]},
-{yaw:10,head:[15,0,0],arms:[[-40,0,15],[-40,0,-15]],legs:[[-75,0,-25],[-75,0,25]]},
+null, // Retired Meditation; preserve all remaining pose IDs.
 {yaw:-20,head:[-15,0,12],arms:[[-30,0,-135],[-65,0,125]],legs:[[-45,0,-25],[35,0,25]]}
 ];const cache=new Map();
 function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
@@ -62,10 +62,10 @@ function isSlim(image){
  if(image.height!==image.width)return false;
  try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);return g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{return false}
 }
-function draw(canvas,skin,position,choice=0){
- const ctx=canvas.getContext("2d"),p=choice?extraPoses[choice-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
+function draw(canvas,skin,position,choice=0,preview=false){
+ const ctx=canvas.getContext("2d"),p=choice===22?pose[position]||pose[0]:choice?extraPoses[(choice===9?11:choice)-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
  ctx.clearRect(0,0,canvas.width,canvas.height);
- const tilt=12*TAU,scale=9;
+ const tilt=12*TAU,scale=preview?5.8:9;
  const project=point=>{const [x,y,z]=rotY(point,p.yaw*TAU);return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)]};
  // UV order: right side, front, left side, back, top and bottom.
  function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false){
@@ -119,4 +119,13 @@ window.jmcStatsSkin=function(canvas,player,position,demo,choice=0){
  draw(canvas,sampleSkin(seed),position,choice);
  skinFor(demo?player.name:player.uuid).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
 };
+window.jmcStatsSkinGallery=async function(figures,player,position,demo,isCurrent){
+ const skin=await skinFor(demo?player.name:player.uuid);
+ if(!isCurrent())return false;
+ const seed=demo?Number(player.uuid.split("-")[1])||0:0;
+ const preview=skin||sampleSkin(seed);
+ for(const {canvas,choice} of figures)draw(canvas,preview,position,choice,true);
+ return Boolean(skin);
+};
 })();
+

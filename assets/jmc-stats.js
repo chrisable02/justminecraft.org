@@ -3,9 +3,66 @@ let podiumSignature="";
 const poseNames=["Default","Classic","Salute","Celebration","Double Fist","Action Stance","T-Pose","Victory Punch",...(demo?["Dab","Thinking","Hands on Hips","Facepalm","The Champion","Zombie","Running","Shrug","Bow","Disco","Flex","Sneaking","Pointing","Sitting","Meditation","Falling"]:[])],poseAPI="https://auth.justminecraft.org/stats/podium",normUUID=u=>String(u).replace(/-/g,"").toLowerCase();
 let sharedPoses=new Map(),eligiblePoses=new Set(),poseBusy=false,poseEpoch=0,poseReady=false;
 function poseKey(p){return "jmc-podium-pose:demo:"+p.uuid}
-function poseChoice(p){if(!demo)return sharedPoses.get(normUUID(p.uuid))||0;try{const v=Math.max(0,Math.min(poseNames.length-1,Number(localStorage.getItem(poseKey(p)))||0));return v===9?11:v}catch{return 0}}
+const poseOptions=poseNames.map((name,id)=>({name,id})).filter(({id})=>id!==9&&id!==22);
+function poseChoice(p){if(!demo)return sharedPoses.get(normUUID(p.uuid))||0;try{const v=Number(localStorage.getItem(poseKey(p)));return v===9?11:poseOptions.some(o=>o.id===v)?v:0}catch{return 0}}
 async function refreshPoses(){if(demo||poseBusy)return;const epoch=++poseEpoch;try{const r=await fetch(poseAPI,{cache:"no-store",credentials:"omit"});if(!r.ok)throw Error();const d=await r.json();if(epoch!==poseEpoch||poseBusy)return;if(!Array.isArray(d.poses))throw Error();sharedPoses=new Map(d.poses.filter(p=>Number.isInteger(p.pose)&&p.pose>=0&&p.pose<=7).map(p=>[normUUID(p.uuid),p.pose]));poseReady=true;}catch{}try{const r=await fetch(poseAPI+"/me",{credentials:"include",cache:"no-store"});const d=r.ok?await r.json():{};if(epoch!==poseEpoch||poseBusy)return;eligiblePoses=new Set((d.accounts||[]).filter(a=>a.eligible===true).map(a=>normUUID(a.uuid)));}catch{if(epoch===poseEpoch)eligiblePoses.clear()}if(epoch===poseEpoch&&players.length)overall()}
-function podiumControls(scores){const s=scores.slice(0,3).find(s=>demo?s.p.name==="Chrisable":eligiblePoses.has(normUUID(s.p.uuid)));const wrap=$("podium-control"),select=$("podium-pose");wrap.hidden=!s;if(!s)return;if(select.dataset.player!==s.p.uuid){select.dataset.player=s.p.uuid;fill(select,poseNames.map((n,i)=>[String(i),n]).filter(([v,n])=>n!=="Thinking"),String(poseChoice(s.p)))}if(!poseBusy)select.value=String(poseChoice(s.p));select.disabled=!demo&&(!poseReady||poseBusy);select.onchange=async()=>{const pose=Number(select.value);if(demo){try{localStorage.setItem(poseKey(s.p),String(pose))}catch{}podiumSignature="";podium(scores);return}if(poseBusy)return;poseBusy=true;++poseEpoch;select.disabled=true;try{const r=await fetch(poseAPI,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({uuid:s.p.uuid,pose})});const d=await r.json();if(!r.ok||d.ok!==true)throw Error(d.error||"Unable to save pose");sharedPoses.set(normUUID(d.uuid),d.pose)}catch(e){alert(e.message||"Unable to save pose. Please try again.")}finally{poseBusy=false;overall();refreshPoses()}}}
+const poseDialog=$("podium-picker"),poseButton=$("podium-pose"),poseGrid=$("podium-pose-grid"),poseStatus=$("podium-pose-status");
+let activePodium=null,pickerKey="",pickerEpoch=0,pickerLoaded=false;
+function closePosePicker(){if(poseDialog.open)poseDialog.close()}
+poseDialog.addEventListener("close",()=>{++pickerEpoch;pickerKey="";pickerLoaded=false;poseGrid.replaceChildren();if(!poseButton.disabled&&!$("podium-control").hidden)poseButton.focus()});
+$("podium-picker-close").onclick=closePosePicker;
+poseDialog.addEventListener("click",e=>{if(e.target===poseDialog)closePosePicker()});
+function pickerSelection(s){
+ for(const button of poseGrid.children){button.setAttribute("aria-pressed",String(Number(button.dataset.pose)===poseChoice(s.p)));button.disabled=poseBusy||!pickerLoaded}
+}
+async function selectPodiumPose(p,pose){
+ if(!pickerLoaded||poseBusy||activePodium?.p.uuid!==p.uuid||!poseOptions.some(o=>o.id===pose))return;
+ if(pose===poseChoice(p)){closePosePicker();return}
+ if(demo){
+  try{localStorage.setItem(poseKey(p),String(pose))}catch{poseStatus.textContent="Unable to save your pose.";return}
+  closePosePicker();overall();return
+ }
+ if(!poseReady)return;
+ poseBusy=true;++poseEpoch;poseButton.disabled=true;pickerSelection(activePodium);poseStatus.textContent="Saving pose…";
+ try{
+  const r=await fetch(poseAPI,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({uuid:p.uuid,pose})});
+  const d=await r.json();if(!r.ok||d.ok!==true)throw Error(d.error||"Unable to save pose");
+  sharedPoses.set(normUUID(d.uuid),d.pose);closePosePicker()
+ }catch(e){poseStatus.textContent=e.message||"Unable to save pose. Please try again."}
+ finally{poseBusy=false;overall();refreshPoses()}
+}
+function renderPosePicker(s){
+ const k=s.p.uuid+":"+s.position;
+ if(pickerKey===k){pickerSelection(s);return}
+ pickerKey=k;pickerLoaded=false;const epoch=++pickerEpoch;
+ $("podium-picker-title").textContent="Podium Pose";
+ poseStatus.textContent="Loading your skin…";
+ const figures=poseOptions.map(({name,id})=>{
+  const button=el("button",undefined,"pose-option"),canvas=el("canvas",undefined,"pose-preview");
+  button.type="button";button.dataset.pose=String(id);button.setAttribute("aria-label",name+" pose");button.setAttribute("aria-pressed",String(id===poseChoice(s.p)));
+  canvas.width=220;canvas.height=240;canvas.setAttribute("aria-hidden","true");button.append(canvas);
+  button.onclick=()=>selectPodiumPose(s.p,id);
+  return {button,canvas,choice:id}
+ });
+ poseGrid.replaceChildren(...figures.map(f=>f.button));pickerSelection(s);
+ if(typeof window.jmcStatsSkinGallery==="function"){
+  window.jmcStatsSkinGallery(figures,s.p,s.position,demo,()=>poseDialog.open&&epoch===pickerEpoch).then(ok=>{
+   if(epoch===pickerEpoch&&poseDialog.open){pickerLoaded=true;pickerSelection(activePodium);if(!poseBusy)poseStatus.textContent=ok?"":"Your skin is unavailable. Previewing poses with a placeholder."}
+  }).catch(()=>{if(epoch===pickerEpoch)poseStatus.textContent="Preview unavailable. Please close and try again."})
+ }else{poseStatus.textContent="Preview unavailable. Please reload the page.";figures.forEach(f=>f.button.disabled=true)}
+}
+poseButton.onclick=()=>{
+ if(!activePodium||poseButton.disabled)return;
+ if(!poseDialog.open){poseDialog.showModal();renderPosePicker(activePodium);$("podium-picker-close").focus()}
+};
+function podiumControls(scores){
+ const position=scores.slice(0,3).findIndex(s=>demo?s.p.name==="Chrisable":eligiblePoses.has(normUUID(s.p.uuid)));
+ const s=position<0?null:{...scores[position],position};activePodium=s;
+ $("podium-control").hidden=!s;
+ poseButton.disabled=!s||(!demo&&(!poseReady||poseBusy));
+ if(!s){closePosePicker();return}
+ if(poseDialog.open)renderPosePicker(s)
+}
 document.addEventListener("jmc:stats-auth",()=>{if(!demo){eligiblePoses.clear();refreshPoses()}if(players.length)overall()});
 function podium(scores){
  const current=scores.slice(0,3),signature=JSON.stringify(current.map(s=>[s.p.uuid,s.p.name,s.points,s.rank,poseChoice(s.p)]));
@@ -41,3 +98,4 @@ function overall(){
  $("overall-rows").replaceChildren(...rows)
 }
 async function refresh(){try{let d;if(demo)d=demoData();else{let r=await fetch(API+"stats");if(!r.ok)throw Error();d=await r.json();}if(!Array.isArray(d.players))throw Error();players=d.players.filter(p=>typeof p.name==="string"&&typeof p.uuid==="string");$("stats-status").textContent=(demo?"DEMO MODE · Real player names · Simulated statistics · ":"")+"Season "+d.season+" · Last collected "+new Date(d.updated).toLocaleString()+" · Updates every minute";let c=$("stats-category").value;fill($("stats-category"),[["totals","Overview"],...categories().map(k=>[k,groups[k]||label(k)])],c||custom);metricOptions();let opts=players.map(p=>[p.uuid,p.name]).sort((a,b)=>a[1].localeCompare(b[1]));fill($("profile-player"),[["","Select a player"],...opts],$("profile-player").value);fill($("profile-compare"),[["","None"],...opts],$("profile-compare").value);summary();overall();leaderboard();firsts(d);if(first&&demo)$("profile-player").value=opts[0]?.[0]||"";profile();autoProfile();if(first){first=false;history()}}catch(e){$("stats-status").textContent="Statistics temporarily unavailable. Retrying in one minute."}}$("stats-category").onchange=()=>{metricOptions();leaderboard()};$("stats-metric").onchange=leaderboard;$("stats-search").oninput=leaderboard;$("overall-search").oninput=overall;$("profile-player").onchange=()=>{chosen=true;profile();history()};$("profile-compare").onchange=profile;$("profile-search").oninput=profile;$("history-days").onchange=history;$("demo-banner").hidden=!demo;refresh();refreshPoses();setInterval(()=>{refresh();refreshPoses()},60000)})();
+

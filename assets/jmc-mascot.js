@@ -114,8 +114,8 @@ const rotateY=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.s
 const rotateZ=([x,y,z],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z];
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const cycle=Math.PI*2;
-const count={flail:24,mine:18,sword:18,warm:12,idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:20};
-const reactions=new Set(['pet','smack','trip']);
+const count={flail:24,mine:18,sword:18,warm:12,idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:32,fallBack:32};
+const reactions=new Set(['pet','smack','trip','fallBack']);
 function pose(kind,n,dir){
  const t=n/(count[kind]-1),a=t*cycle,step=Math.sin(n/count[kind]*cycle),sway=Math.sin(a);
  let arms=[[0,0,-5],[0,0,5]],legs=[[0,0,0],[0,0,0]],head=[0,0,0],lean=0,roll=0,yaw=dir*18;
@@ -152,12 +152,17 @@ function pose(kind,n,dir){
   yaw=dir*28;roll=-dir*22*recoil;lean=-12*recoil;
   arms=[[-55*recoil,0,-(5+45*recoil)],[30*recoil,0,5+52*recoil]];
   legs=[[30*recoil,0,-6],[-35*recoil,0,6]];head=[10*recoil,0,4*recoil];
- }else if(kind==='trip'){
-  const fall=t<.27?Math.sin(t/.27*Math.PI/2):t<.64?1:Math.cos((t-.64)/.36*Math.PI/2);
-  const reach=Math.sin(Math.PI*Math.min(1,t/.36));
-  yaw=dir*35;roll=dir*89*fall;
-  arms=[[-55*reach,0,-(5+60*reach)],[-40*reach,0,5+70*reach]];
-  legs=[[-22*fall,0,-6],[28*fall,0,6]];head=[-8*fall,0,0];
+ }else if(kind==='trip'||kind==='fallBack'){
+  const back=kind==='fallBack',sign=back?-1:1;
+  const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+  const fall=t<.12?.22*ease(t/.12):t<.30?.22+.78*ease((t-.12)/.18):t<.60?1:1-ease((t-.60)/.40);
+  const brace=t<.30?ease(t/.18):t<.60?1:1-ease((t-.60)/.30);
+  const scramble=t<.30?Math.sin(t/.30*Math.PI):0;
+  const rise=t>.60?Math.sin((t-.60)/.40*Math.PI):0;
+  yaw=dir*58;roll=dir*sign*89*fall;
+  arms=[[-(back?35:95)*brace-35*rise,0,-5-(back?65:18)*brace],[-(back?50:105)*brace-45*rise,0,5+(back?70:22)*brace]];
+  legs=[[45*scramble-32*rise,0,-5*fall],[-40*scramble-48*rise,0,5*fall]];
+  head=[(back?12:-12)*brace,0,0];
  }else{
   arms=[[2*sway,0,-5],[-2*sway,0,5]];
   head=[0,Math.sin(a)*8,0];
@@ -269,7 +274,7 @@ function resetThrow(){grab=null;flight=null;lift=0;spin=0;el.style.zIndex='';hit
 function renderCurrent(){
  if(!atlas||!enabled)return;
  const total=count[kind];
- const progression=motion.matches?0:kind==='jump'||kind==='wave'||reactions.has(kind)?Math.min(1,age/until):age*(kind==='run'?2.25:kind==='walk'?1.55:.55)%1;
+ const progression=motion.matches?0:kind==='jump'||kind==='wave'||reactions.has(kind)?Math.min(1,age/until):age*(kind==='flail'?1.6:kind==='run'?2.25:kind==='walk'?1.55:.55)%1;
  const frame=Math.min(total-1,Math.floor(progression*total));
  const key=kind+':'+frame+':'+dir;
  if(lastFrame!==key){
@@ -288,7 +293,7 @@ function renderCurrent(){
 function loop(now){
  raf=0;if(!enabled||document.hidden||motion.matches)return;
  const dt=lastTime?Math.min(.08,(now-lastTime)/1000):0;lastTime=now;
- if(grab?.active||flight){kind='flail';age+=dt*3;if(flight){flight.vy-=1100*dt;x+=flight.vx*dt;lift+=flight.vy*dt;spin+=flight.omega*dt;const [a,b]=bounds();if(x<a||x>b){x=clampX(x);edgeDust(x===a?'left':'right');flight.vx*=-.65;}if(lift>ceiling()){lift=ceiling();edgeDust('top');flight.vy=-Math.abs(flight.vy)*.55;}if(lift<=0){lift=0;edgeDust('bottom');if(Math.abs(flight.vy)>180&&flight.bounces<2){flight.vy=Math.abs(flight.vy)*.35;flight.vx*=.65;flight.bounces++;}else{resetThrow();kind='trip';age=0;until=1.38;tripDust=true;renderCurrent();burst('trip');}}}renderCurrent();raf=requestAnimationFrame(loop);return;}age+=dt;
+ if(grab?.active||flight){kind='flail';age+=dt*3;if(flight){flight.vy-=1100*dt;x+=flight.vx*dt;lift+=flight.vy*dt;spin+=flight.omega*dt;const [a,b]=bounds();if(x<a||x>b){x=clampX(x);edgeDust(x===a?'left':'right');flight.vx*=-.65;}if(lift>ceiling()){lift=ceiling();edgeDust('top');flight.vy=-Math.abs(flight.vy)*.55;}if(lift<=0){lift=0;edgeDust('bottom');if(Math.abs(flight.vy)>180&&flight.bounces<2){flight.vy=Math.abs(flight.vy)*.35;flight.vx*=.65;flight.bounces++;}else{const travel=Math.abs(flight.vx)>35?Math.sign(flight.vx):Math.abs(flight.omega)>25?Math.sign(flight.omega):dir;const backward=travel!==dir;resetThrow();kind=backward?'fallBack':'trip';until=1.8;age=until*.30;tripDust=true;renderCurrent();}}}renderCurrent();raf=requestAnimationFrame(loop);return;}age+=dt;
  if(age>=until){
   if(hovered&&!reactions.has(kind)&&kind==='idle'){age=0;until=1}
   else nextActivity();
@@ -299,7 +304,7 @@ function loop(now){
  else if(kind==='trip'&&age<.35){x+=dir*(1-age/.35)*63*dt}
  const [left,right]=bounds();
  if(x<left||x>right){x=Math.max(left,Math.min(right,x));if(!reactions.has(kind))dir=x<=left?1:-1;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=.6}}
- if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30;if(kind==='run'&&now-lastDust>220){lastDust=now;burst('run')}if(kind==='trip'&&!tripDust&&age>=until*.27){tripDust=true;burst('trip')}}
+ if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30;if(kind==='run'&&now-lastDust>220){lastDust=now;burst('run')}if(kind==='trip'&&!tripDust&&age>=until*.30){tripDust=true;burst('trip')}}
  raf=requestAnimationFrame(loop);
 }
 const particleStyle=document.createElement('style');particleStyle.textContent=`
@@ -336,9 +341,9 @@ function burst(action){
 function interact(action){
  if(!enabled||!atlas||!reactions.has(action))return;
  const now=performance.now();
- if(now-lastInteraction<180||(kind==='trip'&&age<until*.8)||(kind==='smack'&&age<.22))return;
+ if(now-lastInteraction<180||((kind==='trip'||kind==='fallBack')&&age<until*.8)||(kind==='smack'&&age<.22))return;
  lastInteraction=now;clearTimeout(reducedReset);
- kind=action;age=0;until=action==='pet'?1.05:action==='smack'?.66:1.38;
+ kind=action;age=0;until=action==='pet'?1.05:action==='smack'?.66:1.8;
  tripDust=false;if(action!=='trip'||motion.matches)burst(action);renderCurrent();
  if(motion.matches){reducedReset=setTimeout(()=>{kind='idle';age=0;renderCurrent()},650)}
 }

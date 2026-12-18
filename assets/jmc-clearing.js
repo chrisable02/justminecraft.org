@@ -1,10 +1,14 @@
-window.jmcClearing = frame => {
+window.jmcClearing = async frame => {
+ const textures={}; await Promise.all(Object.entries({"dirt":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEV5VTq5hVyHh4eWbEpsbGx0WERZPSk6VlZqAAAAa0lEQVR42gXBwQnDQAxFwSd+0FnLgs8+5SyjsA2kgZQgY9j+S8gMM61oM9R6W85NeBDs4BPLSpbk9bBeary02zGC02JIMIpVFCm5kkbtDUPIYt5HnaQuffNxPCuAgfiVH1bk7T5EkTPPovwPGbIOYwnMHcMAAAAASUVORK5CYII=","grass":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAeFBMVEV5VTqWbEq5hVyHh4dwsEZoqD5iojhsrEJhoTdpqT9npz1goDZXly1QkCZzs0l2tkyKuVp+vlRqqkCDslOBsFFmpjyQv2CSwWKTwmN/v1WXxmdvr0VkpDqcy2xrq0GNvF11tUttrUN0tEpfnzVxsUd0WERsbGxZPSmGrpghAAAAjElEQVR42gXBB0LCAAAEwd2LGkAFG3ZqIPf/HzLDebPebv+m8XXztlounk8cx5eP994/TN+f68W42nPo7n/Zu55/vn779Fg6t5e2U0+lBTEV2s5YoIptoUAIMEBCgggkClZBEUSKAgUstAAkCJIQm1QHEDQ4K5VCRQMAJCBcUZoSRRpKEwRFogwoKL0BxA0LD3lN79UAAAAASUVORK5CYII=","oak":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAFVBMVEW4lF+vj1WfhE1nUCx+YjeWdEHCnWJT722OAAAAaUlEQVR42gXBgRHAMAyEMKCX339jVwLZtrFt4wH6ElAoBMQqhec75A45Dw/WtrUNDQSzlwJIifoArb6sT6++SmBDt23bCASwMusxtEq1yA/lDvQ4YLFB2xobCmWBqFhiD6zq+9KKL0P9AbiHDNWkCjANAAAAAElFTkSuQmCC","log":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAElBMVEV0WjaYeEmRcUJfSitMPSY4Kxi/mP6UAAAAaElEQVR42gXBwQ3DIBREwSd2/90SKWAl8B0lDRAqcPpvJjM4lWpHuFevtkV9qttb3LJUezBV6nLInu7TYe2xEof15M1Q8I+3xgh8WZp5oKnkPLiprro2L8bdi8W142Egh9s+kLOnOfoDKZ4L2kN8RTwAAAAASUVORK5CYII=","roof":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAFVBMVEWCYTp6WjRwUi5VOh9aRCRhSy6IZTkEtiYIAAAAaUlEQVR42gXBgRHAMAyEMKCX339jVwLZtrFt4wH6ElAoBMQqhec75A45Dw/WtrUNDQSzlwJIifoArb6sT6++SmBDt23bCASwMusxtEq1yA/lDvQ4YLFB2xobCmWBqFhiD6zq+9KKL0P9AbiHDNWkCjANAAAAAElFTkSuQmCC","doorTop":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAIVBMVEUAAAC4lF+1jVCAi5Wmgk2WdEFrb3pvb29+YjdnUCxRPSSkG0tuAAAAAXRSTlMAQObYZgAAAF5JREFUeNpljjEOwDAIA01it5j/P7hqUIc0DDec0AGCjIj4IFDbGKGy7WYLAwCbKswWo6nEvW8YVHIMsnlG6x9NcIueZ43YoqtBUplN5fk6ZUmipTkvGXOJfMVVqXoAPykElwRqd4UAAAAASUVORK5CYII=","doorBottom":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAG1BMVEW4lF+1jVCAi5Wmgk2WdEFrb3p+YjdnUCxRPSS9AuqvAAAAX0lEQVR42mXPQQ7DUAgDUVMmNvc/caUgtfkKi1l484QuAnYFZgqrcVdVb4mabrDZRGKSZNuMRAB6i3fAtSXSX/EOh+K5lcbmrv1TvEr0OZXoOpVRH8rrF0eyeTBR5rwvVaIElBCZPbQAAAAASUVORK5CYII=","glass":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAWklEQVQ4y2O48Orlf3Lxigs3/zOAGA0NDQzkYKwGkGJg9brtqAaQ6hoUA0DOIdULGC4gFXcfPEuZAQPvguFiADnxD7OULBcgqyfbBSiZCUSAMMg0GE0MhukDAIj/+eJKhLbdAAAAAElFTkSuQmCC","stone":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAXklEQVR42gXBMQEAMAwEocqNgNuR8JYLb9uUruCRgLv0dFddBR6bsaF6Ucm2xTNAXddebGur4NVdV1R424xtoMewjW3zTuouUT2wgc2eyhR3XW9TVFR7CsC2PaBsxAdyLn2NNWHIVAAAAABJRU5ErkJggg==","ore":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEV/f3+Pj4+NrbEjlpge0NaioqLV//Z359FnZ2d0dHTXUAaKAAAAeElEQVR42gXBgQHAIAzDMLvAmvz/8CQEaWlaVKBEFZoUaHIlabMHUBmzZ2RsKdDEoVgAab4N/baptH577xnuAcDEeTOJg++RvSPNtwUszBC695zxPQjlNs6YtAUA1WaPAjXB7rf3HovOnpR37owA7ajg0BYAoAKA/g9mA6MdO18tAAAAAElFTkSuQmCC","target":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEX+/v338uvz69/v4tDr17rcSkrVNTXILy+5MjKkNDT9cvPnAAAAf0lEQVR42gXBTQrCMBAG0O8oEyFdzww4uEwsYo/THwwuM4vUrQiWHLfvIUsSCUKw8iq9tBVPypo1O4xZWJLjJv/PfvAGC86XK/8wkHOIYcFAs9WBKiLN0SNVRJ6JIi14iAtZdlhure28YmJJorphSqo6jiusl6O8+xd3SZKI+QReeCVlbP4WLwAAAABJRU5ErkJggg==","pumpkin":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAGFBMVEWgWgvjpkvjkB3EdhSkYxJ+PQ5EEwAtAAPAOjOxAAAAb0lEQVR42lXLAQoCQQxD0d9kJ7n/jcWOgpaGlgfBNu88th8MkrBkbsAztB5c4QE0T9OhrZntNIloUvQPQfqCF3JhEplJklnQyGPNaD4VatUuXWjb3P1AfkZgNZM4Gy9IEVKOBAcfG/D9OXvZe+C8AKwFA0AleoEzAAAAAElFTkSuQmCC","fire":"iVBORw0KGgoAAAANSUhEUgAAABAAAACACAMAAAA1SxkQAAAAGFBMVEUAAAD+/vv566vvzVbpvTnfohvJbAOxPwBr6S3vAAAAAXRSTlMAQObYZgAAAflJREFUeNp9lVuO5DgMBG1GPu5/493pGpckD9D8y4QkmgGSvn4ica49ak7HwGG0xodO7HQZsa3tSMxY27OOZkB9DkjRAM8r1gjQY1QMjJw8ORAzuE/SiplB/TowwzpSM3PfoORv1uH+PwZlffzVF4/mNBL3xaPXicyts2lhe3OiwbOYNQyGdOUAia/WSOB0VQsD2aADzHRBZwZGu571SARzM5Au/eJRXe8oLyMvZqUnszhNdy3H7dKMTLqgC7QXJwB7MY8Z0F6/gNGja7EbiYDtioAZ9KQNH0B6ToiZHxxo//jr3+gp+jJyHeXX47ibFt6rFbAnbYBhA5QIgbMlkUDK0iDNMTAIeq1ykb48ImYGeG5IzAfQdfBg1Ov36Esl2XUS52wHp69O7nXwGI75EaCcjmR9nR9N08VjOBEywAZsYPC6YYYZOYvofNrhm/MzL9BfYaSHkfrk4dhZMuatee9X1Kv7vEjpVn0kSc2qtiPcPasg3fXM2+CgbgbkHel9j9Sv5v4T8u8NkryUN6ONk14nj7aHkV7b6jckTTegOO2eRPYBPYPPR0dK9xugdafKuXFizdwbj09/3NsMos867W/lO4eR2O8/cg6d4F7ZHTtXl3ZPhInB7f7K4OW0V0fyQkgktBVnCRahRuJZjdt84GV85mVfSbN+L/8BcdMRnIl34rQAAAAASUVORK5CYII=","camp":"iVBORw0KGgoAAAANSUhEUgAAABAAAABACAMAAAAkowekAAAAPFBMVEWRcUL566vvzVbfohuYeEnJbANWY3iXTS10WjZfSis6SF9MPSYsNUMsND4mLDU4JBQiJy4fIykZGx4TFBa8NaszAAABhUlEQVR42rXTwZKkIBAEUMyctJwSgcL//9e1uu0IZ0+7hzkoZUAS+KIopWzl66ts1zuH6/N737+/s3iVW7kmtjnLFs22XFD2fdtCDDQd2ve9lDL6aK2RGmBGNcM0hiJGaG6lkOOwNmz0Q62XskdEiK0NnZqnSo0Z3VeRtJh1Fq9hIiisbuFRqlvOY6GoXmvxtQvEAkGre70ibvKVgiirGYnuEihz6/Ha1KuHR12zzBUeWVav1a+n/I+HHh5EsPHg7WHpAXAAGeUMcQymB9MDGIfa0LCDzW4P4vLgyXkyPXr+LwWzt0c3gkgP2evo8lVYQBHq6WECiUVMs5qR9IAIyfrHA6L42x5CqOHA7aH0oDSMGcUMYQykB9KDGAfTQ9eg2wO6PHBinvj0B0To9ohuAqHV1d9H95VaFoKymh5VJJBCq/cf/YFPf0w3g6jf9qDCHh5MDxOH7O4P6ukhGwfa4A8P2u3xuC+CrP/tYfHwACj1t4cJXJbHfblNRenjkbvIvMe/ePwBYdojR0QuCasAAAAASUVORK5CYII="}).map(async ([key,data])=>{const im=new Image();im.src='data:image/png;base64,'+data;await im.decode();textures[key]=im;}));
  const canvas=document.querySelector('#clearing'), ctx=canvas.getContext('2d');
  const backdrop=document.createElement('canvas');
  backdrop.width=480;backdrop.height=184;
  let g=backdrop.getContext('2d'),seed=404;
  const rand=n=>Math.floor((seed=seed*16807%2147483647)/2147483647*n);
  function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),w,h)}
+ g.imageSmoothingEnabled=false;
+ function tile(k,x,y,w,h){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();for(let a=x;a<x+w;a+=16)for(let b=y;b<y+h;b+=16)g.drawImage(textures[k],0,0,16,16,a,b,16,16);g.restore();}
+ function block(k,x,y,w=16,h=w){g.drawImage(textures[k],0,0,16,16,x,y,w,h);}
  const sky=g.createLinearGradient(0,0,0,110);
  sky.addColorStop(0,'#303564');sky.addColorStop(.48,'#df7881');sky.addColorStop(.84,'#ffbe70');
  box(0,0,480,184,sky);
@@ -51,31 +55,17 @@ window.jmcClearing = frame => {
  for(let x of [19,26,115,127,159,223,280,343,352,369,458]){
   box(x,139,1,8,'#6c993b');box(x-2,137,5,4,rand(2)?'#ff7153':'#ffe088');
  }
+ tile('dirt',0,163,480,21);tile('grass',0,147,480,16);
  // Timber cabin
- box(42,61,13,46,'#52404b');box(40,60,17,5,'#856262');
- box(32,98,78,50,'#492836');
- for(let y=101;y<147;y+=6)box(36,y,70,5,'#985135');
- for(let x of [32,102]){box(x,98,8,50,'#452934');box(x,98,2,50,'#703a2d')}
- for(let i=0;i<9;i++){
-  box(22+i*5,100-i*5,98-i*10,7,'#302439');
-  box(22+i*5,100-i*5,98-i*10,3,'#884438');
-  box(22+i*5,100-i*5,6,3,'#d78645');
- }
- for(let x of [45,84,65]){
-  const y=x===65?81:115;
-  box(x-2,y-2,17,18,'#462733');
-  for(let k=0;k<4;k++)box(x+k%2*7,y+(k>>1)*7,6,6,k<2?'#fff295':'#ffa63e');
- }
- box(61,110,20,38,'#352331');box(64,113,14,35,'#75412d');box(73,130,3,3,'#ffbd4d');
- box(56,145,30,4,'#bf7740');
- for(let i=0;i<3;i++){
-  const x=408+i*20,y=i===1?108:128;
-  box(x,y,20,148-y,'#494155');box(x,y,20,3,'#a69aa0');
-  for(let k=0;k<24;k++)box(x+rand(17),y+4+rand(141-y),3,3,'#686072');
- }
- box(400,125,23,23,'#545462');box(400,125,23,3,'#988e8b');
- for(let i=0;i<9;i++){let x=401+rand(18),y=129+rand(15);box(x,y,4,3,'#0c989e');box(x,y,3,2,'#75ffea')}
- box(178,144,32,5,'#62372a');box(181,141,26,4,'#c57337');
+ tile('stone',42,61,13,46);tile('stone',40,60,17,5);
+ tile('oak',32,98,78,50);
+ for(const x of [32,102])tile('log',x,98,8,50);
+ for(let i=0;i<9;i++)tile('roof',22+i*5,100-i*5,98-i*10,7);
+ for(const x of [45,84,65]){const y=x===65?81:115;box(x,y,14,14,'#ffb85c');block('glass',x,y,14);}
+ box(61,112,18,36,'#392b23');block('doorTop',61,112,18);block('doorBottom',61,130,18);
+ tile('oak',56,145,30,4);
+ for(let i=0;i<3;i++){const x=408+i*20,y=i===1?108:128;tile('stone',x,y,20,148-y);}
+ block('ore',400,125,23);
  g=ctx;ctx.imageSmoothingEnabled=false;
  const pause=document.querySelector('#pause'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const stops={wave:91,warm:169,sword:282,mine:381,jump:237};
@@ -114,16 +104,12 @@ window.jmcClearing = frame => {
   g.globalAlpha=1;
   const glow=g.createRadialGradient(194,138,0,194,138,39+3*Math.sin(time*9));
   glow.addColorStop(0,'#ffa533aa');glow.addColorStop(1,'#ff761200');box(150,96,88,88,glow);
-  for(let i=0;i<6;i++){
-   const h=8+Math.round(5*Math.sin(i*3+time*10))+Math.min(i,5-i)*4;
-   box(183+i*4,144-h,4,h,'#ff6a1a');box(183+i*4,144-h/2,4,Math.ceil(h/2),'#ffec69');
-   const u=(i/6+time*.65)%1;box(192+8*Math.sin(i+time),132-u*22,1,2,'#ffce59');
-  }
-  // Straw practice target
+  g.drawImage(textures.camp,0,Math.floor(time*10)%4*16,16,16,178,139,32,10);
+  g.drawImage(textures.fire,0,Math.floor(time*12)%8*16,16,16,178,113,32,32);
+  // Fence-post training dummy with target and carved pumpkin.
   g.save();g.translate(310,148);if(hit&&task==='sword')g.rotate(.14);
-  box(-3,-42,6,42,'#754231');box(-16,-29,32,5,'#995632');
-  box(-9,-33,18,19,'#dfa740');box(-7,-31,14,14,'#ac3928');box(-4,-28,8,8,'#f9d290');box(-2,-26,4,4,'#ac3928');
-  box(-7,-48,14,14,'#d9882d');box(-5,-43,3,3,'#432639');box(2,-43,3,3,'#432639');box(-10,-49,20,3,'#8e5128');g.restore();
+  tile('oak',-3,-42,6,42);tile('oak',-18,-29,36,5);
+  block('target',-10,-35,20);block('pumpkin',-9,-53,18);g.restore();
   const sprite=frame(kind,t,dir);
   if(sprite){
    const y=150-(kind==='jump'?Math.sin(t*Math.PI)*24:0);

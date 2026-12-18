@@ -15,6 +15,23 @@ const extraPoses=[
 {yaw:32,head:[8,-12,0],arms:[[-35,0,-30],[12,0,12]],legs:[[-20,0,-6],[20,0,6]]},
 {yaw:-28,head:[0,10,-10],arms:[[0,0,-90],[0,0,90]],legs:[[0,0,-8],[0,0,8]]},
 {yaw:20,head:[-5,-10,8],arms:[[-135,0,-35],[-30,0,15]],legs:[[15,0,-9],[-15,0,9]]}
+,
+{yaw:20,head:[22,-30,-22],arms:[[-75,0,35],[0,0,135]],legs:[[0,0,-8],[0,0,8]]},
+{yaw:25,head:[12,-15,8],arms:[[-145,0,15],[0,0,8]],legs:[[0,0,-5],[0,0,5]]},
+{yaw:15,head:[-5,0,0],arms:[[0,0,-25],[0,0,25]],legs:[[0,0,-12],[0,0,12]]},
+{yaw:22,head:[25,0,8],arms:[[-155,0,22],[0,0,8]],legs:[[0,0,-5],[0,0,5]]},
+{yaw:12,head:[-12,0,0],arms:[[0,0,-175],[0,0,175]],legs:[[0,0,-8],[0,0,8]]},
+{yaw:30,head:[0,0,0],arms:[[-90,0,0],[-90,0,0]],legs:[[12,0,-4],[-12,0,4]]},
+{yaw:35,head:[-8,0,0],arms:[[-65,0,-8],[55,0,8]],legs:[[55,0,-5],[-65,0,5]]},
+{yaw:10,head:[0,0,15],arms:[[-20,0,-65],[-20,0,65]],legs:[[0,0,-5],[0,0,5]]},
+{yaw:25,body:35,head:[20,0,0],arms:[[0,0,-5],[0,0,5]],legs:[[0,0,-3],[0,0,3]]},
+{yaw:-20,head:[-8,0,10],arms:[[0,0,-155],[-35,0,25]],legs:[[12,0,-15],[-12,0,15]]},
+{yaw:10,head:[-5,0,0],arms:[[-30,0,-125],[-30,0,125]],legs:[[0,0,-12],[0,0,12]]},
+{yaw:35,body:25,head:[-20,0,0],arms:[[-20,0,-8],[-20,0,8]],legs:[[-25,0,-5],[-25,0,5]]},
+{yaw:0,head:[0,-25,0],arms:[[0,0,-90],[0,0,8]],legs:[[0,0,-5],[0,0,5]]},
+{yaw:20,head:[0,0,0],arms:[[-20,0,-8],[-20,0,8]],legs:[[-90,0,0],[-90,0,0]]},
+{yaw:10,head:[15,0,0],arms:[[-40,0,15],[-40,0,-15]],legs:[[-75,0,-25],[-75,0,25]]},
+{yaw:-20,head:[-15,0,12],arms:[[-30,0,-135],[-65,0,125]],legs:[[-45,0,-25],[35,0,25]]}
 ];const cache=new Map();
 function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
 function skinFor(id){
@@ -53,7 +70,7 @@ function draw(canvas,skin,position,choice=0){
  // UV order: right side, front, left side, back, top and bottom.
  function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false){
   const [rx,ry,rz]=angles.map(a=>a*TAU),a=w/2+inflate,b=d/2+inflate,t=y+inflate,bot=y-h-inflate;
-  const transform=pt=>project(add(rotZ(rotY(rotX(pt,rx),ry),rz),pivot));
+  const transform=pt=>{let q=add(rotZ(rotY(rotX(pt,rx),ry),rz),pivot);if(p.body&&pivot[1]>12)q=add(rotX(add(q,[0,-12,0]),p.body*TAU),[0,12,0]);return project(q)};
   const corners=[[-a,t,b],[a,t,b],[a,bot,b],[-a,bot,b],[-a,t,-b],[a,t,-b],[a,bot,-b],[-a,bot,-b]].map(pt=>transform(add(pt,[x,0,0])));
   const uv=[
    [u,v+d,d,h],[u+d,v+d,w,h],[u+d+w,v+d,d,h],[u+2*d+w,v+d,w,h],[u+d,v,w,d],[u+d+w,v,w,d]

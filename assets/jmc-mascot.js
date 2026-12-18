@@ -1,4 +1,4 @@
-/* JMC's little wandering skin companion. No WebGL or additional dependencies. */
+/* JMC's interactive wandering skin companion. No WebGL or additional dependencies. */
 (()=>{
 'use strict';
 if(window.top!==window.self||document.getElementById('jmc-mascot'))return;
@@ -16,15 +16,21 @@ if(!guestOptions.includes(guest)){
  const roll=Math.random();guest=roll<.46?'steve':roll<.92?'alex':'herobrine';put(session,GUEST,guest);
 }
 let enabled=get(local,PREF)==='yes'||(get(local,PREF)!=='no'&&!motion.matches);
-const el=document.createElement('div');el.id='jmc-mascot';el.setAttribute('aria-hidden','true');
-const canvas=document.createElement('canvas');canvas.width=112;canvas.height=128;el.appendChild(canvas);
-document.body.appendChild(el);
+const el=document.createElement('div');el.id='jmc-mascot';el.setAttribute('role','group');el.setAttribute('aria-label','Minecraft character');
+const canvas=document.createElement('canvas');canvas.width=112;canvas.height=128;canvas.setAttribute('aria-hidden','true');el.appendChild(canvas);
+const hitArea=document.createElement('div');hitArea.className='jmc-mascot-hit-area';hitArea.hidden=true;el.appendChild(hitArea);
+for(const [action,label] of [['pet','Pet Character'],['smack','Smack Character'],['trip','Trip Character']]){
+ const button=document.createElement('button');button.type='button';button.className='jmc-mascot-hit';
+ button.dataset.action=action;button.setAttribute('aria-label',label);button.title=label;hitArea.appendChild(button);
+}
+const effects=document.createElement('div');effects.id='jmc-mascot-effects';effects.setAttribute('aria-hidden','true');
+document.body.appendChild(el);document.body.appendChild(effects);
 const ctx=canvas.getContext('2d');
-if(!ctx){el.remove();return}
+if(!ctx){el.remove();effects.remove();return}
 const footer=document.querySelector('.jmc-footer-links');
 const toggle=document.createElement('button');toggle.type='button';toggle.className='jmc-mascot-toggle';
 if(footer)footer.appendChild(toggle);
-const setToggle=()=>{toggle.textContent=enabled?'Hide Character':'Show Character';toggle.setAttribute('aria-pressed',String(enabled));el.hidden=!enabled};
+const setToggle=()=>{toggle.textContent=enabled?'Hide Character':'Show Character';toggle.setAttribute('aria-pressed',String(enabled));el.hidden=!enabled;effects.hidden=!enabled;if(!enabled)effects.replaceChildren()};
 setToggle();
 
 function image(url,cors=false){
@@ -106,10 +112,11 @@ const rotateY=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.s
 const rotateZ=([x,y,z],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z];
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const cycle=Math.PI*2;
-const count={idle:8,walk:12,run:12,wave:12,jump:14};
+const count={idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:20};
+const reactions=new Set(['pet','smack','trip']);
 function pose(kind,n,dir){
  const t=n/(count[kind]-1),a=t*cycle,step=Math.sin(n/count[kind]*cycle),sway=Math.sin(a);
- let arms=[[0,0,-5],[0,0,5]],legs=[[0,0,0],[0,0,0]],head=[0,0,0],lean=0,yaw=dir*18;
+ let arms=[[0,0,-5],[0,0,5]],legs=[[0,0,0],[0,0,0]],head=[0,0,0],lean=0,roll=0,yaw=dir*18;
  if(kind==='walk'||kind==='run'){
   const run=kind==='run',amp=run?50:29; yaw=dir*(run?55:46);lean=run?9:3;
   arms=[[step*amp*.8,0,-4],[-step*amp*.8,0,4]];
@@ -123,18 +130,36 @@ function pose(kind,n,dir){
   arms=[[-20*rise,0,-(5+120*rise)],[-20*rise,0,5+115*rise]];
   legs=[[-35*rise,0,-3],[24*rise,0,3]];
   head=[-5*rise,0,0];
+ }else if(kind==='pet'){
+  const happy=Math.sin(Math.PI*t);
+  yaw=dir*8;arms=[[-18*happy,0,-(5+65*happy)],[-18*happy,0,5+65*happy]];
+  head=[-13*happy,0,-4*Math.sin(a)];
+ }else if(kind==='smack'){
+  const recoil=Math.max(0,1-t)*Math.sin(Math.PI*Math.min(1,t*2.6));
+  yaw=dir*28;roll=-dir*22*recoil;lean=-12*recoil;
+  arms=[[-55*recoil,0,-(5+45*recoil)],[30*recoil,0,5+52*recoil]];
+  legs=[[30*recoil,0,-6],[-35*recoil,0,6]];head=[10*recoil,0,4*recoil];
+ }else if(kind==='trip'){
+  const fall=t<.27?Math.sin(t/.27*Math.PI/2):t<.64?1:Math.cos((t-.64)/.36*Math.PI/2);
+  const reach=Math.sin(Math.PI*Math.min(1,t/.36));
+  yaw=dir*35;roll=dir*89*fall;
+  arms=[[-55*reach,0,-(5+60*reach)],[-40*reach,0,5+70*reach]];
+  legs=[[-22*fall,0,-6],[28*fall,0,6]];head=[-8*fall,0,0];
  }else{
   arms=[[2*sway,0,-5],[-2*sway,0,5]];
   head=[0,Math.sin(a)*8,0];
  }
- return {yaw,arms,legs,head,lean};
+ return {yaw,arms,legs,head,lean,roll};
 }
 function makeFrame(kind,n,dir){
  const p=pose(kind,n,dir),faces=[],legacy=atlas.height===32,aw=slim?3:4,tilt=10*RAD;
  const project=pt=>{
   const q=p.lean?add(rotateX(add(pt,[0,-12,0]),p.lean*RAD),[0,12,0]):pt;
   const [x,y,z]=rotateY(q,p.yaw*RAD);
-  return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)];
+  const sy=-y*Math.cos(tilt)+z*Math.sin(tilt),depth=y*Math.sin(tilt)+z*Math.cos(tilt);
+  if(!p.roll)return [x,sy,depth];
+  const a=p.roll*RAD,cy=-16*Math.cos(tilt);
+  return [x*Math.cos(a)-(sy-cy)*Math.sin(a),x*Math.sin(a)+(sy-cy)*Math.cos(a)+cy,depth];
  };
  function box(w,h,d,pivot,angles,u,v,top=0,inflate=0,mirror=false){
   const [rx,ry,rz]=angles.map(x=>x*RAD),x=w/2+inflate,z=d/2+inflate,hi=top+inflate,lo=top-h-inflate;
@@ -161,6 +186,12 @@ function makeFrame(kind,n,dir){
  const points=faces.flatMap(f=>f.pts),bottom=Math.max(...points.map(q=>q[1]));
  const c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;
  const g=c.getContext('2d'),size=2.6,ox=c.width/2,oy=c.height-3-bottom*size;
+ // Frame-aware hit regions stay close to the actual character, not the empty canvas.
+ const minX=Math.max(0,Math.min(...points.map(q=>q[0]))*size+ox-2);
+ const maxX=Math.min(c.width,Math.max(...points.map(q=>q[0]))*size+ox+2);
+ const minY=Math.max(0,Math.min(...points.map(q=>q[1]))*size+oy-2);
+ const maxY=Math.min(c.height,bottom*size+oy+2);
+ c.hitBounds=[minX/c.width*100,minY/c.height*100,(maxX-minX)/c.width*100,(maxY-minY)/c.height*100];
  const tile=document.createElement('canvas'),tg=tile.getContext('2d');
  g.imageSmoothingEnabled=false;
  faces.sort((a,b)=>a.depth-b.depth);
@@ -175,14 +206,22 @@ function makeFrame(kind,n,dir){
   }else g.drawImage(atlas,sx,sy,w,h,0,0,w,h);
   g.restore();
  }
+ if(kind==='smack'&&n<6){
+  g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(233,42,42,'+(.68*(1-n/6))+')';g.fillRect(0,0,c.width,c.height);g.restore();
+ }
  return c;
 }
 
 let width=window.innerWidth,x=width*.32,dir=Math.random()<.5?-1:1,kind='walk',age=0,until=3.5;
-let raf=0,lastTime=0,lastFrame='',nextPaint=0;
+let raf=0,lastTime=0,lastFrame='',nextPaint=0,hovered=false,reducedReset=0,lastInteraction=-Infinity;
 const random=(min,max)=>min+Math.random()*(max-min);
 const bounds=()=>{const half=(el.offsetWidth||84)/2;return [half+3,Math.max(half+3,width-half-3)]};
 function nextActivity(){
+ if(reactions.has(kind)){
+  const was=kind;
+  kind=was==='smack'?'run':'idle';if(was==='smack')dir*=-1;
+  age=0;until=was==='smack'?random(1.5,2.7):random(.8,1.5);return;
+ }
  const pick=Math.random();
  if(kind==='walk'||kind==='run'){
   kind=pick<.55?'idle':pick<.80?'jump':'wave';
@@ -193,31 +232,76 @@ function nextActivity(){
 function renderCurrent(){
  if(!atlas||!enabled)return;
  const total=count[kind];
- const progression=motion.matches?0:kind==='jump'||kind==='wave'?Math.min(1,age/until):age*(kind==='run'?2.25:kind==='walk'?1.55:.55)%1;
+ const progression=motion.matches?0:kind==='jump'||kind==='wave'||reactions.has(kind)?Math.min(1,age/until):age*(kind==='run'?2.25:kind==='walk'?1.55:.55)%1;
  const frame=Math.min(total-1,Math.floor(progression*total));
  const key=kind+':'+frame+':'+dir;
  if(lastFrame!==key){
   if(!frames.has(key))frames.set(key,makeFrame(kind,frame,dir));
-  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(frames.get(key),0,0);lastFrame=key;
+  const sprite=frames.get(key);
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;ctx.drawImage(sprite,0,0);lastFrame=key;
+  if(sprite.hitBounds){
+   const [left,top,w,h]=sprite.hitBounds;Object.assign(hitArea.style,{left:left+'%',top:top+'%',width:w+'%',height:h+'%'});hitArea.hidden=false;
+  }
  }
  const jump=kind==='jump'&&!motion.matches?Math.sin(Math.PI*Math.min(1,age/until))*24:0;
- const bob=kind==='run'&&!motion.matches?Math.abs(Math.sin(progression*cycle))*2:0;
+ const bob=motion.matches?0:kind==='run'?Math.abs(Math.sin(progression*cycle))*2:kind==='pet'?Math.max(0,Math.sin(Math.PI*progression*2))*5:kind==='smack'?Math.max(0,Math.sin(Math.PI*Math.min(1,progression*2)))*5:0;
  el.style.transform='translate3d('+Math.round(x-(el.offsetWidth||84)/2)+'px,'+(-Math.round(jump+bob))+'px,0)';
  el.dataset.activity=kind;
 }
 function loop(now){
  raf=0;if(!enabled||document.hidden||motion.matches)return;
  const dt=lastTime?Math.min(.08,(now-lastTime)/1000):0;lastTime=now;age+=dt;
- if(age>=until)nextActivity();
+ if(age>=until){
+  if(hovered&&!reactions.has(kind)&&kind==='idle'){age=0;until=1}
+  else nextActivity();
+ }
  if(kind==='walk'||kind==='run'||kind==='jump'){
   x+=dir*(kind==='run'?102:kind==='jump'?30:47)*dt;
- }
+ }else if(kind==='smack'&&age<.32){x-=dir*(1-age/.32)*140*dt}
+ else if(kind==='trip'&&age<.35){x+=dir*(1-age/.35)*63*dt}
  const [left,right]=bounds();
- if(x<left||x>right){x=Math.max(left,Math.min(right,x));dir=x<=left?1:-1;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=.6}}
+ if(x<left||x>right){x=Math.max(left,Math.min(right,x));if(!reactions.has(kind))dir=x<=left?1:-1;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=.6}}
  if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30}
  raf=requestAnimationFrame(loop);
 }
-function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTime=0}
+function burst(action){
+ const rect=hitArea.getBoundingClientRect(),amount=action==='pet'?5:action==='smack'?4:5;
+ for(let i=0;i<amount;i++){
+  const particle=document.createElement('span');particle.className='jmc-mascot-particle '+(action==='pet'?'jmc-mascot-heart':action==='smack'?'jmc-mascot-hurt':'jmc-mascot-dust');
+  const px=rect.left+rect.width/2,py=action==='trip'?rect.bottom-4:rect.top+7;
+  const slight=(i-(amount-1)/2)*8;
+  particle.style.left=Math.round(px+slight*.45)+'px';particle.style.top=Math.round(py)+'px';
+  particle.style.setProperty('--dx',Math.round(slight*1.7+random(-7,7))+'px');
+  particle.style.setProperty('--dy',action==='pet'?Math.round(random(-36,-60))+'px':action==='trip'?Math.round(random(-8,-20))+'px':Math.round(random(-10,-30))+'px');
+  particle.style.setProperty('--delay',Math.round(i*(action==='pet'?63:22))+'ms');
+  if(motion.matches)particle.classList.add('jmc-mascot-particle-still');
+  effects.appendChild(particle);
+  particle.addEventListener('animationend',()=>particle.remove(),{once:true});
+  setTimeout(()=>particle.remove(),1500);
+ }
+}
+function interact(action){
+ if(!enabled||!atlas||!reactions.has(action))return;
+ const now=performance.now();
+ if(now-lastInteraction<180||(kind==='trip'&&age<until*.8)||(kind==='smack'&&age<.22))return;
+ lastInteraction=now;clearTimeout(reducedReset);
+ kind=action;age=0;until=action==='pet'?1.05:action==='smack'?.66:1.38;
+ burst(action);renderCurrent();
+ if(motion.matches){reducedReset=setTimeout(()=>{kind='idle';age=0;renderCurrent()},650)}
+}
+hitArea.addEventListener('click',event=>{
+ const button=event.target.closest('button[data-action]');if(!button)return;
+ event.stopPropagation();interact(event.shiftKey?'trip':event.altKey?'smack':button.dataset.action);
+});
+hitArea.addEventListener('contextmenu',event=>{event.preventDefault();event.stopPropagation();interact('smack')});
+hitArea.addEventListener('pointerenter',event=>{
+ if(event.pointerType==='touch')return;hovered=true;
+ if(kind==='walk'||kind==='run'){kind='idle';age=0;until=1;renderCurrent()}
+});
+hitArea.addEventListener('pointerleave',()=>{hovered=false;if(kind==='idle'){age=0;until=.65}});
+hitArea.addEventListener('focusin',()=>{hovered=true;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=1;renderCurrent()}});
+hitArea.addEventListener('focusout',event=>{if(!hitArea.contains(event.relatedTarget))hovered=false});
+function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastTime=0;hovered=false}
 function resume(){
  stop();if(!enabled||document.hidden)return;
  if(motion.matches){kind='idle';age=0;renderCurrent();return}
@@ -225,7 +309,7 @@ function resume(){
 }
 toggle.addEventListener('click',()=>{
  enabled=!enabled;put(local,PREF,enabled?'yes':'no');setToggle();
- if(enabled){resume();personalSkin(window.jmcMascotIdentity)}else{identityToken++;stop()}
+ if(enabled){resume();personalSkin(window.jmcMascotIdentity)}else{identityToken++;stop();clearTimeout(reducedReset)}
 });
 document.addEventListener('visibilitychange',resume);
 window.addEventListener('resize',()=>{width=window.innerWidth;const [left,right]=bounds();x=Math.max(left,Math.min(right,x));renderCurrent()},{passive:true});

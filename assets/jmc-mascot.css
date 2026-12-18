@@ -26,3 +26,45 @@ footer.jmc-footer .jmc-footer-links button.jmc-mascot-toggle:hover {
   #jmc-mascot { will-change:auto; }
   footer.jmc-footer .jmc-footer-links button.jmc-mascot-toggle { transition:none; }
 }
+
+/* Only the live model's narrow hit regions accept input; the rest remains click-through. */
+#jmc-mascot .jmc-mascot-hit-area {
+  position:absolute; display:flex; flex-direction:column; pointer-events:none;
+}
+#jmc-mascot .jmc-mascot-hit-area[hidden] { display:none; }
+#jmc-mascot .jmc-mascot-hit {
+  appearance:none !important; display:block !important; flex:1 1 0;
+  width:100% !important; height:auto !important; min-height:0 !important; min-width:0 !important;
+  padding:0 !important; margin:0 !important; border:0 !important; border-radius:2px !important;
+  background:transparent !important; color:transparent !important; box-shadow:none !important;
+  opacity:1 !important; transform:none !important; pointer-events:auto; cursor:pointer;
+  touch-action:manipulation; outline:none;
+}
+#jmc-mascot .jmc-mascot-hit[data-action="pet"] { flex-grow:.85; }
+#jmc-mascot .jmc-mascot-hit[data-action="smack"] { flex-grow:1.15; }
+#jmc-mascot .jmc-mascot-hit:focus-visible { outline:2px solid #83ec45 !important; outline-offset:1px; }
+#jmc-mascot-effects { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:16; }
+#jmc-mascot-effects[hidden] { display:none; }
+.jmc-mascot-particle {
+  position:absolute; display:block; width:13px; height:12px; pointer-events:none;
+  opacity:0; animation:jmc-mascot-particle-float .82s steps(16,end) var(--delay,0ms) both;
+  image-rendering:pixelated; transform-origin:center;
+}
+.jmc-mascot-heart {
+  background:#ef495e;
+  clip-path:polygon(0 25%,11.11% 25%,11.11% 12.5%,33.33% 12.5%,33.33% 25%,44.44% 25%,44.44% 37.5%,55.56% 37.5%,55.56% 25%,66.67% 25%,66.67% 12.5%,88.89% 12.5%,88.89% 25%,100% 25%,100% 50%,88.89% 50%,88.89% 62.5%,77.78% 62.5%,77.78% 75%,66.67% 75%,66.67% 87.5%,55.56% 87.5%,55.56% 100%,44.44% 100%,44.44% 87.5%,33.33% 87.5%,33.33% 75%,22.22% 75%,22.22% 62.5%,11.11% 62.5%,11.11% 50%,0 50%);
+  box-shadow:inset 0 -3px 0 #b42437;
+}
+.jmc-mascot-heart::after {
+  content:'';position:absolute;left:22.22%;top:25%;width:11.11%;height:12.5%;background:#ffd3d8;
+}
+.jmc-mascot-hurt { width:9px;height:9px;background:#ff5e56;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%); }
+.jmc-mascot-dust { width:5px;height:5px;background:#a6a28d;box-shadow:2px 2px 0 #6e6c61; }
+@keyframes jmc-mascot-particle-float {
+  0% { opacity:0;transform:translate(-50%,-50%) scale(.65); }
+  15% { opacity:1; }
+  70% { opacity:1; }
+  100% { opacity:0;transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-32px))) scale(.86); }
+}
+.jmc-mascot-particle-still { animation:jmc-mascot-particle-fade .65s ease var(--delay,0ms) both; }
+@keyframes jmc-mascot-particle-fade { 0%,100%{opacity:0} 20%,70%{opacity:1} }

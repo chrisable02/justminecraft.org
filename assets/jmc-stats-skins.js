@@ -92,6 +92,6 @@ function draw(canvas,skin,position){
 window.jmcStatsSkin=function(canvas,player,position,demo){
  const seed=demo?Number(player.uuid.split("-")[1])||0:0;
  draw(canvas,sampleSkin(seed),position);
- if(!demo)skinFor(player.uuid).then(skin=>{if(skin){draw(canvas,skin,position);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+ skinFor(demo?player.name:player.uuid).then(skin=>{if(skin){draw(canvas,skin,position);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
 };
 })();

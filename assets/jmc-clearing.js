@@ -59,13 +59,12 @@ window.jmcClearing = async frame => {
  // Timber cabin
  tile('stone',42,61,13,46);tile('stone',40,60,17,5);
  tile('oak',32,98,78,50);
- for(const x of [32,102])tile('log',x,98,8,50);
+ tile('log',32,98,13,50);tile('log',98,98,12,50);
  for(let i=0;i<9;i++)tile('roof',22+i*5,100-i*5,98-i*10,7);
- for(const x of [45,84,65]){const y=x===65?81:115;tile('oak',x,y,14,14);block('glass',x,y,14);}
+ for(const x of [45,84,65]){const y=x===65?81:115;tile(x===65?'roof':'oak',x,y,14,14);block('glass',x,y,14);}
  box(61,112,18,36,'#392b23');block('doorTop',61,112,18);block('doorBottom',61,130,18);
  tile('oak',56,145,30,4);
- for(let i=0;i<3;i++){const x=420+i*20,y=i===1?108:128;tile('stone',x,y,20,148-y);}
- block('ore',400,128,20);
+ for(const [x,y,k] of [[400,128,'ore'],[420,128,'stone'],[440,128,'stone'],[460,128,'stone'],[440,108,'stone']])block(k,x,y,20);
  g=ctx;ctx.imageSmoothingEnabled=false;
  const pause=document.querySelector('#pause'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const stops={wave:91,warm:169,sword:282,mine:381,jump:237};

@@ -58,3 +58,62 @@
 @media(prefers-reduced-motion:reduce){#jmc-stats :is(.pose-option,#podium-pose){transition:none}}
 
 body:has(#podium-picker[open]){overflow:hidden}
+
+
+#jmc-stats .overall-heading{gap:14px;flex-wrap:wrap}
+#jmc-stats .overall-heading h2{margin-right:auto}
+#jmc-stats #podium-control{flex:0 1 auto;min-width:0;max-width:none;margin:0;flex-direction:row;align-items:center;gap:10px;white-space:nowrap}
+#jmc-stats #score-tooltip{left:auto;right:0}
+#jmc-stats .overall-podium{max-width:none;width:100%;padding:0;margin:8px auto 24px;gap:16px}
+@media(min-width:621px){#jmc-stats .podium-place{--figure:clamp(226px,25vw,310px)}#jmc-stats .podium-place-1{--figure:clamp(274px,30vw,365px)}#jmc-stats .podium-place-2{--figure:clamp(246px,27vw,335px)}}
+@media(max-width:620px){#jmc-stats .overall-heading h2{flex:1 0 100%}#jmc-stats #podium-control{margin-left:auto}#jmc-stats .score-info{margin-left:auto}#jmc-stats #podium-control:not([hidden])+.score-info{margin-left:0}#jmc-stats .overall-podium{gap:6px}}
+
+.jmc-item-icon--nether-star{background-image:url("https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/nether_star.png");background-size:contain;background-position:center}
+.stats-quick-nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.stats-quick-nav button,#jmc-stats .stats-profile-header button,#jmc-stats .stats-table-wrap+button,#jmc-stats .stats-controls>button{background:#202a20;color:#b9e69a;border:1px solid #465a3d;border-radius:7px;padding:9px 14px;cursor:pointer}.stats-profile-header{display:flex;align-items:center;gap:24px;padding:18px;margin:12px 0;background:#172018;border:1px solid #394b33;border-radius:12px}.stats-profile-header img{width:85px;object-fit:contain}.stats-profile-header strong{font-size:1.35rem}.stats-higher,.stats-own{background:#8bea3518!important}.stats-higher{color:#a6e878}#jmc-stats th button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}#jmc-stats th[aria-sort=ascending] button:after{content:" ↑"}#jmc-stats th[aria-sort=descending] button:after{content:" ↓"}#jmc-stats .stats-table-wrap{max-height:650px;overflow:auto}#jmc-stats thead th{position:sticky;top:0;background:#1a211b;z-index:1}#jmc-stats article{scroll-margin-top:100px}
+#jmc-stats .stat-texture{width:20px;height:20px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:8px}
+/* Shared stats-page design tokens and controls. */
+#jmc-stats{--stats-control-bg:#14231a;--stats-control-border:#ffffff24;--stats-radius:9px;--stats-control-height:40px;--stats-muted:var(--muted);--stats-accent:var(--green2)}
+#jmc-stats .section>.container>.card{margin:0 0 20px;padding:24px;border-radius:16px}
+#jmc-stats .section>.container>.card:last-child{margin-bottom:0}
+#jmc-stats .card h2,#jmc-stats .pose-picker-heading h2{font-size:clamp(20px,2.2vw,24px);font-weight:750;line-height:1.25;letter-spacing:-.025em;margin:0 0 12px}
+#jmc-stats .overall-heading h2,#jmc-stats .pose-picker-heading h2{margin:0}
+#jmc-stats .card h3{font-size:18px;font-weight:700;margin:24px 0 12px}
+#jmc-stats :is(.overall-subtitle,#firsts-note,.history-caption,.stats-status,#podium-pose-status){font-size:13px;line-height:1.55;color:var(--stats-muted)}
+#jmc-stats .overall-subtitle{margin:10px 0}
+#jmc-stats .stats-summary{gap:12px}
+#jmc-stats .stat-tile{padding:18px;border-radius:12px}
+#jmc-stats .stat-tile span{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+#jmc-stats .stat-tile strong{line-height:1.2;font-weight:750;letter-spacing:-.025em}
+#jmc-stats .stats-quick-nav{display:flex;gap:8px;margin:16px 0 20px;flex-wrap:wrap}
+#jmc-stats :is(.stats-quick-nav button,.stats-profile-header button,.stats-table-wrap+button,.stats-controls>button,#podium-pose){appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:var(--stats-control-height);padding:9px 14px;border:1px solid var(--stats-control-border);border-radius:var(--stats-radius);background:var(--stats-control-bg);color:var(--text);font-family:inherit;font-size:13px;font-weight:600;line-height:1.35;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+#jmc-stats :is(.stats-quick-nav button,.stats-profile-header button,.stats-table-wrap+button,.stats-controls>button,#podium-pose):hover:not(:disabled){background:#8bea3514;border-color:#8bea3570;color:var(--stats-accent)}
+#jmc-stats :is(#podium-pose,.stats-quick-nav button:last-child){color:var(--stats-accent);border-color:#8bea3550;background:#8bea350d}
+#jmc-stats .stats-table-wrap+button{margin-top:12px}
+#jmc-stats .score-info button{width:40px;height:40px;border-radius:var(--stats-radius);border:1px solid var(--stats-control-border);background:var(--stats-control-bg);color:var(--stats-accent);font-weight:700;line-height:1;font-family:inherit;font-size:16px}
+#jmc-stats #score-tooltip{top:48px}
+#jmc-stats #podium-picker-close{width:40px;height:40px;border-radius:var(--stats-radius);background:var(--stats-control-bg);border-color:var(--stats-control-border)}
+#jmc-stats .stats-controls{gap:12px;margin:16px 0}
+#jmc-stats label{font-size:13px;font-weight:600;gap:7px}
+#jmc-stats :is(select,input){box-sizing:border-box;min-height:var(--stats-control-height);padding:9px 12px;border-radius:var(--stats-radius);border:1px solid var(--stats-control-border);background:#0c1812;color:var(--text);line-height:1.4;font-family:inherit;font-size:14px;font-weight:400}
+#jmc-stats :is(button,input,select,summary):focus-visible{outline:2px solid var(--stats-accent);outline-offset:3px}
+#jmc-stats .stats-table-wrap{border:1px solid var(--line);border-radius:10px;max-height:650px;overflow:auto}
+#jmc-stats table{font-size:14px}
+#jmc-stats th,#jmc-stats td{padding:12px 14px;vertical-align:middle}
+#jmc-stats th{font-size:12px;font-weight:650;letter-spacing:0;background:#17241b}
+#jmc-stats tbody tr:last-child td{border-bottom:0}
+#jmc-stats tbody tr:hover:not(.adv-category){background:#ffffff05}
+#jmc-stats .player-link{font-size:14px;font-weight:650;gap:9px}
+#jmc-stats .player-link img,#jmc-stats .adv-name img{width:28px;height:28px}
+#jmc-stats .overall-points{font-size:15px;font-weight:750}
+#jmc-stats .adv-category td{font-size:13px;font-weight:700;padding:12px 14px}
+#jmc-stats .stats-profile-header{gap:20px;padding:18px;margin:14px 0;border-radius:12px;background:#ffffff04;border:1px solid var(--line)}
+#jmc-stats .stats-profile-header strong{font-size:20px;font-weight:750}
+#jmc-stats .stats-profile-header p{font-size:14px;color:var(--stats-muted);margin:6px 0 10px}
+#jmc-stats .profile-group{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:auto}
+#jmc-stats .profile-group summary{padding:13px 14px;font-size:14px;font-weight:650;background:#ffffff04}
+#jmc-stats .profile-group[open] summary{border-bottom:1px solid var(--line)}
+#jmc-stats .profile-group>p{padding:0 14px}
+#jmc-stats #history-days{max-width:220px}
+#jmc-stats .stat-texture{width:22px;height:22px;margin-right:9px}
+@media(max-width:700px){#jmc-stats .section>.container>.card{padding:16px;margin-bottom:16px}#jmc-stats .stats-quick-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#jmc-stats .stats-quick-nav button{padding:8px;white-space:normal}#jmc-stats th,#jmc-stats td{padding:10px}#jmc-stats .stats-profile-header{gap:12px;padding:12px}#jmc-stats .stat-tile{padding:14px}}
+@media(prefers-reduced-motion:reduce){#jmc-stats button{transition:none!important}}

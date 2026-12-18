@@ -12,7 +12,7 @@
     if(login){
       const link=document.createElement('a');
       link.href='https://auth.justminecraft.org/login';
-      link.textContent=' Log in with Discord';
+      link.textContent=' Log In with Discord';
       link.style.cssText='color:#8bea35;text-decoration:underline';
       notice.append(link);
     }

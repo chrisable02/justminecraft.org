@@ -1,0 +1,366 @@
+/* JMC site-wide finish. Existing page layouts, rank colors and cinematic effects stay intact. */
+:root {
+  --jmc-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --jmc-accent: #8bea35;
+  --jmc-accent-text: #c4ff70;
+  --jmc-control-bg: #8bea3514;
+  --jmc-control-border: #8bea3559;
+  --jmc-control-hover: #8bea3526;
+  --jmc-control-radius: 10px;
+  --jmc-card-radius: 18px;
+  --jmc-motion: 160ms ease;
+}
+html body { font-family: var(--jmc-font); font-size: 15px; line-height: 1.55; }
+html body button,
+html body input,
+html body select,
+html body textarea { font-family: inherit; }
+html body header.nav :is(.nav-links > a,.nav-cta,.jmc-login,.jmc-user-btn,.mobile-menu-btn),
+html body .mobile-drawer a, .jmc-account-menu a, footer.jmc-footer a {
+  transition: color var(--jmc-motion), background-color var(--jmc-motion), border-color var(--jmc-motion);
+}
+html body a:focus-visible,
+html body button:focus-visible,
+html body summary:focus-visible,
+html body input:focus-visible,
+html body select:focus-visible,
+html body textarea:focus-visible,
+html body [tabindex]:focus-visible {
+  outline: 2px solid var(--jmc-accent); outline-offset: 3px;
+}
+html body button:not(:disabled):not([aria-disabled="true"]),
+html body [role="button"]:not(:disabled):not([aria-disabled="true"]),
+html body summary:not(:disabled):not([aria-disabled="true"]) { cursor: pointer; }
+html body button:disabled { cursor: not-allowed; }
+html body button[aria-busy="true"],
+html body input[aria-busy="true"],
+html body select[aria-busy="true"] { cursor: wait; }
+
+/* Shared page margins and flat interior canvas. Leave the homepage hero as-is. */
+html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) {
+  background: #07100d !important;
+}
+html body main.news-main { background: #07100d !important; }
+html body main > section > .container:not(.hero-content),
+html body main > section.container {
+  width: min(1160px, calc(100% - 40px));
+  margin-inline: auto;
+}
+html body .news-grid { gap: 16px; }
+html body .news-card,
+html body .staff-panel,
+html body .info-card,
+html body .store-intro,
+html body .store-table,
+html body .store-terms,
+html body .store-bottom article {
+  border-radius: var(--jmc-card-radius);
+  background: #ffffff06;
+}
+html body .news-card,
+html body .staff-panel,
+html body .info-card { padding: 24px; }
+html body #jmc-stats .section > .container > .card { border-radius: var(--jmc-card-radius); }
+html body main:not(#jmc-stats) > .section > .container > .card { margin-block: 0 16px; }
+html body main:not(#jmc-stats) > .section > .container > .card:last-child { margin-bottom: 0; }
+html body .store-intro.store-funding { padding: 16px 24px; }
+html body .jmc-map-frame:not(:fullscreen), html body .photo, html body .gallery .card { border-radius: var(--jmc-card-radius); }
+html body .jmc-map-heading p { line-height: 1.6; }
+html body .news-toolbar { margin-bottom: 16px; }
+html body .filters { gap: 8px; margin-bottom: 20px; }
+
+/* Secondary actions: the same green-outline style as the shared header and Stats.
+   Larger homepage CTAs, icon buttons, text links and danger/Discord actions keep their variants. */
+html body .mini-copy,
+html body .copy,
+html body .info-links a,
+html body .btn-secondary,
+html body .jmc-map-open,
+html body #jmcMapReload,
+html body .filters button,
+html body #info .info-jump a,
+html body #staffMain .staff-view-nav button,
+html body #staffMain .panel-links a,
+html body #staffMain .panel-links button,
+html body #staffMain .resource-grid a,
+html body #staffMain .creator-reset,
+html body .store-grid .store-rank button:not(:disabled),
+html body #jmc-stats #podium-pose,
+html body #jmc-stats .score-info button,
+html body #jmc-stats #podium-picker-close,
+html body #jmc-stats .stats-profile-header button,
+html body #jmc-stats .stats-table-wrap+button,
+html body #jmc-stats .stats-controls>button,
+html body #jmc-stats .stats-quick-nav button,
+html body .runner-controls button,
+html body .gallery-close {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; border: 1px solid var(--jmc-control-border);
+  border-radius: var(--jmc-control-radius); background: var(--jmc-control-bg);
+  color: var(--jmc-accent-text); font-size: 14px; font-weight: 800; line-height: 1.2;
+  padding: 10px 16px; text-decoration: none;
+}
+html body .btn-secondary { min-height: 48px; padding-inline: 20px; }
+html body #jmc-stats #podium-picker-close,
+html body #jmc-stats .score-info button,
+html body .gallery-close {
+  width: 42px; height: 42px; padding: 0; font-size: 18px; flex-shrink: 0;
+}
+html body .gallery-close { font-size: 24px; }
+html body .info-links a,
+html body .support-group .info-links a,
+html body .filters button,
+html body #info .info-jump a,
+html body #staffMain .panel-links a,
+html body #staffMain .panel-links button,
+html body #staffMain .resource-grid a {
+  font-size: 13px; padding-inline: 13px;
+}
+html body .filters button.active,
+html body #staffMain .staff-view-nav button[aria-pressed="true"],
+html body .mini-copy.copied {
+  background: var(--jmc-accent) !important; border-color: var(--jmc-accent) !important; color: #102006 !important;
+}
+html body .store-grid .store-rank button:disabled {
+  min-height: 42px; font-family: inherit; font-size: 14px; font-weight: 800;
+  font-variant-numeric: tabular-nums; border-radius: var(--jmc-control-radius);
+  cursor: not-allowed; transform: none;
+}
+html body .btn,
+html body .mini-copy,
+html body .copy,
+html body .info-links a,
+html body .jmc-map-open,
+html body #jmcMapReload,
+html body .filters button,
+html body #info .info-jump a,
+html body #staffMain .staff-view-nav button,
+html body #staffMain .panel-links a,
+html body #staffMain .panel-links button,
+html body #staffMain .resource-grid a,
+html body #staffMain .creator-reset,
+html body .news-editor button,
+html body .news-actions button,
+html body .news-manage-row button,
+html body .store-grid .store-rank button,
+html body #jmc-stats #podium-pose,
+html body #jmc-stats .score-info button,
+html body #jmc-stats #podium-picker-close,
+html body #jmc-stats .stats-profile-header button,
+html body #jmc-stats .stats-table-wrap+button,
+html body #jmc-stats .stats-controls>button,
+html body #jmc-stats .stats-quick-nav button,
+html body .runner-shell button,
+html body .gallery-close,
+html.jmc-tool-embed body button {
+  transition: background-color var(--jmc-motion), border-color var(--jmc-motion), color var(--jmc-motion),
+    box-shadow var(--jmc-motion), transform var(--jmc-motion);
+}
+@media (hover:hover) {
+  html body .mini-copy:hover:not(:disabled):not([aria-disabled="true"]),
+html body .copy:hover:not(:disabled):not([aria-disabled="true"]),
+html body .info-links a:hover:not(:disabled):not([aria-disabled="true"]),
+html body .btn-secondary:hover:not(:disabled):not([aria-disabled="true"]),
+html body .jmc-map-open:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmcMapReload:hover:not(:disabled):not([aria-disabled="true"]),
+html body .filters button:not(.active):hover:not(:disabled):not([aria-disabled="true"]),
+html body #info .info-jump a:hover:not(:disabled):not([aria-disabled="true"]),
+html body #staffMain .staff-view-nav button:not([aria-pressed="true"]):hover:not(:disabled):not([aria-disabled="true"]),
+html body #staffMain .panel-links a:hover:not(:disabled):not([aria-disabled="true"]),
+html body #staffMain .panel-links button:hover:not(:disabled):not([aria-disabled="true"]),
+html body #staffMain .resource-grid a:hover:not(:disabled):not([aria-disabled="true"]),
+html body #staffMain .creator-reset:hover:not(:disabled):not([aria-disabled="true"]),
+html body .store-grid .store-rank button:not(:disabled):hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats #podium-pose:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats .score-info button:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats #podium-picker-close:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats .stats-profile-header button:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats .stats-table-wrap+button:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats .stats-controls>button:hover:not(:disabled):not([aria-disabled="true"]),
+html body #jmc-stats .stats-quick-nav button:hover:not(:disabled):not([aria-disabled="true"]),
+html body .runner-controls button:hover:not(:disabled):not([aria-disabled="true"]),
+html body .gallery-close:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--jmc-control-hover); color: var(--jmc-accent-text);
+    border-color: #8bea3590; transform: translateY(-1px); box-shadow: 0 3px 12px #8bea3514;
+  }
+  html body .btn-primary:hover:not(:disabled),
+html body #runnerStart:hover:not(:disabled),
+html body .news-editor button:not(.news-secondary):not(.danger):not(.news-toolbar-editor button):hover:not(:disabled),
+html.jmc-tool-embed body .primary:hover:not(:disabled) {
+    background-color: #a4ed57; border-color: #a4ed57; transform: translateY(-1px);
+  }
+  html body header.nav .nav-cta:hover,
+html body header.nav .jmc-user-btn:hover,
+html body .mobile-menu-btn:hover {
+    border-color: #8bea3590; background-color: var(--jmc-control-hover);
+  }
+  html body header.nav .jmc-login:hover { background-color: #5865f230; border-color: #5865f2; }
+  html body .mobile-drawer a:hover { color: var(--jmc-accent-text); background-color: #8bea350c; }
+  html body .jmc-info-link:hover,
+html body .jmc-map-heading p a:hover,
+html body .news-body a:hover,
+html body .store-terms a:hover,
+html body .runner-home:hover,
+html body .news-toolbar>a:hover {
+    color: var(--jmc-accent-text) !important; text-decoration: underline; text-underline-offset: 3px;
+  }
+  html body .store-terms summary:hover,
+html body #jmc-stats .profile-group summary:hover { color: var(--jmc-accent-text); }
+  html body .photo:hover,
+html body .gallery .card:hover {
+    border-color: #8bea3580; box-shadow: 0 8px 24px #0005; transform: translateY(-2px);
+  }
+  html body .photo:hover img,
+html body .gallery .card:hover .gallery-img { filter: brightness(1.06); }
+  /* Rank panels are information, not buttons; only their purchase controls move. */
+  html body .store-grid .store-rank:hover {
+    transform: none; border-color: color-mix(in srgb,var(--rank) 65%,#29392e); box-shadow: none;
+  }
+  html body .store-rank:hover .store-symbol { transform: none; }
+}
+html body .btn:active:not(:disabled),
+html body .mini-copy:active:not(:disabled),
+html body .copy:active:not(:disabled),
+html body .info-links a:active:not(:disabled),
+html body .jmc-map-open:active:not(:disabled),
+html body #jmcMapReload:active:not(:disabled),
+html body .filters button:active:not(:disabled),
+html body #info .info-jump a:active:not(:disabled),
+html body #staffMain .staff-view-nav button:active:not(:disabled),
+html body #staffMain .panel-links button:active:not(:disabled),
+html body #staffMain .creator-reset:active:not(:disabled),
+html body .news-editor button:active:not(:disabled),
+html body .news-actions button:active:not(:disabled),
+html body .news-manage-row button:active:not(:disabled),
+html body .store-grid .store-rank button:active:not(:disabled),
+html body #jmc-stats #podium-pose:active:not(:disabled),
+html body #jmc-stats .score-info button:active:not(:disabled),
+html body #jmc-stats #podium-picker-close:active:not(:disabled),
+html body #jmc-stats .stats-profile-header button:active:not(:disabled),
+html body #jmc-stats .stats-table-wrap+button:active:not(:disabled),
+html body #jmc-stats .stats-controls>button:active:not(:disabled),
+html body .runner-shell button:active:not(:disabled),
+html body .gallery-close:active:not(:disabled),
+html.jmc-tool-embed body button:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: none; }
+
+/* Unified form controls, excluding specialized color pickers, toggles and game canvas. */
+html body #jmc-stats select,
+html body #jmc-stats input,
+html body #newsFilter,
+html body #staffMain .staff-search,
+html body #staffMain .news-editor input:not([type="checkbox"]):not([type="file"]):not([type="color"]),
+html body #staffMain .news-editor select,
+html body #staffMain .news-editor textarea,
+html body .store-upgrade select,
+html.jmc-tool-embed body select,
+html.jmc-tool-embed body input:not([type="color"]):not([type="checkbox"]):not([type="range"]),
+html.jmc-tool-embed body textarea {
+  min-height: 42px; padding: 10px 12px; border: 1px solid #ffffff25; border-radius: var(--jmc-control-radius);
+  background: #0c1812; color: #f4f7f2; font-size: 14px; line-height: 1.4;
+  transition: border-color var(--jmc-motion), background-color var(--jmc-motion);
+}
+html body #jmc-stats select:hover:not(:disabled),
+html body #jmc-stats input:hover:not(:disabled),
+html body #newsFilter:hover:not(:disabled),
+html body #staffMain .staff-search:hover:not(:disabled),
+html body #staffMain .news-editor input:not([type="checkbox"]):hover:not(:disabled),
+html body #staffMain .news-editor select:hover:not(:disabled),
+html body #staffMain .news-editor textarea:hover:not(:disabled),
+html body .store-upgrade select:hover:not(:disabled),
+html.jmc-tool-embed body select:hover:not(:disabled),
+html.jmc-tool-embed body input:hover:not(:disabled),
+html.jmc-tool-embed body textarea:hover:not(:disabled) {
+  border-color: var(--jmc-control-border);
+}
+html body #jmc-stats select:focus,
+html body #jmc-stats input:focus,
+html body #newsFilter:focus,
+html body #staffMain .staff-search:focus,
+html body #staffMain .news-editor input:focus,
+html body #staffMain .news-editor select:focus,
+html body #staffMain .news-editor textarea:focus,
+html body .store-upgrade select:focus { border-color: #8bea3590; }
+html body select:not(:disabled) { cursor: pointer; }
+html body .photo, html body .gallery .card {
+  transition: border-color var(--jmc-motion), box-shadow var(--jmc-motion), transform var(--jmc-motion);
+}
+html body .photo img { transition: filter var(--jmc-motion); }
+html body .photo:focus-visible { border-color: var(--jmc-accent); }
+html body .modal { z-index: 110; }
+html body .modal .box, html body .modal .modal-box { border-radius: var(--jmc-card-radius); }
+html body .gallery-modal-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 0; }
+html body .gallery-modal-heading h2, html body .gallery-modal-heading h3 { margin: 0; }
+html body .modal #credit,html body .modal #seasonMeta { margin: 8px 0 0; }
+html body .runner-shell { border-radius: var(--jmc-card-radius); }
+html body .runner-shell button { border-radius: var(--jmc-control-radius); }
+html body .runner-page { background: #07100d; }
+html.jmc-tool-embed body { font-size: 15px; }
+html.jmc-tool-embed main > section { border-radius: var(--jmc-card-radius); }
+html.jmc-tool-embed button { border-radius: var(--jmc-control-radius); }
+html.jmc-tool-embed button:not(.primary):hover:not(:disabled) { border-color: #8bea3590; background-color: #8bea3526; color: var(--jmc-accent-text); }
+
+@media(max-width:620px) {
+  html body main > section > .container:not(.hero-content),html body main > section.container,
+  footer.jmc-footer .jmc-footer-wrap { width: calc(100% - 28px) !important; }
+  html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) {
+    height: auto !important; min-height: 310px !important; max-height: none !important;
+  }
+  html body .news-card,
+html body .staff-panel,
+html body .info-card { padding: 18px; }
+  html body .store-intro.store-funding { padding: 14px 16px; }
+  html body .runner-controls button { min-height: 38px; padding: 8px 12px; }
+}
+@media(max-width:380px) {
+  html body main > :is(.hero,.news-hero,.info-page-hero):first-child:not(.hero:has(.hero-content)) { min-height: 350px !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html { scroll-behavior: auto !important; }
+  html body button,
+html body a,
+html body input,
+html body select,
+html body textarea,
+html body summary,
+html body .photo,
+html body .gallery .card,
+html body .photo img,
+html body .gallery-img {
+    transition: none !important;
+  }
+  html body button:hover,html body :is(button,a,.photo,.gallery .card):active,
+html body a:hover,html body :is(button,a,.photo,.gallery .card):active,
+html body .photo:hover,html body :is(button,a,.photo,.gallery .card):active,
+html body .gallery .card:hover,html body :is(button,a,.photo,.gallery .card):active { transform: none !important; }
+  html body .btn-primary::after { display: none; }
+}
+
+/* Keep both photo viewers above the sticky header, with the same clear close control. */
+html body .modal .gallery-close { flex: 0 0 42px; }
+html body .modal .gallery-modal-heading { margin-top: 10px; }
+html body .gallery .card::after { pointer-events: none; }
+
+/* Staff editor variants: keep destructive actions red, secondary actions green,
+   and primary publish/download actions filled. */
+html body #staffMain .news-editor button,
+html body #staffMain .news-actions button,
+html body #staffMain .news-manage-row button {
+  min-height: 38px; border-radius: var(--jmc-control-radius); font-family: inherit;
+}
+html body #staffMain .news-editor-actions button { min-height: 42px; font-weight: 800; }
+html body #staffMain .news-toolbar-editor button { min-height: 34px; }
+@media (hover:hover) {
+  html body #staffMain .news-manage-row button:not(.danger):hover:not(:disabled),
+  html body #staffMain .news-editor .news-secondary:hover:not(:disabled),
+  html body #staffMain .news-toolbar-editor button:hover:not(:disabled) {
+    background: var(--jmc-control-hover) !important; border-color: #8bea3590 !important;
+    color: var(--jmc-accent-text) !important;
+  }
+  html body #staffMain button.danger:hover:not(:disabled) {
+    background: #ff9a9a18; border-color: #ff9a9a; color: #ffb6b6;
+  }
+  html body #staffAccessNotice a:hover { color: var(--jmc-accent-text) !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  html body .mini-copy.copied, html body .ip.copied { animation: none; }
+}

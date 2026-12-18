@@ -21,14 +21,31 @@ if(!reducedMotion){
   const pf=document.getElementById("particleField");
   for(let i=0;i<16;i++){const p=document.createElement("i");p.className="pixel-particle";p.style.left=`${4+Math.random()*92}%`;p.style.setProperty("--size",`${3+Math.random()*5}px`);p.style.setProperty("--duration",`${7+Math.random()*8}s`);p.style.setProperty("--delay",`${-Math.random()*12}s`);p.style.setProperty("--drift",`${-45+Math.random()*90}px`);pf.appendChild(p)}
   const revealEls=document.querySelectorAll(".feature,.gallery-head,.gallery-toolbar,.card,.info-card,.rule-group,.rule-side,.step,.ip");revealEls.forEach(el=>el.classList.add("reveal"));const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in-view");ro.unobserve(e.target)}}),{threshold:.08,rootMargin:"0px 0px -35px"});revealEls.forEach(el=>ro.observe(el));
-  document.querySelectorAll(".gallery .card").forEach(card=>{card.classList.add("motion-tilt");card.addEventListener("mousemove",e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;card.style.transform=`translateY(-5px) perspective(850px) rotateX(${-y*3}deg) rotateY(${x*4}deg)`});card.addEventListener("mouseleave",()=>card.style.transform="")});
 }
 
 const modal=document.getElementById('modal'), modalTitle=document.getElementById('modalTitle'), modalCredit=document.getElementById('modalCredit'), modalArt=document.getElementById('modalArt');
 document.querySelectorAll('.gallery-filter').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.gallery-filter').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const filter=btn.dataset.filter;document.querySelectorAll('.gallery .card').forEach(card=>card.style.display=(filter==='all'||card.dataset.category===filter)?'':'none');}));
-document.querySelectorAll('.card').forEach(card=>card.addEventListener('click',()=>{ modalTitle.textContent=card.dataset.title; modalCredit.textContent=`Screenshot by ${card.dataset.credit || 'JMC community'}`; const img=card.querySelector('.gallery-img'); modalArt.replaceChildren();if(img){const full=document.createElement('img');full.src=img.dataset.fullSrc||img.src;full.alt=card.dataset.title||'';modalArt.append(full)}else{modalArt.textContent=(card.dataset.title||'').toUpperCase()} modal.classList.add('open'); }));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))modal.classList.remove('open')});
-modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});
+const galleryClose=document.getElementById('galleryClose');let activePhoto=null;
+function closeHomePhoto(){modal.classList.remove('open');activePhoto?.focus();activePhoto=null;}
+document.querySelectorAll('.gallery .card').forEach(card=>{
+  card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','View '+(card.dataset.title||'photo'));
+  card.addEventListener('click',()=>{
+    activePhoto=card;modalTitle.textContent=card.dataset.title;
+    modalCredit.textContent='Screenshot by '+(card.dataset.credit||'JMC community');
+    const img=card.querySelector('.gallery-img');modalArt.replaceChildren();
+    if(img){const full=document.createElement('img');full.src=img.dataset.fullSrc||img.src;full.alt=card.dataset.title||'';modalArt.append(full);}
+    else{modalArt.textContent=(card.dataset.title||'').toUpperCase();}
+    modal.classList.add('open');galleryClose?.focus();
+  });
+  card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click();}});
+});
+galleryClose?.addEventListener('click',closeHomePhoto);
+document.addEventListener('keydown',e=>{
+  if(!modal.classList.contains('open'))return;
+  if(e.key==='Escape'){e.preventDefault();closeHomePhoto();}
+  if(e.key==='Tab'&&galleryClose){e.preventDefault();galleryClose.focus();}
+});
+modal.addEventListener('click',e=>{if(e.target===modal)closeHomePhoto();});
 document.querySelectorAll('.mini-copy').forEach(btn=>btn.addEventListener('click',async()=>{const old=btn.textContent;try{await navigator.clipboard.writeText(btn.dataset.copy);btn.textContent='✓ Copied!';btn.classList.remove('copied');void btn.offsetWidth;btn.classList.add('copied');setTimeout(()=>{btn.textContent=old;btn.classList.remove('copied')},1200)}catch(e){btn.textContent='Copy manually'}}));
 document.getElementById('copyBtn').addEventListener('click',async()=>{const btn=document.getElementById('copyBtn'); try{await navigator.clipboard.writeText(document.getElementById('serverIp').textContent);btn.textContent='✓ Copied!';const box=btn.closest('.ip');box.classList.remove('copied');void box.offsetWidth;box.classList.add('copied');setTimeout(()=>{btn.textContent='Copy Server IP';box.classList.remove('copied')},1200)}catch(e){btn.textContent='Select & Copy';}});
 

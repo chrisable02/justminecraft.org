@@ -24,12 +24,14 @@ for(const [action,label] of [['pet','Pet Character'],['smack','Smack Character']
  button.dataset.action=action;button.setAttribute('aria-label',label);hitArea.appendChild(button);
 }
 const effects=document.createElement('div');effects.id='jmc-mascot-effects';effects.setAttribute('aria-hidden','true');
-document.body.appendChild(el);document.body.appendChild(effects);
+const clearing=document.getElementById('clearing') && window.jmcClearing;
+if(clearing)enabled=true;
+if(!clearing){document.body.appendChild(el);document.body.appendChild(effects)}
 const ctx=canvas.getContext('2d');
 if(!ctx){el.remove();effects.remove();return}
 const footer=document.querySelector('.jmc-footer-links');
 const toggle=document.createElement('button');toggle.type='button';toggle.className='jmc-mascot-toggle';
-if(footer)footer.appendChild(toggle);
+if(footer&&!clearing)footer.appendChild(toggle);
 const setToggle=()=>{toggle.textContent=enabled?'Hide Character':'Show Character';toggle.setAttribute('aria-pressed',String(enabled));el.hidden=!enabled;effects.hidden=!enabled;if(!enabled)effects.replaceChildren()};
 setToggle();
 
@@ -56,7 +58,7 @@ function slimSkin(atlas){
 }
 let atlas=null,slim=false,skinKey='',identityToken=0;
 const frames=new Map();
-function applySkin(next,nextSlim,key){atlas=next;slim=nextSlim;skinKey=key;frames.clear();lastFrame='';el.dataset.skin=key;renderCurrent();}
+function applySkin(next,nextSlim,key){atlas=next;slim=nextSlim;skinKey=key;frames.clear();lastFrame='';el.dataset.skin=key;if(!clearing)renderCurrent();}
 async function guestSkin(){
  const g=normalizeSkin(await image(guest==='alex'?ALEX:STEVE));
  if(guest==='herobrine'){
@@ -112,7 +114,7 @@ const rotateY=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.s
 const rotateZ=([x,y,z],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z];
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const cycle=Math.PI*2;
-const count={idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:20};
+const count={mine:18,sword:18,warm:12,idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:20};
 const reactions=new Set(['pet','smack','trip']);
 function pose(kind,n,dir){
  const t=n/(count[kind]-1),a=t*cycle,step=Math.sin(n/count[kind]*cycle),sway=Math.sin(a);
@@ -122,6 +124,14 @@ function pose(kind,n,dir){
   arms=[[step*amp*.8,0,-4],[-step*amp*.8,0,4]];
   legs=[[-step*amp,0,0],[step*amp,0,0]];
   head=[-lean,0,Math.sin(a)*2];
+ }else if(kind==='mine'||kind==='sword'){
+  const strike=t<.36?t/.36:Math.max(0,1-(t-.36)/.64);
+  const power=strike*strike*(3-2*strike);
+  yaw=dir*(55+15*power);lean=power*9;head=[kind==='mine'?16:2,0,0];
+  arms[dir===1?0:1]=[-132+power*(kind==='mine'?100:72),0,-dir*4];
+  legs=[[0,0,-8],[0,0,8]];
+ }else if(kind==='warm'){
+  arms=[[-54+4*sway,0,-6],[-54+4*sway,0,6]];head=[17,0,0];yaw=dir*50;
  }else if(kind==='wave'){
   arms=[[0,0,-(118+20*Math.sin(a*2))],[0,0,7]];
   head=[-4,0,-5];
@@ -209,6 +219,11 @@ function makeFrame(kind,n,dir){
  if(kind==='smack'&&n<6){
   g.save();g.globalCompositeOperation='source-atop';g.fillStyle='rgba(233,42,42,'+(.68*(1-n/6))+')';g.fillRect(0,0,c.width,c.height);g.restore();
  }
+ if(kind==='mine'||kind==='sword'){
+  const i=dir===1?0:1;
+  const hand=project(add(rotateZ(rotateX([0,-9,0],p.arms[i][0]*RAD),p.arms[i][2]*RAD),[-dir*shoulder,23,0]));
+  c.grip=[ox+hand[0]*size,oy+hand[1]*size,p.arms[i][0]+90];
+ }
  return c;
 }
 
@@ -216,6 +231,20 @@ let width=window.innerWidth,x=width*.32,dir=Math.random()<.5?-1:1,kind='walk',ag
 let raf=0,lastTime=0,lastFrame='',nextPaint=0,hovered=false,reducedReset=0,lastInteraction=-Infinity;
 const random=(min,max)=>min+Math.random()*(max-min);
 const bounds=()=>{const half=(el.offsetWidth||84)/2;return [half+3,Math.max(half+3,width-half-3)]};
+if(clearing){
+ const frame=(action,t,direction)=>{
+  if(!atlas)return null;
+  const index=Math.min(count[action]-1,Math.floor(t*count[action]));
+  const key=action+':'+index+':'+direction;
+  if(!frames.has(key))frames.set(key,makeFrame(action,index,direction));
+  return frames.get(key);
+ };
+ clearing(frame);
+ document.addEventListener('jmc:stats-auth',()=>personalSkin(window.jmcMascotIdentity));
+ guestSkin().then(g=>{if(!atlas)applySkin(g,guest==='alex',guest)}).catch(()=>{});
+ if(window.jmcMascotIdentity)personalSkin(window.jmcMascotIdentity);
+ return;
+}
 function nextActivity(){
  if(reactions.has(kind)){
   const was=kind;

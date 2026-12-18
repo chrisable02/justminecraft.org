@@ -19,7 +19,7 @@
 
 <link rel="stylesheet" href="/assets/jmc-heading-spacing.css?v=39e722a9ea77">
 <style>.info-page-hero{padding:80px 0 48px;background:radial-gradient(circle at 50% 0,rgba(139,234,53,.09),transparent 45%)}.info-page-hero h1{font-size:clamp(48px,7vw,80px);line-height:.96;margin:10px 0 18px}.info-page-hero .lead{color:var(--muted);line-height:1.7;max-width:780px}#info.section{padding:64px 0}</style>
-<link rel="stylesheet" href="/assets/jmc-footer.css?v=531a4bcf3dc1"><script defer src="/assets/jmc-nav-active.js?v=7b637f2363eb"></script><link rel="stylesheet" href="/assets/jmc-site-ui.css?v=0e662960d201"><link rel="stylesheet" href="/assets/jmc-header-live.css?v=7e24a3062a06"></head>
+<link rel="stylesheet" href="/assets/jmc-server-info.css?v=season7-info-1"><link rel="stylesheet" href="/assets/jmc-footer.css?v=531a4bcf3dc1"><script defer src="/assets/jmc-nav-active.js?v=7b637f2363eb"></script><link rel="stylesheet" href="/assets/jmc-site-ui.css?v=0e662960d201"><link rel="stylesheet" href="/assets/jmc-header-live.css?v=7e24a3062a06"></head>
 <body>
 <div class="root">
 <header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/">Home</a><a href="/gallery/">Gallery</a><a href="/news/">News</a><a href="/rules/">Rules</a><a href="/server-info/" aria-current="page">Info</a><a href="/world/">World Guide</a><a href="/community/">Community</a><a href="/store/coming-soon/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Login with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/">Home</a><a href="/gallery/">Gallery</a><a href="/news/">News</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/community/">Community</a><a href="/store/coming-soon/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
@@ -30,8 +30,87 @@
       <div class="server-row"><div><strong>Creative</strong><br><code>play.justminecraft.org:25566</code></div><button class="mini-copy" data-copy="play.justminecraft.org:25566">Copy</button></div>
     </article>
     <article class="info-card"><h3>🖥️ Server Specs</h3><div class="info-list"><div><strong>CPU:</strong> AMD Ryzen 9 7900 (12 cores / 24 threads)</div><div><strong>RAM:</strong> 64 GB DDR5</div><div><strong>Primary Storage:</strong> 512 GB NVMe</div><div><strong>Backup Storage:</strong> 512 GB NVMe</div><div><strong>Data Center:</strong> Coventry, UK</div></div></article>
-    <article class="info-card"><h3>⛏️ Minecraft Details</h3><div class="info-list"><div><strong>Type:</strong> Fabric</div><div><strong>Version:</strong> 26.4</div><div><strong>Access:</strong> Whitelisted</div><div><strong>Seed:</strong> 53263486</div><div><strong>World Borders:</strong> 6,000 × 6,000 blocks (Overworld)</div><div><strong>Shopping District:</strong> 0 / 0</div><div><strong>Gaming District:</strong> -150 / -150</div><div><strong>Spawn:</strong> -700 / -50</div></div></article>
-    <article class="info-card"><h3>🕹 Gameplay Changes</h3><ul class="change-list"><li><strong>Mob Despawning:</strong> Nametag mobs you want to keep. Nametags can be crafted with 1 Iron Nugget + 1 Paper.</li><li><strong>Alternate Current:</strong> Redstone dust lag is roughly 30× more efficient; some TNT dupers need workarounds.</li><li><strong>Item Despawning:</strong> Increased from 5 to 10 minutes.</li><li><strong>Villager Breeding:</strong> Stops after 16 villagers are detected within a 32-block radius.</li><li><strong>Happy Ghasts:</strong> Speed increased from 0.5 to 0.8.</li><li><strong>MiniBlocks:</strong> Stonecut 1 block into 8 miniblocks.</li><li><strong>Cleric Villagers:</strong> Clerics can farm netherwart in wheat-style farms.</li></ul></article>
+    <article class="info-card jmc-info-wide">
+      <h3>⛏️ Minecraft Details</h3>
+      <dl class="jmc-world-details">
+        <div><dt>Type</dt><dd>Fabric</dd></div>
+        <div><dt>Version</dt><dd>26.4</dd></div>
+        <div><dt>Access</dt><dd>Whitelisted</dd></div>
+        <div><dt>Seed</dt><dd class="jmc-seed">35682471668</dd></div>
+        <div class="jmc-border-detail"><dt>Permanent World Borders</dt><dd>6,144 × 6,144 blocks</dd><small>Overworld, Nether &amp; End</small></div>
+        <div><dt>Spawn (X / Z)</dt><dd>0 / -900</dd></div>
+        <div><dt>Shopping District (X / Z)</dt><dd>0 / 600</dd></div>
+        <div><dt>Gaming District</dt><dd>Undetermined</dd></div>
+      </dl>
+      <div class="info-links"><a href="/world/">World Guide &amp; Map ↗</a></div>
+    </article>
+  </div>
+  <div class="jmc-gameplay" id="gameplay">
+    <h2>Gameplay Changes</h2>
+    <article class="info-card jmc-border-card" id="soft-world-border">
+      <h3>🌍 Soft World Border</h3>
+      <p class="jmc-info-intro">All three dimensions have a permanent area centered at 0, 0. You can explore beyond it without a practical hard border, but land outside the soft border is a renewable resource zone.</p>
+      <div class="jmc-border-facts">
+        <div><strong>6,144 × 6,144</strong><span>Permanent area in each dimension</span></div>
+        <div><strong>3,072 blocks</strong><span>From the center to each edge</span></div>
+        <div><strong>Every 7 restarts</strong><span>Reset cycle for each dimension</span></div>
+      </div>
+      <div class="jmc-border-columns">
+        <div>
+          <h4>Permanent Builds &amp; Resource Zones</h4>
+          <p>Build your bases, public projects and permanent farms between X/Z -3072 and 3071. Beyond this area, terrain is eligible to be deleted and regenerated on a scheduled reset.</p>
+          <p>Mining, exploration and looting are welcome in the reset zones. Chests, beds, shulker boxes, builds and entities may be lost there; don't leave anything you want to keep. Resets are counted by clean server shutdowns, not calendar days.</p>
+          <a class="jmc-info-link" href="/world/">View the permanent area on BlueMap ↗</a>
+        </div>
+        <div>
+          <h4>Nether Portals &amp; Farms</h4>
+          <p>Nether portals that would normally take you outside the permanent Overworld area are redirected toward its border. This can happen even when your portal is inside the permanent Nether.</p>
+          <div class="jmc-portal-example" aria-label="Example: a Nether portal at X 500 would normally exit at Overworld X 4000, so the destination is redirected toward the border.">
+            <div><span>Nether X</span><strong>500</strong></div>
+            <span class="jmc-portal-arrow" aria-hidden="true">→</span>
+            <div><span>Normal Overworld X</span><strong>4,000</strong></div>
+            <span class="jmc-portal-arrow" aria-hidden="true">→</span>
+            <div class="jmc-portal-destination"><span>Actual destination</span><strong>Border area</strong></div>
+          </div>
+          <p>Portal-based wither skeleton, gold and other mob farms that depend on precise portal linking may need adjustments. Plan and test both ends of a portal before building a farm, especially beyond roughly 384 blocks from 0, 0 on either Nether axis.</p>
+        </div>
+      </div>
+      <p class="jmc-border-note"><strong>Important:</strong> The public BlueMap only displays the permanent area. A location beyond the map is not safe for permanent storage or builds.</p>
+    </article>
+    <div class="jmc-gameplay-grid">
+      <article class="info-card">
+        <h3>⛏️ JMC Ore Guard</h3>
+        <p>The world seed still determines the terrain, biomes and structures. Ores, ancient debris and large iron and copper veins use private generation seeds, so seed-based ore finders won't show their real locations. Mine as you normally would; vanilla ore generation rules still apply.</p>
+      </article>
+      <article class="info-card">
+        <h3>🔧 Alternate Current</h3>
+        <p>Redstone dust is optimized to reduce server lag. Most redstone builds work normally, but changes to dust update order mean some technical designs, including TNT dupers, may require workarounds.</p>
+      </article>
+      <article class="info-card">
+        <h3>🐄 Mobs &amp; Items</h3>
+        <ul class="change-list">
+          <li><strong>Mob Despawning:</strong> Nametag mobs you want to keep. Nametags can be crafted with 1 Iron Nugget + 1 Paper.</li>
+          <li><strong>Item Despawning:</strong> Dropped items despawn after 10 minutes instead of 5.</li>
+          <li><strong>Happy Ghasts:</strong> Speed increased from 0.5 to 0.8.</li>
+        </ul>
+      </article>
+      <article class="info-card">
+        <h3>🌾 Villagers &amp; Building</h3>
+        <ul class="change-list">
+          <li><strong>Villager Breeding:</strong> Stops after 16 villagers are detected within a 32-block radius. Keep this limit in mind when designing breeders and trading halls.</li>
+          <li><strong>Cleric Villagers:</strong> Clerics can farm nether wart in wheat-style farms.</li>
+          <li><strong>MiniBlocks:</strong> Stonecut 1 block into 8 miniblocks for detailed builds.</li>
+        </ul>
+      </article>
+      <article class="info-card">
+        <h3>🏷️ Custom Names</h3>
+        <p>JMC supports customizable nicknames, prefixes, suffixes, item names and item lore. Access to individual options and formatting depends on your rank and permissions.</p>
+      </article>
+      <article class="info-card">
+        <h3>🔗 Server Travel</h3>
+        <p>Use <code>/creative</code> and <code>/survival</code> in game to move between the two JMC servers without entering another server address.</p>
+      </article>
+    </div>
   </div>
   </div></section></main><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer>
 </div>

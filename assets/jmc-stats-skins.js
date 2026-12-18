@@ -7,7 +7,15 @@ const pose=[
  {yaw:28,head:[-3,0,4],arms:[[-8,0,-9],[-4,0,148]],legs:[[4,0,-5],[-5,0,5]]},
  {yaw:-25,head:[-4,8,-5],arms:[[-62,0,-13],[5,0,16]],legs:[[6,0,-6],[-4,0,8]]}
 ];
-const cache=new Map();
+const extraPoses=[
+{yaw:18,head:[0,0,0],arms:[[0,0,-7],[0,0,7]],legs:[[0,0,-4],[0,0,4]]},
+{yaw:25,head:[-8,0,-5],arms:[[-85,0,-12],[0,0,10]],legs:[[8,0,-6],[-8,0,6]]},
+{yaw:-20,head:[0,8,0],arms:[[-15,0,-115],[-15,0,115]],legs:[[12,0,-12],[-12,0,12]]},
+{yaw:12,head:[-12,0,4],arms:[[-110,0,-20],[-110,0,20]],legs:[[0,0,-8],[0,0,8]]},
+{yaw:32,head:[8,-12,0],arms:[[-35,0,-30],[12,0,12]],legs:[[-20,0,-6],[20,0,6]]},
+{yaw:-28,head:[0,10,-10],arms:[[0,0,-90],[0,0,90]],legs:[[0,0,-8],[0,0,8]]},
+{yaw:20,head:[-5,-10,8],arms:[[-135,0,-35],[-30,0,15]],legs:[[15,0,-9],[-15,0,9]]}
+];const cache=new Map();
 function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
 function skinFor(id){
  if(cache.has(id))return cache.get(id);
@@ -37,8 +45,8 @@ function isSlim(image){
  if(image.height!==image.width)return false;
  try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);return g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{return false}
 }
-function draw(canvas,skin,position){
- const ctx=canvas.getContext("2d"),p=pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
+function draw(canvas,skin,position,choice=0){
+ const ctx=canvas.getContext("2d"),p=choice?extraPoses[choice-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
  ctx.clearRect(0,0,canvas.width,canvas.height);
  const tilt=12*TAU,scale=9;
  const project=point=>{const [x,y,z]=rotY(point,p.yaw*TAU);return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)]};
@@ -89,9 +97,9 @@ function draw(canvas,skin,position){
   ctx.restore();
  }
 }
-window.jmcStatsSkin=function(canvas,player,position,demo){
+window.jmcStatsSkin=function(canvas,player,position,demo,choice=0){
  const seed=demo?Number(player.uuid.split("-")[1])||0:0;
- draw(canvas,sampleSkin(seed),position);
- skinFor(demo?player.name:player.uuid).then(skin=>{if(skin){draw(canvas,skin,position);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+ draw(canvas,sampleSkin(seed),position,choice);
+ skinFor(demo?player.name:player.uuid).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
 };
 })();

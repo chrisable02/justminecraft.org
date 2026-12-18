@@ -114,8 +114,8 @@ const rotateY=([x,y,z],a)=>[x*Math.cos(a)+z*Math.sin(a),y,z*Math.cos(a)-x*Math.s
 const rotateZ=([x,y,z],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z];
 const add=(a,b)=>a.map((v,i)=>v+b[i]);
 const cycle=Math.PI*2;
-const count={flail:24,mine:18,sword:18,warm:12,idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:32,fallBack:32};
-const reactions=new Set(['pet','smack','trip','fallBack']);
+const count={flail:24,mine:18,sword:18,warm:12,idle:8,walk:12,run:12,wave:12,jump:14,pet:12,smack:12,trip:40,fallForward:40,fallBack:40};
+const reactions=new Set(['pet','smack','trip','fallForward','fallBack']);
 function pose(kind,n,dir){
  const t=n/(count[kind]-1),a=t*cycle,step=Math.sin(n/count[kind]*cycle),sway=Math.sin(a);
  let arms=[[0,0,-5],[0,0,5]],legs=[[0,0,0],[0,0,0]],head=[0,0,0],lean=0,roll=0,yaw=dir*18;
@@ -152,17 +152,27 @@ function pose(kind,n,dir){
   yaw=dir*28;roll=-dir*22*recoil;lean=-12*recoil;
   arms=[[-55*recoil,0,-(5+45*recoil)],[30*recoil,0,5+52*recoil]];
   legs=[[30*recoil,0,-6],[-35*recoil,0,6]];head=[10*recoil,0,4*recoil];
- }else if(kind==='trip'||kind==='fallBack'){
-  const back=kind==='fallBack',sign=back?-1:1;
-  const ease=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
-  const fall=t<.12?.22*ease(t/.12):t<.30?.22+.78*ease((t-.12)/.18):t<.60?1:1-ease((t-.60)/.40);
-  const brace=t<.30?ease(t/.18):t<.60?1:1-ease((t-.60)/.30);
-  const scramble=t<.30?Math.sin(t/.30*Math.PI):0;
-  const rise=t>.60?Math.sin((t-.60)/.40*Math.PI):0;
-  yaw=dir*58;roll=dir*sign*89*fall;
-  arms=[[-(back?35:95)*brace-35*rise,0,-5-(back?65:18)*brace],[-(back?50:105)*brace-45*rise,0,5+(back?70:22)*brace]];
-  legs=[[45*scramble-32*rise,0,-5*fall],[-40*scramble-48*rise,0,5*fall]];
-  head=[(back?12:-12)*brace,0,0];
+ }else if(kind==='trip'||kind==='fallForward'||kind==='fallBack'){
+  const back=kind==='fallBack',trip=kind==='trip',sign=back?-1:1;
+  const keys=[
+   [0,0,0,0,0,0,0],
+   [.10,trip?12:30,trip?-30:-75,trip?-65:-95,45,-35,0],
+   [.22,trip?52:72,back?-125:-105,back?-145:-120,-35,55,0],
+   [.30,90,back?-115:-82,back?-130:-90,12,-8,0],
+   [.39,84,back?-90:-72,back?-100:-80,5,-5,0],
+   [.48,90,back?-45:-70,back?-55:-75,0,0,0],
+   [.61,90,back?-35:-70,back?-45:-75,0,0,0],
+   [.73,back?55:65,back?-70:-115,back?-80:-110,-55,-35,0],
+   [.86,25,-45,-55,-38,20,0],
+   [1,0,0,0,0,0,0]
+  ];
+  let i=1;while(i<keys.length-1&&t>keys[i][0])i++;
+  const k=keys[i-1],j=keys[i],u=(t-k[0])/(j[0]-k[0]),e=u*u*(3-2*u);
+  const v=k.map((a,h)=>a+(j[h]-a)*e);
+  yaw=dir*72;lean=sign*v[1];
+  arms=[[v[2],0,-5-(back?20:8)*Math.sin(Math.PI*t)],[v[3],0,5+(back?25:8)*Math.sin(Math.PI*t)]];
+  legs=[[v[4],0,-3],[v[5],0,3]];
+  head=[-sign*12*Math.sin(Math.PI*t),0,0];
  }else{
   arms=[[2*sway,0,-5],[-2*sway,0,5]];
   head=[0,Math.sin(a)*8,0];
@@ -267,7 +277,7 @@ function nextActivity(){
  age=0;until=kind==='jump'?.85:kind==='wave'?1.5:kind==='idle'?random(1.2,3.8):random(3.8,8);
 }
 const throwable=location.pathname==='/'||location.pathname==='/index.html';
-let grab=null,flight=null,lift=0,spin=0,suppressClick=0;
+let grab=null,flight=null,lift=0,spin=0,suppressClick=0,landingSlide=0;
 function ceiling(){return Math.max(0,innerHeight-(el.offsetHeight||96)-6)}
 function clampX(v){const [a,b]=bounds();return Math.max(a,Math.min(b,v))}
 function resetThrow(){grab=null;flight=null;lift=0;spin=0;el.style.zIndex='';hitArea.style.cursor='';}
@@ -293,7 +303,7 @@ function renderCurrent(){
 function loop(now){
  raf=0;if(!enabled||document.hidden||motion.matches)return;
  const dt=lastTime?Math.min(.08,(now-lastTime)/1000):0;lastTime=now;
- if(grab?.active||flight){kind='flail';age+=dt*3;if(flight){flight.vy-=1100*dt;x+=flight.vx*dt;lift+=flight.vy*dt;spin+=flight.omega*dt;const [a,b]=bounds();if(x<a||x>b){x=clampX(x);edgeDust(x===a?'left':'right');flight.vx*=-.65;}if(lift>ceiling()){lift=ceiling();edgeDust('top');flight.vy=-Math.abs(flight.vy)*.55;}if(lift<=0){lift=0;edgeDust('bottom');if(Math.abs(flight.vy)>180&&flight.bounces<2){flight.vy=Math.abs(flight.vy)*.35;flight.vx*=.65;flight.bounces++;}else{const travel=Math.abs(flight.vx)>35?Math.sign(flight.vx):Math.abs(flight.omega)>25?Math.sign(flight.omega):dir;const backward=travel!==dir;resetThrow();kind=backward?'fallBack':'trip';until=1.8;age=until*.30;tripDust=true;renderCurrent();}}}renderCurrent();raf=requestAnimationFrame(loop);return;}age+=dt;
+ if(grab?.active||flight){kind='flail';age+=dt*3;if(flight){flight.vy-=1100*dt;x+=flight.vx*dt;lift+=flight.vy*dt;spin+=flight.omega*dt;const [a,b]=bounds();if(x<a||x>b){x=clampX(x);edgeDust(x===a?'left':'right');flight.vx*=-.65;flight.travel=Math.sign(flight.vx);}if(lift>ceiling()){lift=ceiling();edgeDust('top');flight.vy=-Math.abs(flight.vy)*.55;}if(lift<=0){lift=0;edgeDust('bottom');if(Math.abs(flight.vy)>180&&flight.bounces<2){flight.vy=Math.abs(flight.vy)*.35;flight.vx*=.65;flight.bounces++;}else{const travel=flight.travel||dir;const backward=travel!==dir;const slide=flight.vx*.22;resetThrow();kind=backward?'fallBack':'fallForward';landingSlide=slide;until=1.8;age=until*.22;tripDust=true;renderCurrent();}}}renderCurrent();raf=requestAnimationFrame(loop);return;}age+=dt;
  if(age>=until){
   if(hovered&&!reactions.has(kind)&&kind==='idle'){age=0;until=1}
   else nextActivity();
@@ -302,6 +312,7 @@ function loop(now){
   x+=dir*(kind==='run'?102:kind==='jump'?30:47)*dt;
  }else if(kind==='smack'&&age<.32){x-=dir*(1-age/.32)*140*dt}
  else if(kind==='trip'&&age<.35){x+=dir*(1-age/.35)*63*dt}
+ else if(kind==='fallForward'||kind==='fallBack'){x+=landingSlide*dt;landingSlide*=Math.exp(-9*dt)}
  const [left,right]=bounds();
  if(x<left||x>right){x=Math.max(left,Math.min(right,x));if(!reactions.has(kind))dir=x<=left?1:-1;if(kind==='walk'||kind==='run'){kind='idle';age=0;until=.6}}
  if(now>=nextPaint){renderCurrent();nextPaint=now+1000/30;if(kind==='run'&&now-lastDust>220){lastDust=now;burst('run')}if(kind==='trip'&&!tripDust&&age>=until*.30){tripDust=true;burst('trip')}}
@@ -341,7 +352,7 @@ function burst(action){
 function interact(action){
  if(!enabled||!atlas||!reactions.has(action))return;
  const now=performance.now();
- if(now-lastInteraction<180||((kind==='trip'||kind==='fallBack')&&age<until*.8)||(kind==='smack'&&age<.22))return;
+ if(now-lastInteraction<180||((kind==='trip'||kind==='fallForward'||kind==='fallBack')&&age<until*.8)||(kind==='smack'&&age<.22))return;
  lastInteraction=now;clearTimeout(reducedReset);
  kind=action;age=0;until=action==='pet'?1.05:action==='smack'?.66:1.8;
  tripDust=false;if(action!=='trip'||motion.matches)burst(action);renderCurrent();
@@ -351,7 +362,7 @@ if(throwable){
  hitArea.querySelectorAll('button').forEach(b=>{b.style.touchAction='none';b.style.cursor='grab';});
  hitArea.addEventListener('pointerdown',e=>{if(e.button!==0||!enabled||!atlas||motion.matches||grab)return;const b=e.target.closest('button');if(!b)return;grab={id:e.pointerId,b,sx:e.clientX,sy:e.clientY,x0:x,y0:lift,px:e.clientX,py:e.clientY,at:performance.now(),vx:0,vy:0,active:false};b.setPointerCapture(e.pointerId);});
  hitArea.addEventListener('pointermove',e=>{if(!grab||grab.id!==e.pointerId)return;const q=grab,now=performance.now();if(!q.active&&Math.hypot(e.clientX-q.sx,e.clientY-q.sy)<6)return;if(!q.active){q.active=true;flight=null;kind='flail';age=0;until=1;spin=0;el.style.zIndex='30';}const dt=Math.max(.008,(now-q.at)/1000);q.vx=.35*q.vx+.65*(e.clientX-q.px)/dt;q.vy=.35*q.vy-.65*(e.clientY-q.py)/dt;q.px=e.clientX;q.py=e.clientY;q.at=now;x=clampX(q.x0+e.clientX-q.sx);lift=Math.max(0,Math.min(ceiling(),q.y0+q.sy-e.clientY));const [lo,hi]=bounds();if(q.x0+e.clientX-q.sx<lo)edgeDust('left');if(q.x0+e.clientX-q.sx>hi)edgeDust('right');if(q.y0+q.sy-e.clientY>ceiling())edgeDust('top');if(q.y0+q.sy-e.clientY<0)edgeDust('bottom');spin=Math.max(-18,Math.min(18,q.vx*.025));renderCurrent();e.preventDefault();});
- function release(e,cancel=false){if(!grab||grab.id!==e.pointerId)return;const q=grab;grab=null;if(!q.active)return;suppressClick=performance.now()+400;const fresh=!cancel&&performance.now()-q.at<110;const cap=v=>Math.max(-1600,Math.min(1600,v));flight={vx:fresh?cap(q.vx):0,vy:fresh?cap(q.vy):0,omega:fresh?Math.max(-420,Math.min(420,q.vx*.3)):0,bounces:0};hovered=false;}
+ function release(e,cancel=false){if(!grab||grab.id!==e.pointerId)return;const q=grab;grab=null;if(!q.active)return;suppressClick=performance.now()+400;const fresh=!cancel&&performance.now()-q.at<110;const cap=v=>Math.max(-1600,Math.min(1600,v));flight={vx:fresh?cap(q.vx):0,vy:fresh?cap(q.vy):0,omega:fresh?Math.max(-420,Math.min(420,q.vx*.3)):0,bounces:0,travel:fresh&&Math.abs(q.vx)>35?Math.sign(q.vx):dir};hovered=false;}
  hitArea.addEventListener('pointerup',e=>release(e));hitArea.addEventListener('pointercancel',e=>release(e,true));hitArea.addEventListener('lostpointercapture',e=>release(e,true));
 }
 hitArea.addEventListener('click',event=>{

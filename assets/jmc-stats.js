@@ -102,10 +102,7 @@ const prefKey="jmc-stats-filters:"+demo;
 function readPrefs(){try{return JSON.parse(localStorage.getItem(prefKey)||"{}")}catch{return {}}}
 const prefs=readPrefs();
 function savePrefs(){try{localStorage.setItem(prefKey,JSON.stringify(prefs))}catch{}}
-const nav=el("nav",undefined,"stats-quick-nav");
-const cards=[...document.querySelectorAll("#jmc-stats article.card")];
-["Season 7 Leaderboards","Statistic Explorer","First Achievers"].forEach((name,i)=>{if(!cards[i])return;cards[i].id ||= "stats-section-"+i;const b=el("button",name);b.type="button";b.onclick=()=>{if(i===3&&!$("profile-player").value){$("profile-player").focus();return}cards[i].scrollIntoView({behavior:"smooth",block:"start"})};nav.append(b)});
-const mine=el("button","My Stats");mine.type="button";mine.onclick=()=>{const u=window.jmcStatsIdentity;const p=demo?players.find(p=>p.name==="Chrisable"):players.find(p=>u&&(normUUID(p.uuid)===normUUID(u.uuid)||p.name.toLowerCase()===String(u.name).toLowerCase()));if(p)openProfile(p);else alert("Log in with a linked Minecraft account to view your stats.")};nav.append(mine);$("stats-summary").after(nav);
+
 const favorite=el("button","☆ Favorite");favorite.type="button";const favorites=el("select");favorites.setAttribute("aria-label","Favorite statistics");
 function paintFavorites(){const list=prefs.favorites||[];fill(favorites,[["","Favorite Statistics"],...list.map((x,i)=>[String(i),x.label])],"");favorite.textContent=list.some(x=>x.c===$("stats-category").value&&x.k===$("stats-metric").value)?"★ Favorited":"☆ Favorite"}
 favorite.onclick=()=>{const c=$("stats-category").value,k=$("stats-metric").value;const list=prefs.favorites||[];const i=list.findIndex(x=>x.c===c&&x.k===k);if(i>=0)list.splice(i,1);else list.push({c,k,label:metrics[k]||label(k)});prefs.favorites=list;savePrefs();paintFavorites()};

@@ -18,7 +18,7 @@
 
 
 <link rel="stylesheet" href="/assets/jmc-heading-spacing.css?v=39e722a9ea77">
-<style>.info-page-hero{padding:80px 0 48px;background:radial-gradient(circle at 50% 0,rgba(139,234,53,.09),transparent 45%)}.info-page-hero h1{font-size:clamp(48px,7vw,80px);line-height:.96;margin:10px 0 18px}.info-page-hero .lead{color:var(--muted);line-height:1.7;max-width:780px}#info.section{padding:64px 0}</style>
+<style>.info-page-hero{padding:80px 0 48px;background:radial-gradient(circle at 50% 0,rgba(139,234,53,.09),transparent 45%)}.info-page-hero h1{font-size:clamp(48px,7vw,80px);line-height:.96;margin:10px 0 18px}.info-page-hero .lead{color:var(--muted);line-height:1.7;max-width:780px}#info.section{padding:64px 0}#info .jmc-gameplay-grid code{white-space:normal;overflow-wrap:anywhere}#info .jmc-gameplay-grid p+.change-list{margin-top:10px}#info .jmc-gameplay-grid .change-list+p{margin-top:12px}</style>
 <link rel="stylesheet" href="/assets/jmc-item-icons.css?v=70517141156a"><link rel="stylesheet" href="/assets/jmc-server-info.css?v=639d85f09e96"><link rel="stylesheet" href="/assets/jmc-footer.css?v=531a4bcf3dc1"><script defer src="/assets/jmc-nav-active.js?v=7b637f2363eb"></script><link rel="stylesheet" href="/assets/jmc-site-ui.css?v=0e662960d201"><link rel="stylesheet" href="/assets/jmc-header-live.css?v=2f705e3160ac"></head>
 <body>
 <div class="root">
@@ -79,10 +79,6 @@
     </article>
     <div class="jmc-gameplay-grid">
       <article class="info-card">
-        <h3><span class="jmc-item-icon jmc-item-icon--diamond-ore" aria-hidden="true"></span><span>JMC Ore Guard</span></h3>
-        <p>The world seed still determines the terrain, biomes and structures. Ores, ancient debris and large iron and copper veins use private generation seeds, so seed-based ore finders won't show their real locations. Mine as you normally would; vanilla ore generation rules still apply.</p>
-      </article>
-      <article class="info-card">
         <h3><span class="jmc-item-icon jmc-item-icon--redstone" aria-hidden="true"></span><span>Alternate Current</span></h3>
         <p>Redstone dust is optimized to reduce server lag. Most redstone builds work normally, but changes to dust update order mean some technical designs, including TNT dupers, may require workarounds.</p>
       </article>
@@ -91,6 +87,7 @@
         <ul class="change-list">
           <li><strong>Mob Despawning:</strong> Nametag mobs you want to keep. Nametags can be crafted with 1 Iron Nugget + 1 Paper.</li>
           <li><strong>Item Despawning:</strong> Dropped items despawn after 10 minutes instead of 5.</li>
+          <li><strong>Phantom Spawning:</strong> Use <code>/phantomspawning</code> to enable or disable phantom spawning for yourself.</li>
           <li><strong>Happy Ghasts:</strong> Speed increased from 0.5 to 0.8.</li>
         </ul>
       </article>
@@ -104,12 +101,16 @@
       </article>
       <article class="info-card">
         <h3><span class="jmc-item-icon jmc-item-icon--name-tag" aria-hidden="true"></span><span>Custom Names</span></h3>
-        <p>JMC supports customizable nicknames, prefixes, suffixes, item names and item lore. Access to individual options and formatting depends on your rank and permissions.</p>
+        <p>Staff, Server Boosters and supporters with eligible ranks can use <code>/name prefix</code> and <code>/name suffix</code> to manage their authorized tags. Custom name colors, gradients and nicknames are available through support tickets for eligible ranks. Item names and lore depend on your permissions.</p>
       </article>
       <article class="info-card">
         <h3><span class="jmc-item-icon jmc-item-icon--ender-pearl" aria-hidden="true"></span><span>Server Travel</span></h3>
         <p>Use <code>/creative</code> and <code>/survival</code> in game to move between the two JMC servers without entering another server address.</p>
       </article>
+      <article class="info-card"><h3><span class="jmc-item-icon jmc-item-icon--grass-block" aria-hidden="true"></span><span>Custom Map Art</span></h3><p>Create custom map art for free with <code>/image2map preview &lt;image URL&gt;</code>. While previewing, use these commands:</p><ul class="change-list"><li><code>/dither &lt;dither/none&gt;</code> — Change dithering mode.</li><li><code>/size</code> — Display the current size.</li><li><code>/size &lt;width&gt; &lt;height&gt;</code> — Resize in pixels (one map is 128 × 128).</li><li><code>/grid</code> — Toggle the map grid.</li><li><code>/save</code> — Save the map as items and exit.</li><li><code>/exit</code> — Exit without saving.</li></ul></article>
+      <article class="info-card"><h3><span class="jmc-item-icon jmc-item-icon--grass-block" aria-hidden="true"></span><span>Better Item Frames</span></h3><ul class="change-list"><li><strong>Invisible Frames:</strong> Sneak and right-click a regular or glow item frame with shears in your main hand. This consumes shears durability.</li><li><strong>Restore Visibility:</strong> Break and replace the frame, or sneak and right-click with a brush in your main hand. This consumes brush durability.</li><li><strong>Lock Rotation:</strong> Sneak and right-click with a glass pane in your main hand. One pane is consumed. You can still change the displayed item, but cannot rotate it. Break and replace the frame to unlock rotation.</li></ul></article>
+      <article class="info-card"><h3><span class="jmc-item-icon jmc-item-icon--name-tag" aria-hidden="true"></span><span>Player Status</span></h3><p>With the Status mod installed on your client, press <kbd>U</kbd> (default) to set icons next to your head in the player list.</p><ul class="change-list"><li><strong>Availability:</strong> Do not disturb or open for collaboration.</li><li><strong>Content Creation:</strong> Recording or streaming.</li><li><strong>Sleep Preferences:</strong> Ask others not to skip the night.</li></ul><p>When No Sleep is active, players in bed receive a message, even without the mod installed. You receive a status reminder on your first join each playing session. Status resets between sessions by default; persistence and reminders can be changed in your client configuration.</p></article>
+      <article class="info-card"><h3><span class="jmc-item-icon jmc-item-icon--grass-block" aria-hidden="true"></span><span>Audio Player</span></h3><p>Add custom audio to music discs, goat horns and note blocks with heads. Simple Voice Chat is required on the client; adjust custom disc volume in its user volume settings.</p><ul class="change-list"><li><code>/audioplayer url "https://example.com/myaudio.mp3"</code> — Upload audio from an MP3 or WAV URL.</li><li><code>/audioplayer apply &lt;ID&gt;</code> — Apply audio while holding a disc, horn or head. Hold a shulker box, bundle or other container to apply audio to multiple items.</li><li><code>/audioplayer range &lt;RANGE&gt;</code> — Adjust playback range while holding a custom audio item or container of such items.</li><li><code>/audioplayer info</code> — View audio information for the held disc, horn or head.</li></ul></article>
     </div>
   </div>
   </div></section></main><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer>

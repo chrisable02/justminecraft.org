@@ -117,7 +117,7 @@ window.jmcClearing = async frame => {
    if(sprite.grip){
     const [a,b,angle]=sprite.grip;
     g.save();g.translate(x-28+a/2,y-64+b/2);g.rotate((angle-36)*Math.PI/180);
-    g.rotate(Math.PI/4);g.drawImage(textures[kind==='mine'?'pickaxe':'sword'],-5,-27,32,32);
+    g.rotate(Math.PI/4);g.drawImage(textures[kind==='mine'?'pickaxe':'sword'],-4,-20,24,24);
     g.restore();
    }
   }

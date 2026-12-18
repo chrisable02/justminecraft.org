@@ -48,7 +48,9 @@ function skinFor(id){
  pending.then(image=>{if(!image)setTimeout(()=>{if(cache.get(id)===pending)cache.delete(id)},60000)});
  return pending;
 }
+const sampleCache=new Map(),slimCache=new WeakMap(),tileCache=new WeakMap();
 function sampleSkin(seed){
+ if(sampleCache.has(seed))return sampleCache.get(seed);
  const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
  const palettes=[["#bd8761","#45302b","#5d874a","#30435c"],["#e2b48b","#a75d37","#46799d","#34395b"],["#8d6148","#302d35","#a96543","#46504d"],["#c49877","#5a4237","#745d96","#394759"]];
  const [skin,hair,shirt,pants]=palettes[Math.abs(seed)%palettes.length];
@@ -58,11 +60,11 @@ function sampleSkin(seed){
  fill(16,16,24,16,shirt);fill(20,20,8,1,"#ffffff25");fill(23,21,2,3,"#ffffff25");
  for(const [x,y] of [[40,16],[32,48]]){fill(x,y,16,16,skin);fill(x,y,16,8,shirt)}
  for(const [x,y] of [[0,16],[16,48]]){fill(x,y,16,16,pants);fill(x,y+14,16,2,"#242831")}
- return c;
+ sampleCache.set(seed,c);return c;
 }
 function isSlim(image){
- if(image.height!==image.width)return false;
- try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);return g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{return false}
+ if(slimCache.has(image))return slimCache.get(image);
+ let slim=false;if(image.height===image.width)try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);slim=g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{}slimCache.set(image,slim);return slim;
 }
 function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
  const ctx=canvas.getContext("2d"),p=choice===22?pose[position]||pose[0]:choice?extraPoses[(choice===9?11:choice)-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
@@ -101,16 +103,15 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
  const offsetX=canvas.width/2-(minX+maxX)*size/2,offsetY=canvas.height-6-maxY*size;
  faces.sort((a,b)=>a.depth-b.depth);
  ctx.imageSmoothingEnabled=false;
- const tile=document.createElement("canvas"),tg=tile.getContext("2d");
+ let tiles=tileCache.get(skin);if(!tiles){tiles=new Map();tileCache.set(skin,tiles);}
  // Paint each visible face through an affine map from its UV rectangle.
  for(const f of faces){
   const [a,b,,d]=f.pts.map(q=>[q[0]*size+offsetX,q[1]*size+offsetY]),[sx,sy,w,h]=f.uv;
   ctx.save();ctx.setTransform((b[0]-a[0])/w,(b[1]-a[1])/w,(d[0]-a[0])/h,(d[1]-a[1])/h,a[0],a[1]);
   if(f.mirror){ctx.translate(w,0);ctx.scale(-1,1)}
   if(f.shade<1){
-   tile.width=w*ratio;tile.height=h*ratio;
-   tg.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,tile.width,tile.height);
-   tg.globalCompositeOperation="source-atop";tg.fillStyle="rgba(0,0,0,"+(1-f.shade)+")";tg.fillRect(0,0,tile.width,tile.height);
+   const key=[sx,sy,w,h,f.shade].join(':');let tile=tiles.get(key);
+   if(!tile){tile=document.createElement('canvas');tile.width=w*ratio;tile.height=h*ratio;const tg=tile.getContext('2d');tg.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,tile.width,tile.height);tg.globalCompositeOperation='source-atop';tg.fillStyle='rgba(0,0,0,'+(1-f.shade)+')';tg.fillRect(0,0,tile.width,tile.height);tiles.set(key,tile);}
    ctx.drawImage(tile,0,0,w,h);
   }else ctx.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,w,h);
   ctx.restore();

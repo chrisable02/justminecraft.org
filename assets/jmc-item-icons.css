@@ -25,3 +25,11 @@
 .jmc-item-icon--emerald{background-position:77.77777778% 0}
 .jmc-item-icon--name-tag{background-position:88.88888889% 0}
 .jmc-item-icon--ender-pearl{background-position:100.00000000% 0}
+
+.jmc-item-icon--writable-book{background-image:url("./item-icons/writable-book.png");background-size:contain;background-position:center}
+.jmc-item-icon--iron-sword{background-image:url("./item-icons/iron-sword.png");background-size:contain;background-position:center}
+.jmc-item-icon--diamond{background-image:url("./item-icons/diamond.png");background-size:contain;background-position:center}
+.jmc-item-icon--paper{background-image:url("./item-icons/paper.png");background-size:contain;background-position:center}
+.jmc-item-icon--firework-rocket{background-image:url("./item-icons/firework-rocket.png");background-size:contain;background-position:center}
+.card h2>.jmc-item-icon,.support-group-title>.jmc-item-icon,.info-card h3>.jmc-item-icon{margin-right:8px;vertical-align:middle}.feature-icon>.jmc-item-icon{--jmc-icon-size:32px;vertical-align:middle}#runnerAward>.jmc-item-icon{--jmc-icon-size:20px;margin-right:5px}
+#info .info-card h3>.jmc-item-icon{margin-right:0}

@@ -1,0 +1,97 @@
+// Render Minecraft skin atlases as posed, orthographic block models.
+(()=>{"use strict";
+const TAU=Math.PI/180,rotX=([x,y,z],a)=>[x,y*Math.cos(a)-z*Math.sin(a),y*Math.sin(a)+z*Math.cos(a)],rotY=([x,y,z],a)=>[x*Math.cos(a)-z*Math.sin(a),y,x*Math.sin(a)+z*Math.cos(a)],rotZ=([x,y,z],a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z];
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const pose=[
+ {yaw:16,head:[0,-8,-3],arms:[[-12,0,-145],[-14,0,145]],legs:[[8,0,-8],[-9,0,8]]},
+ {yaw:28,head:[-3,0,4],arms:[[-8,0,-9],[-4,0,148]],legs:[[4,0,-5],[-5,0,5]]},
+ {yaw:-25,head:[-4,8,-5],arms:[[-62,0,-13],[5,0,16]],legs:[[6,0,-6],[-4,0,8]]}
+];
+const cache=new Map();
+function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
+function skinFor(id){
+ if(cache.has(id))return cache.get(id);
+ const url="https://mc-heads.net/skin/"+encodeURIComponent(id);
+ const pending=loadImage(url,true).catch(()=>loadImage(url,false)).then(image=>{
+  if(image.naturalWidth<64||![image.naturalWidth,image.naturalWidth/2].includes(image.naturalHeight))throw Error("Not a skin");
+  return image;
+ }).catch(()=>null);
+ cache.set(id,pending);
+ // Permit retry rather than permanently caching a temporary outage.
+ pending.then(image=>{if(!image)setTimeout(()=>{if(cache.get(id)===pending)cache.delete(id)},60000)});
+ return pending;
+}
+function sampleSkin(seed){
+ const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");
+ const palettes=[["#bd8761","#45302b","#5d874a","#30435c"],["#e2b48b","#a75d37","#46799d","#34395b"],["#8d6148","#302d35","#a96543","#46504d"],["#c49877","#5a4237","#745d96","#394759"]];
+ const [skin,hair,shirt,pants]=palettes[Math.abs(seed)%palettes.length];
+ const fill=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(x,y,w,h)};
+ fill(0,0,32,16,skin);fill(8,0,16,8,hair);fill(0,8,8,4,hair);fill(8,8,8,2,hair);fill(16,8,16,4,hair);fill(24,8,8,8,hair);
+ fill(9,11,2,1,"#f5f1f1");fill(13,11,2,1,"#f5f1f1");fill(10,11,1,1,"#30343c");fill(13,11,1,1,"#30343c");fill(11,14,2,1,"#805746");
+ fill(16,16,24,16,shirt);fill(20,20,8,1,"#ffffff25");fill(23,21,2,3,"#ffffff25");
+ for(const [x,y] of [[40,16],[32,48]]){fill(x,y,16,16,skin);fill(x,y,16,8,shirt)}
+ for(const [x,y] of [[0,16],[16,48]]){fill(x,y,16,16,pants);fill(x,y+14,16,2,"#242831")}
+ return c;
+}
+function isSlim(image){
+ if(image.height!==image.width)return false;
+ try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);return g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{return false}
+}
+function draw(canvas,skin,position){
+ const ctx=canvas.getContext("2d"),p=pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ const tilt=12*TAU,scale=9;
+ const project=point=>{const [x,y,z]=rotY(point,p.yaw*TAU);return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)]};
+ // UV order: right side, front, left side, back, top and bottom.
+ function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false){
+  const [rx,ry,rz]=angles.map(a=>a*TAU),a=w/2+inflate,b=d/2+inflate,t=y+inflate,bot=y-h-inflate;
+  const transform=pt=>project(add(rotZ(rotY(rotX(pt,rx),ry),rz),pivot));
+  const corners=[[-a,t,b],[a,t,b],[a,bot,b],[-a,bot,b],[-a,t,-b],[a,t,-b],[a,bot,-b],[-a,bot,-b]].map(pt=>transform(add(pt,[x,0,0])));
+  const uv=[
+   [u,v+d,d,h],[u+d,v+d,w,h],[u+d+w,v+d,d,h],[u+2*d+w,v+d,w,h],[u+d,v,w,d],[u+d+w,v,w,d]
+  ];
+  const specs=[[[4,0,3,7],.74],[[0,1,2,3],1],[[1,5,6,2],.79],[[5,4,7,6],.7],[[4,5,1,0],1],[[3,2,6,7],.66]];
+  specs.forEach(([ids,shade],i)=>{
+   const pts=ids.map(j=>corners[j]);const [a,b,c]=pts;
+   if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=0)return;
+   const r=uv[mirror&&i===0?2:mirror&&i===2?0:i];
+   faces.push({pts,uv:r,shade,mirror,depth:pts.reduce((s,v)=>s+v[2],0)/4});
+  });
+ }
+ function part(w,h,d,pivot,angles,uv,layer,inflate,mirror=false,top=0){
+  box(w,h,d,0,top,pivot,angles,...uv,0,mirror);
+  if(layer)box(w,h,d,0,top,pivot,angles,...layer,inflate,false);
+ }
+ part(8,8,8,[0,24,0],p.head,[0,0],[32,0],.45,false,8);
+ part(8,12,4,[0,24,0],[0,0,0],[16,16],legacy?null:[16,32],.26);
+ const shoulder=4+arm/2;
+ part(arm,12,4,[-shoulder,23,0],p.arms[0],[40,16],legacy?null:[40,32],.26,false,1);
+ part(arm,12,4,[shoulder,23,0],p.arms[1],legacy?[40,16]:[32,48],legacy?null:[48,48],.26,legacy,1);
+ part(4,12,4,[-2,12,0],p.legs[0],[0,16],legacy?null:[0,32],.26);
+ part(4,12,4,[2,12,0],p.legs[1],legacy?[0,16]:[16,48],legacy?null:[0,48],.26,legacy);
+ const pts=faces.flatMap(f=>f.pts),minX=Math.min(...pts.map(pt=>pt[0])),maxX=Math.max(...pts.map(pt=>pt[0])),minY=Math.min(...pts.map(pt=>pt[1])),maxY=Math.max(...pts.map(pt=>pt[1]));
+ const size=Math.min(scale,(canvas.width-16)/(maxX-minX),(canvas.height-12)/(maxY-minY));
+ const offsetX=canvas.width/2-(minX+maxX)*size/2,offsetY=canvas.height-6-maxY*size;
+ faces.sort((a,b)=>a.depth-b.depth);
+ ctx.imageSmoothingEnabled=false;
+ const tile=document.createElement("canvas"),tg=tile.getContext("2d");
+ // Paint each visible face through an affine map from its UV rectangle.
+ for(const f of faces){
+  const [a,b,,d]=f.pts.map(q=>[q[0]*size+offsetX,q[1]*size+offsetY]),[sx,sy,w,h]=f.uv;
+  ctx.save();ctx.setTransform((b[0]-a[0])/w,(b[1]-a[1])/w,(d[0]-a[0])/h,(d[1]-a[1])/h,a[0],a[1]);
+  if(f.mirror){ctx.translate(w,0);ctx.scale(-1,1)}
+  if(f.shade<1){
+   tile.width=w*ratio;tile.height=h*ratio;
+   tg.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,tile.width,tile.height);
+   tg.globalCompositeOperation="source-atop";tg.fillStyle="rgba(0,0,0,"+(1-f.shade)+")";tg.fillRect(0,0,tile.width,tile.height);
+   ctx.drawImage(tile,0,0,w,h);
+  }else ctx.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,w,h);
+  ctx.restore();
+ }
+}
+window.jmcStatsSkin=function(canvas,player,position,demo){
+ const seed=demo?Number(player.uuid.split("-")[1])||0:0;
+ draw(canvas,sampleSkin(seed),position);
+ if(!demo)skinFor(player.uuid).then(skin=>{if(skin){draw(canvas,skin,position);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+};
+})();

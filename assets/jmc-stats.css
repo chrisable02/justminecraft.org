@@ -29,3 +29,5 @@
  #jmc-stats .podium-base{padding:7px 3px 8px}
 }
 @media(prefers-reduced-motion:reduce){#jmc-stats button.podium-place{transition:none}}
+
+#jmc-stats .adv-name{display:inline-flex;align-items:center;gap:10px}#jmc-stats .adv-name img{width:32px;height:32px;object-fit:contain;image-rendering:pixelated}#jmc-stats .adv-category td{color:var(--green2);font-weight:800;text-align:left;background:#ffffff05;padding:14px 8px}

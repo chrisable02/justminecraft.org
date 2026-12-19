@@ -69,3 +69,13 @@ test('older persisted JMC records prevent later completions being credited',()=>
   const scores=api.load([p('Alice','a'),p('Bob','b',{[A]:criteria(late)})],data);
   assert.equal(byName(scores,'Alice').points,10);assert.equal(byName(scores,'Bob').points,0);
 });
+
+test('technical datapack entries and vanilla roots never earn first achiever points',()=>{
+  const excluded=['minecraft:story/root','minecraft:husbandry/root','minecraft:adventure/root','minecraft:nether/root','minecraft:end/root','vanillatweaks:root','vanillatweaks:mini_blocks','fast_happy_ghasts:not_riding','minecraft:recipes/foo'];
+  for(const id of excluded)assert.equal(api.eligibleAdvancement(id),false);
+  const data={firsts:excluded.map(id=>row(id,'a','Alice')).concat(row(V,'a','Alice'))};
+  const scores=api.load([p('Alice','a',Object.fromEntries([...excluded,V].map(id=>[id,criteria()])))],data);
+  assert.equal(api.rows(data).length,1);
+  assert.equal(byName(scores,'Alice').points,10);
+  assert.deepEqual(Object.keys(byName(scores,'Alice').p.advancements),[V]);
+});

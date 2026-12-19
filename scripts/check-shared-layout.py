@@ -3,10 +3,14 @@ from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
 pages = [root / "index.html", root / "404.html", *root.glob("*/index.html"), root / "store/coming-soon/index.html"]
+# The lightweight error page (and its preview) and legacy store redirect
+# intentionally have no site navigation or footer.
+standalone_pages = {"404.html", "404-preview/index.html", "store/coming-soon/index.html"}
 errors = []
 for page in pages:
     s = page.read_text()
-    for asset in ("jmc-header-live.css", "jmc-footer.css", "jmc-site-ui.css"):
+    shared_layout = page.relative_to(root).as_posix() not in standalone_pages
+    for asset in ("jmc-header-live.css", "jmc-footer.css", "jmc-site-ui.css") if shared_layout else ():
         if len(re.findall(r'<link\b[^>]*href="/assets/' + re.escape(asset) + r'(?:\?[^"]*)?"', s)) != 1:
             errors.append(f"{page}: expected exactly one {asset} link")
     for asset in re.findall(r'<link\b[^>]*href="(/assets/[^"?]+\.css)(?:\?[^"]*)?"', s):
@@ -14,7 +18,7 @@ for page in pages:
             errors.append(f"{page}: missing stylesheet {asset}")
     if re.search(r'href="/assets/jmc-header(?:-final)?\.css', s):
         errors.append(f"{page}: retired header stylesheet")
-    if '<footer class="jmc-footer">' not in s or '<header class="nav">' not in s:
+    if shared_layout and ('<footer class="jmc-footer">' not in s or '<header class="nav">' not in s):
         errors.append(f"{page}: missing shared header/footer")
 optimizer = (root / "scripts/optimize-site.py").read_text()
 sources = re.search(r'^sources = (.*)$', optimizer, re.M).group(1)

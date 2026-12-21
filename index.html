@@ -38,6 +38,13 @@
 .hero .hero-art{opacity:.35;pointer-events:none}
 .hero .online-players-section{padding:16px 0 20px}
 @media(max-width:600px){.hero .hero-content{width:calc(100% - 28px);padding:30px 0 18px}.hero .jmc-hero-logo{width:min(240px,65vw)}#s7Preview .s7-clock{gap:6px}#s7Preview .s7-clock>div{padding:12px 3px}.hero .hero-content>p{font-size:15px}#s7Preview h1{font-size:clamp(32px,8vw,48px)}}
+#jmc-top-voters .voter-podium{max-height:224px;overflow:auto;scrollbar-width:thin;scrollbar-color:#496b35 #101a13;overscroll-behavior:contain}
+#jmc-top-voters .voter-podium::-webkit-scrollbar{width:9px}
+#jmc-top-voters .voter-podium::-webkit-scrollbar-track{background:#101a13;border-radius:8px}
+#jmc-top-voters .voter-podium::-webkit-scrollbar-thumb{background:#496b35;border:2px solid #101a13;border-radius:8px}
+#jmc-top-voters .voter-podium::-webkit-scrollbar-thumb:hover{background:#8bea35}
+#jmc-top-voters .voter-rank{min-width:0}
+#jmc-top-voters .voter-rank .place,#jmc-top-voters .voter-rank img{flex-shrink:0}
 </style>
 <script>document.documentElement.classList.add('jmc-hero-test');</script>
 <style>
@@ -126,12 +133,18 @@
 </div></section>
 <section class="section" id="info"><div class="container"><div class="kicker">Help JMC Grow</div><h2>Support JMC</h2><p class="section-lead">Vote for JMC, upvote our recruitment posts, or boost our Discord server to help grow the community.</p>
 <div id="support" class="info-card" style="margin-top:16px">
-<div class="monthly-voters">
-  <div class="monthly-voters-head"><div><span class="monthly-label">NOVEMBER 2026</span><h4>Top Voters</h4></div><span class="monthly-note">Combined across all 3 voting sites</span></div>
-  <div class="voter-podium">
-    <div class="voter-rank"><span class="place">1</span><img src="https://mc-heads.net/avatar/RynoRunner/44" alt="RynoRunner" loading="lazy"><div><strong>RynoRunner</strong><span>3 votes</span></div></div>
-    <div class="voter-rank"><span class="place">1</span><img src="https://mc-heads.net/avatar/Jhchrono/44" alt="Jhchrono" loading="lazy"><div><strong>Jhchrono</strong><span>3 votes</span></div></div>
-    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/majidking887/44" alt="majidking887" loading="lazy"><div><strong>majidking887</strong><span>1 vote</span></div></div>
+<div class="monthly-voters" id="jmc-top-voters" data-month="2026-12">
+  <div class="monthly-voters-head"><div><span class="monthly-label">DECEMBER 2026</span><h4>Top Voters</h4></div><span class="monthly-note" title="Showing the corrected December totals until the server connection is active.">Combined across all 3 voting sites · Awaiting live sync</span></div>
+  <div class="voter-podium" aria-live="polite">
+    <div class="voter-rank"><span class="place">1</span><img src="https://mc-heads.net/avatar/spookip/44" alt="spookip" loading="lazy" decoding="async" width="38" height="38"><div><strong>spookip</strong><span>6 votes</span></div></div>
+    <div class="voter-rank"><span class="place">2</span><img src="https://mc-heads.net/avatar/Chrisable/44" alt="Chrisable" loading="lazy" decoding="async" width="38" height="38"><div><strong>Chrisable</strong><span>4 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/BaconBro_22/44" alt="BaconBro_22" loading="lazy" decoding="async" width="38" height="38"><div><strong>BaconBro_22</strong><span>3 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/dnge/44" alt="dnge" loading="lazy" decoding="async" width="38" height="38"><div><strong>dnge</strong><span>3 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/GujuG9/44" alt="GujuG9" loading="lazy" decoding="async" width="38" height="38"><div><strong>GujuG9</strong><span>3 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/Lamplad/44" alt="Lamplad" loading="lazy" decoding="async" width="38" height="38"><div><strong>Lamplad</strong><span>3 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/Mr_Whalter/44" alt="Mr_Whalter" loading="lazy" decoding="async" width="38" height="38"><div><strong>Mr_Whalter</strong><span>3 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/PumkiePie/44" alt="PumkiePie" loading="lazy" decoding="async" width="38" height="38"><div><strong>PumkiePie</strong><span>3 votes</span></div></div>
+    <div class="voter-rank"><span class="place">3</span><img src="https://mc-heads.net/avatar/RynoRunner/44" alt="RynoRunner" loading="lazy" decoding="async" width="38" height="38"><div><strong>RynoRunner</strong><span>3 votes</span></div></div>
   </div>
 </div><div class="support-actions">
   <div class="support-group"><div class="support-group-title"><span class="jmc-item-icon jmc-item-icon--paper" aria-hidden="true"></span> Vote for JMC</div><p>Help JMC climb the server lists. Each vote also counts toward the monthly Top Voters.</p><div class="info-links"><a href="https://minecraftservers.org/server/686941" target="_blank" rel="noopener">MinecraftServers ↗</a><a href="https://minecraft-server-list.com/server/519767/" target="_blank" rel="noopener">Minecraft Server List ↗</a><a href="https://www.planetminecraft.com/server/justminecraft-smp/" target="_blank" rel="noopener">Planet Minecraft ↗</a></div></div>
@@ -157,4 +170,4 @@
 <script src="/assets/jmc-public-members.js?v=5e4199373adb"></script><script src="/assets/jmc-home.js?v=4ef0f18c0d4a"></script><script src="/assets/jmc-news-menu.js?v=f723b1f059ce"></script>
 <script src="/assets/jmc-news.js?v=b184f5a31a80"></script><script src="/assets/jmc-auth.js?v=b444314947b9"></script><script src="/assets/jmc-presence.js?v=0da6bc4f5ff1"></script><script>
 (()=>{if(!document.documentElement.classList.contains('jmc-hero-test'))return;const hero=document.querySelector('.hero');const embers=document.createElement('div');embers.className='hero-test-embers';embers.setAttribute('aria-hidden','true');for(let i=0;i<24;i++){const el=document.createElement('i');el.style.setProperty('--x',Math.random()*100+'%');el.style.setProperty('--duration',10+Math.random()*12+'s');el.style.setProperty('--delay',-Math.random()*20+'s');embers.append(el)}hero.prepend(embers);if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{hero.classList.toggle('jmc-hero-offscreen',!entry.isIntersecting)}).observe(hero);for(let i=0;i<64;i++){const el=document.createElement('i');el.className='stage-extra';el.style.setProperty('--x',Math.random()*100+'%');el.style.setProperty('--duration',8+Math.random()*10+'s');el.style.setProperty('--delay',-Math.random()*18+'s');el.style.setProperty('--drift',(Math.random()*100-50)+'px');embers.append(el)}const extra=[...embers.querySelectorAll('.stage-extra')];const update=()=>{const stage=Number(document.getElementById('s7Preview')?.dataset.stage||0);const live=stage===8;embers.classList.toggle('launch-live',live);embers.style.setProperty('--hero-speed',String(live?1:1-stage*.065));extra.forEach((el,i)=>{if(!live){el.classList.toggle('enabled',i<[0,6,12,20,28,36,48,64,64][stage]);el.classList.toggle('gold',stage>=3&&i%3===0)}})};new MutationObserver(update).observe(hero,{subtree:true,attributes:true,attributeFilter:['data-stage']});new ResizeObserver(()=>embers.style.setProperty('--hero-height',(hero.offsetHeight+50)+'px')).observe(hero);update()})();
-</script><script src="/assets/jmc-community-live.js?v=1b89a0a6bc5e"></script><script defer src="/assets/jmc-mascot.js?v=2dc3c48d33f9"></script></body></html>
+</script><script src="/assets/jmc-community-live.js?v=1b89a0a6bc5e"></script><script defer src="/assets/jmc-mascot.js?v=2dc3c48d33f9"></script><script defer src="/assets/jmc-votes.js?v=96a42a9d6b71"></script></body></html>

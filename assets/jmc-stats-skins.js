@@ -36,13 +36,19 @@ null, // Retired Meditation; preserve all remaining pose IDs.
 {yaw:8,head:[3,0,-7],arms:[[0,0,-22],[0,0,22]],legs:[[0,0,-84],[0,0,84]]}
 ];const cache=new Map();
 function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
-function skinFor(id){
+function skinFor(player){
+ const uuid=String(player.uuid||"").replace(/-/g,"").toLowerCase(),valid=/^[0-9a-f]{32}$/.test(uuid);
+ const id=valid?uuid:String(player.name||player.uuid||"");
  if(cache.has(id))return cache.get(id);
- const url="https://mc-heads.net/skin/"+encodeURIComponent(id);
- const pending=loadImage(url,true).catch(()=>loadImage(url,false)).then(image=>{
+ const fallback="https://mc-heads.net/skin/"+encodeURIComponent(id);
+ const check=image=>{
   if(image.naturalWidth<64||![image.naturalWidth,image.naturalWidth/2].includes(image.naturalHeight))throw Error("Not a skin");
   return image;
- }).catch(()=>null);
+ };
+ // Prefer Crafatar's CORS-enabled skin atlas, preserving the player's existing pose.
+ const pending=(valid?loadImage("https://crafatar.com/skins/"+uuid,true).then(check):Promise.reject())
+  .catch(()=>loadImage(fallback,true).then(check).catch(()=>loadImage(fallback,false).then(check)))
+  .catch(()=>null);
  cache.set(id,pending);
  // Permit retry rather than permanently caching a temporary outage.
  pending.then(image=>{if(!image)setTimeout(()=>{if(cache.get(id)===pending)cache.delete(id)},60000)});
@@ -120,10 +126,10 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
 window.jmcStatsSkin=function(canvas,player,position,choice=0){
  const seed=0;
  draw(canvas,sampleSkin(seed),position,choice);
- skinFor(player.uuid).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+ skinFor(player).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
 };
 window.jmcStatsSkinGallery=async function(figures,player,position,isCurrent){
- const skin=await skinFor(player.uuid);
+ const skin=await skinFor(player);
  if(!isCurrent())return false;
  const seed=0;
  const preview=skin||sampleSkin(seed);

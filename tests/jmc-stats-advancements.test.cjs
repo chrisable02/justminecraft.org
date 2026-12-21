@@ -8,7 +8,7 @@ const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../assets/jmc-stats.js'), 'utf8');
 const prefix = source.slice(0, source.indexOf('const poseNames='));
 const suffix = `const normUUID=u=>String(u).replace(/-/g,"").toLowerCase();
-globalThis.api={jmcAdvancements,eligibleAdvancement,eligibleAdvancements,advName,advMeta,advGroup,firstRecords,overallScores,
+globalThis.api={jmcAdvancements,vanillaAdvancements,eligibleAdvancement,eligibleAdvancements,advName,advMeta,advGroup,firstRecords,overallScores,setListExpanded,paintShowAll,
  load(list,data){players=list.map(p=>({...p,advancements:eligibleAdvancements(p.advancements)}));firstsData=data;return overallScores(players).scores},
  rows(data){return firstRecords(data)}};})();`;
 const calls=[];
@@ -22,19 +22,20 @@ const p=(name,uuid,advancements={},stats={})=>({name,uuid,advancements,stats});
 const criteria=(date=early)=>({grant:date});
 const row=(advancement,uuid,name,completed='2026-12-19T17:00:00Z')=>({advancement,uuid,name,completed});
 const byName=(scores,name)=>scores.find(s=>s.p.name===name);
-test('metadata includes all 50 genuine challenges with icons and both groups; excludes roots and trackers',async()=>{
-  assert.equal(Object.keys(api.jmcAdvancements).length,50);
+test('metadata includes all 138 genuine challenges with icons and all three groups; excludes roots and trackers',async()=>{
+  assert.equal(Object.keys(api.jmcAdvancements).length,138);
   assert.equal(Object.values(api.jmcAdvancements).filter(a=>a.group==='coop').length,36);
   assert.equal(Object.values(api.jmcAdvancements).filter(a=>a.group==='pvp').length,14);
+  assert.equal(Object.values(api.jmcAdvancements).filter(a=>a.group==='solo').length,88);
   for(const [id,m] of Object.entries(api.jmcAdvancements)){
-    assert.ok(api.eligibleAdvancement(id));assert.ok(m.name);assert.ok(m.icon);assert.ok(['coop','pvp'].includes(m.group));
+    assert.ok(api.eligibleAdvancement(id));assert.ok(m.name);assert.ok(m.icon);assert.ok(['coop','pvp','solo'].includes(m.group));
     assert.equal((await api.advMeta(id)).icon,m.icon);
   }
   assert.equal(api.advName(H),'Bedtime Story');
   assert.equal(api.advGroup(C),'coop');
   assert.equal(api.advName('jmc_mp:look_at_me'),'Look at Me!');
   for(const id of [R,'jmc_mp:pvp',T,'jmc_mp:unknown','minecraft:recipes/foo'])assert.equal(api.eligibleAdvancement(id),false);
-  assert.equal(calls.length,1,'no external metadata fetches for JMC advancements');
+  assert.equal(calls.length,0,'metadata is local and no external fetches are needed');
 });
 test('first completion awards 10 points once, excludes internal data from totals, and handles nested completion timestamps',()=>{
   const scores=api.load([p('Alice','a',{[A]:{done:true,criteria:{a:early,b:late}},[R]:criteria(),[T]:criteria(),[C]:{done:false,criteria:criteria()}}),p('Bob','b',{[A]:criteria()})],{});
@@ -78,4 +79,39 @@ test('technical datapack entries and vanilla roots never earn first achiever poi
   assert.equal(api.rows(data).length,1);
   assert.equal(byName(scores,'Alice').points,10);
   assert.deepEqual(Object.keys(byName(scores,'Alice').p.advancements),[V]);
+});
+
+
+test('solo challenges count for player stats and first achievers, while internal entries and roots are excluded',()=>{
+  const solo='jmc_b:mining/pixel_perfect',other='jmc_i:end/prometheus';
+  assert.equal(api.advGroup(solo),'solo');assert.equal(api.advName(solo),'Pixel Perfect');
+  const excluded=['jmc_solo:root','jmc_solo:show/pixel_perfect','jmc_b:technical/spawn_perfect_one','jmc_i:technical/splash_damage/hit'];
+  for(const id of excluded)assert.equal(api.eligibleAdvancement(id),false);
+  const scores=api.load([p('Alice','a',{[solo]:criteria(),[other]:criteria(),...Object.fromEntries(excluded.map(id=>[id,criteria()]))}),p('Bob','b',{[solo]:criteria(late)})],{});
+  assert.equal(byName(scores,'Alice').points,20);assert.equal(byName(scores,'Bob').points,0);
+});
+test('vanilla 26.4 display catalog uses actual titles and every icon has a concrete asset',async()=>{
+  for(const [id,m] of Object.entries({...api.vanillaAdvancements,...api.jmcAdvancements})){
+    assert.ok(api.eligibleAdvancement(id));assert.ok(m.name);assert.ok(m.texture||m.render);
+    assert.equal((await api.advMeta(id)).icon,m.icon);
+  }
+  assert.ok(Object.keys(api.vanillaAdvancements).length>=120);
+  assert.equal(api.advName('minecraft:story/follow_ender_eye'),'Eye Spy');
+  assert.equal((await api.advMeta('jmc_b:mining/pixel_perfect')).icon,'spyglass');
+  assert.equal((await api.advMeta('jmc_i:end/prometheus')).icon,'end_crystal');
+  assert.equal(api.eligibleAdvancement('minecraft:adventure/not_an_advancement'),false);
+});
+
+test('Show All preserves the original measured viewport, then resets on collapse',()=>{
+  const classes=new Set(), props=new Map();
+  const wrap={classList:{contains:k=>classes.has(k),toggle:(k,v)=>v?classes.add(k):classes.delete(k)},style:{setProperty:(k,v)=>props.set(k,v),removeProperty:k=>props.delete(k)},getBoundingClientRect:()=>({height:387.1}),scrollTop:80};
+  const button={attrs:{},setAttribute(k,v){this.attrs[k]=v}};
+  api.setListExpanded(wrap,true);api.paintShowAll(button,true,true);
+  assert.equal(props.get('--stats-list-height'),'388px');assert.ok(classes.has('is-expanded'));assert.equal(wrap.tabIndex,0);
+  assert.equal(button.textContent,'Show Less');assert.equal(button.attrs['aria-expanded'],'true');
+  api.setListExpanded(wrap,false);api.paintShowAll(button,false,true);
+  assert.ok(!props.has('--stats-list-height'));assert.equal(wrap.scrollTop,0);assert.equal(button.textContent,'Show All');assert.equal(button.attrs['aria-expanded'],'false');
+  const css=fs.readFileSync(path.join(__dirname,'../assets/jmc-stats.css'),'utf8');
+  assert.match(css,/\.stats-table-wrap\.is-expanded\{max-height:min\(var\(--stats-list-height/);
+  assert.doesNotMatch(source,/Show More|Show Top 10/);
 });

@@ -34,20 +34,7 @@ null, // Retired Meditation; preserve all remaining pose IDs.
 {yaw:-20,head:[-15,0,12],arms:[[-30,0,-135],[-65,0,125]],legs:[[-45,0,-25],[35,0,25]]},
 {yaw:42,head:[-7,-12,-7],arms:[[-12,0,-52],[12,0,62]],legs:[[-82,0,-8],[8,0,5]]},
 {yaw:8,head:[3,0,-7],arms:[[0,0,-22],[0,0,22]],legs:[[0,0,-84],[0,0,84]]}
-];const cache=new Map();
-function loadImage(url,cors){return new Promise((resolve,reject)=>{const image=new Image();if(cors)image.crossOrigin="anonymous";image.onload=()=>resolve(image);image.onerror=reject;image.src=url})}
-function skinFor(id){
- if(cache.has(id))return cache.get(id);
- const url="https://mc-heads.net/skin/"+encodeURIComponent(id);
- const pending=loadImage(url,true).catch(()=>loadImage(url,false)).then(image=>{
-  if(image.naturalWidth<64||![image.naturalWidth,image.naturalWidth/2].includes(image.naturalHeight))throw Error("Not a skin");
-  return image;
- }).catch(()=>null);
- cache.set(id,pending);
- // Permit retry rather than permanently caching a temporary outage.
- pending.then(image=>{if(!image)setTimeout(()=>{if(cache.get(id)===pending)cache.delete(id)},60000)});
- return pending;
-}
+];function skinFor(player){return window.jmcSkinTexture(player.name,player.uuid)}
 const sampleCache=new Map(),slimCache=new WeakMap(),tileCache=new WeakMap();
 function sampleSkin(seed){
  if(sampleCache.has(seed))return sampleCache.get(seed);
@@ -120,10 +107,10 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
 window.jmcStatsSkin=function(canvas,player,position,choice=0){
  const seed=0;
  draw(canvas,sampleSkin(seed),position,choice);
- skinFor(player.uuid).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+ skinFor(player).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
 };
 window.jmcStatsSkinGallery=async function(figures,player,position,isCurrent){
- const skin=await skinFor(player.uuid);
+ const skin=await skinFor(player);
  if(!isCurrent())return false;
  const seed=0;
  const preview=skin||sampleSkin(seed);

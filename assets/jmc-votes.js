@@ -42,7 +42,7 @@
     podium.replaceChildren(...(top.length?top.map(p=>{
       const card=make("div","voter-rank");
       const head=make("img");head.alt="";head.width=38;head.height=38;head.loading="lazy";head.decoding="async";
-      head.src="https://mc-heads.net/avatar/"+encodeURIComponent(p.name)+"/44";
+      window.jmcSkin(head,p.name,44,p.uuid);
       const detail=make("div");
       detail.append(make("strong",null,p.name),make("span",null,p.votes+(p.votes===1?" vote":" votes")));
       card.append(make("span","place",String(p.rank)),head,detail);

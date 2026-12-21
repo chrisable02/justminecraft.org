@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import sys
 import subprocess
 import tempfile
 import threading
@@ -21,6 +22,11 @@ WORLD = Path("/home/amp/.ampdata/instances/JMCSurvival01/Minecraft/world")
 VOTES = WORLD / "votes.dat"
 TZ = ZoneInfo("America/New_York")
 MAX_NBT = 32 * 1024 * 1024
+VOTE_CACHE = Path("/opt/jmc-stats/data/monthly-votes.json")
+COLLECTOR = Path("/usr/local/libexec/jmc-monthly-votes.py")
+UNIT_DIR = Path("/etc/systemd/system")
+COLLECTOR_SERVICE = "jmc-monthly-votes.service"
+COLLECTOR_TIMER = "jmc-monthly-votes.timer"
 # One-time administrator-approved credits for votes lost before the port fix.
 # RynoRunner's missing PMC vote is confirmed; the other PMC credits are estimated.
 CREDITS = {"2026-12": {
@@ -155,14 +161,46 @@ def snapshot(path=VOTES, now=None):
                 "updated_at": now.astimezone(dt.timezone.utc).isoformat(),
                 "players": CACHE["players"]}
 
+def export_cache(path=VOTES, cache=VOTE_CACHE, now=None):
+    """Run as a local collector; publish only aggregate counts, never raw votes."""
+    data = snapshot(path, now)
+    atomic_write(cache, json.dumps(data, separators=(",", ":")).encode(), 0o644)
+    return data
+
+def read_cache(cache=VOTE_CACHE, now=None):
+    """Serve only the precomputed JSON; the web service never touches the world."""
+    now = now or dt.datetime.now(TZ)
+    with cache.open("rb") as f:
+        raw = f.read(4 * 1024 * 1024 + 1)
+    if len(raw) > 4 * 1024 * 1024:
+        raise ValueError("Vote summary exceeds size limit")
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("month") != now.astimezone(TZ).strftime("%Y-%m"):
+        raise ValueError("Vote summary is from a different month")
+    age = (now - dt.datetime.fromisoformat(data["updated_at"])).total_seconds()
+    if age > 300 or age < -60:
+        raise ValueError("Vote summary is stale")
+    players = data["players"]
+    if not isinstance(players, list) or any(
+        not isinstance(p, dict) or not valid_name(p.get("name")) or
+        type(p.get("votes")) is not int or p["votes"] < 1
+        for p in players
+    ):
+        raise ValueError("Invalid vote summary")
+    # Rebuild the response so even a malformed cache cannot leak extra fields.
+    return {"month": data["month"], "updated_at": data["updated_at"],
+            "players": [{"name": p["name"], "votes": p["votes"]} for p in players]}
+
 def serve_votes(handler):
     """Return True only for our endpoint, otherwise let the original API handle it."""
     if urlsplit(handler.path).path != "/api/votes":
         return False
     try:
-        body = json.dumps(snapshot(), separators=(",", ":")).encode()
+        body = json.dumps(read_cache(), separators=(",", ":")).encode()
         status = 200
-    except (OSError, ValueError, EOFError, TypeError, struct.error):
+    except (OSError, ValueError, EOFError, TypeError, KeyError) as exc:
+        # Keep internal filesystem details in the local system journal.
+        print("JMC votes cache unavailable:", type(exc).__name__, str(exc), file=sys.stderr, flush=True)
         body = b'{"error":"Vote totals temporarily unavailable"}'
         status = 503
     handler.send_response(status)
@@ -220,63 +258,144 @@ def atomic_write(path, data, mode):
             if tmp.exists():
                 tmp.unlink()
 
+def systemctl(*args, check=True):
+    return subprocess.run(["systemctl", *args], check=check)
+
+def collector_units(python):
+    # Run from a root-owned path, not the web server's writable directory.
+    service = f"""[Unit]
+Description=JMC read-only monthly vote collector
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart={python} {COLLECTOR} --export-cache
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths={VOTE_CACHE.parent}
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_UNIX
+UMask=0022
+TimeoutStartSec=30
+"""
+    timer = f"""[Unit]
+Description=Refresh JMC vote totals every minute
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=60s
+AccuracySec=1s
+Unit={COLLECTOR_SERVICE}
+
+[Install]
+WantedBy=timers.target
+"""
+    return service.encode(), timer.encode()
+
 def install():
     if os.geteuid() != 0:
         raise RuntimeError("Run installer with sudo/root.")
+    import time
+    from urllib.request import urlopen
     api = Path("/opt/jmc-stats/api.py")
     module = api.with_name("jmc_votes.py")
-    service = "jmc-stats-api.service"
-    # Validate real NBT and existing API before modifying anything.
+    api_service = "jmc-stats-api.service"
+    unit = UNIT_DIR / COLLECTOR_SERVICE
+    timer = UNIT_DIR / COLLECTOR_TIMER
+
+    # Validate real NBT, existing API, and cache location before changing anything.
     data = snapshot()
     previous_api = api.read_bytes()
     updated_api = patch_api(previous_api.decode())
     module_bytes = Path(__file__).read_bytes()
     compile(module_bytes, str(module), "exec")
-    subprocess.run(["systemctl", "is-active", "--quiet", service], check=True)
+    if not VOTE_CACHE.parent.is_dir():
+        raise RuntimeError(f"Expected existing stats data directory: {VOTE_CACHE.parent}")
+    COLLECTOR.parent.mkdir(parents=True, exist_ok=True)
+    if COLLECTOR.parent.stat().st_uid != 0 or COLLECTOR.parent.stat().st_mode & 0o022:
+        raise RuntimeError("Collector directory must be root-owned and not writable by other users")
+    service_bytes, timer_bytes = collector_units(sys.executable)
+    systemctl("is-active", "--quiet", api_service)
+    # Preserve prior versions and timer state for transactional rollback.
+    paths = [api, module, COLLECTOR, unit, timer, VOTE_CACHE]
+    originals = {p: (p.read_bytes(), p.stat().st_mode & 0o777)
+                 if p.exists() else None for p in paths}
+    timer_enabled = systemctl("is-enabled", "--quiet", COLLECTOR_TIMER, check=False).returncode == 0
+    timer_active = systemctl("is-active", "--quiet", COLLECTOR_TIMER, check=False).returncode == 0
     backup = api.with_name("api.py.before-votes." + dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
     shutil.copy2(api, backup)
-    old_module = module.read_bytes() if module.exists() else None
-    print("Validated monthly vote file:", data["month"], sum(p["votes"] for p in data["players"]), "votes")
+    print("Validated monthly vote file:", data["month"], sum(p["votes"] for p in data["players"]), "votes", flush=True)
     try:
+        if timer_active:
+            systemctl("stop", COLLECTOR_TIMER)
+        systemctl("stop", COLLECTOR_SERVICE, check=False) if unit.exists() else None
+        atomic_write(COLLECTOR, module_bytes, 0o644)
         atomic_write(module, module_bytes, 0o644)
+        atomic_write(unit, service_bytes, 0o644)
+        atomic_write(timer, timer_bytes, 0o644)
+        systemctl("daemon-reload")
+        # Verify the isolated collector before restarting the web API.
+        systemctl("start", COLLECTOR_SERVICE)
+        if read_cache()["month"] != data["month"]:
+            raise RuntimeError("Collector did not produce the expected month")
+        print("Vote cache generated successfully.", flush=True)
         atomic_write(api, updated_api.encode(), backup.stat().st_mode & 0o777)
-        subprocess.run(["systemctl", "restart", service], check=True)
-        # Check both the old and new endpoints; restore the original files if either fails.
-        from urllib.request import urlopen
-        import time
+        systemctl("restart", api_service)
+        last_error = None
         for _ in range(15):
             try:
                 with urlopen("http://127.0.0.1:8101/api/votes", timeout=5) as response:
                     result = json.load(response)
-                    if result.get("month") != data["month"]:
-                        raise RuntimeError("Vote endpoint returned invalid month")
+                    if result.get("month") != data["month"] or not isinstance(result.get("players"), list):
+                        raise RuntimeError("Vote endpoint returned an invalid summary")
                 with urlopen("http://127.0.0.1:8101/api/stats", timeout=5) as response:
                     if response.status != 200:
                         raise RuntimeError("Original stats endpoint unavailable")
                 break
-            except Exception:
+            except Exception as exc:
+                last_error = exc
                 time.sleep(1)
         else:
-            raise RuntimeError("API verification failed")
+            raise RuntimeError(f"API verification failed: {last_error}")
+        systemctl("enable", "--now", COLLECTOR_TIMER)
     except Exception:
-        atomic_write(api, previous_api, backup.stat().st_mode & 0o777)
-        if old_module is not None:
-            atomic_write(module, old_module, 0o644)
-        elif module.exists():
-            module.unlink()
-        subprocess.run(["systemctl", "restart", service], check=False)
+        print("Installation failed; restoring prior files and timer state.", file=sys.stderr, flush=True)
+        systemctl("stop", COLLECTOR_TIMER, check=False)
+        systemctl("stop", COLLECTOR_SERVICE, check=False)
+        if not timer_enabled:
+            systemctl("disable", COLLECTOR_TIMER, check=False)
+        for path, original in originals.items():
+            if original is None:
+                path.unlink(missing_ok=True)
+            else:
+                atomic_write(path, *original)
+        systemctl("daemon-reload", check=False)
+        if timer_enabled:
+            systemctl("enable", COLLECTOR_TIMER, check=False)
+        if timer_active:
+            systemctl("start", COLLECTOR_TIMER, check=False)
+        systemctl("restart", api_service, check=False)
         raise
     print("Live vote endpoint ready: https://stats.justminecraft.org/api/votes")
+    print("Monthly vote collector refreshes every 60 seconds.")
     print("Backup:", backup)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--install", action="store_true", help="Add endpoint to existing JMC stats API")
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--install", action="store_true", help="Install collector and API endpoint")
+    actions.add_argument("--export-cache", action="store_true", help="Collect and publish sanitized vote totals")
     parser.add_argument("--file", type=Path, default=VOTES, help="Inspect a local vote file without installing")
     parser.add_argument("--month", help="Inspect a specific YYYY-MM month")
     args = parser.parse_args()
     if args.install:
         install()
+    elif args.export_cache:
+        data = export_cache()
+        print("Updated", data["month"], sum(p["votes"] for p in data["players"]), "votes")
     else:
         now = dt.datetime.strptime(args.month, "%Y-%m").replace(tzinfo=TZ) if args.month else None
         print(json.dumps(snapshot(args.file, now), indent=2))

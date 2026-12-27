@@ -34,3 +34,5 @@
 .jmc-item-icon--purple-dye{background-image:url("./item-icons/purple-dye.png");background-size:contain;background-position:center}
 .card h2>.jmc-item-icon,.support-group-title>.jmc-item-icon,.info-card h3>.jmc-item-icon{margin-right:8px;vertical-align:middle}.feature-icon>.jmc-item-icon{--jmc-icon-size:32px;vertical-align:middle}#runnerAward>.jmc-item-icon{--jmc-icon-size:20px;margin-right:5px}
 #info .info-card h3>.jmc-item-icon{margin-right:0}
+
+.jmc-item-icon--command-block{background-image:url("./item-icons/command-block.png");background-size:contain;background-position:center}

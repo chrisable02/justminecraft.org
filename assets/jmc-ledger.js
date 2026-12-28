@@ -51,6 +51,79 @@
     }else icon.append(node('span','ledger-icon-fallback','◇'));
     return icon;
   }
+  // Icons illustrate a logged source, not proof that a particular item was used.
+  // Source strings can be vanilla Ledger categories, entities, damage types, or mod-defined values.
+  const sourceGroups = {
+    feather:'gravity fall falling fall_damage',
+    fire_charge:'fire onfire on_fire burn burning infire in_fire fireball unattributed_fireball',
+    lava_bucket:'lava',
+    leather_boots:'trample trampling stomp',
+    tnt:'explosion explode player_explosion bad_respawn_point',
+    firework_rocket:'fireworks firework',
+    player_head:'player',
+    iron_pickaxe:'broke break broken remove',
+    oak_leaves:'decay leaf_decay',
+    dead_bush:'dry',
+    water_bucket:'wet fluid flow flowing_water water fill drown drowning extinguish',
+    ice:'melt frost_walker frostwalker freeze frozen',
+    redstone:'redstone',
+    bucket:'drain',
+    pointed_dripstone:'drip stalagmite falling_stalactite fallingstalactite',
+    snowball:'snow',
+    sponge:'sponge',
+    hopper:'insert',
+    stone_button:'interact',
+    bread:'consume starvation starve',
+    bone_meal:'grow growth bonemeal',
+    carved_pumpkin:'snow_golem snowgolem',
+    obsidian:'portal nether_portal end_portal',
+    command_block:'command console generic_kill generickill',
+    arrow:'projectile arrow thrown indirect_magic',
+    minecart:'vehicle',
+    shield:'equip',
+    compass:'rotate unknown environment generic system',
+    shears:'shear',
+    purple_dye:'dye',
+    armor_stand:'statue',
+    golden_apple:'conversion',
+    copper_golem:'copper_golem coppergolem',
+    honeycomb:'wax',
+    totem_of_undying:'reanimate',
+    lightning_rod:'lightning lightning_bolt lightningbolt',
+    anvil:'falling_anvil fallinganvil falling_block fallingblock',
+    cactus:'cactus thorns',
+    sweet_berries:'sweet_berry_bush sweetberrybush',
+    wither_rose:'wither',
+    spider_eye:'poison',
+    splash_potion:'magic potion dragon_breath dragonbreath',
+    elytra:'fly_into_wall flyintowall',
+    stone:'in_wall inwall cramming',
+    magma_block:'magma hot_floor hotfloor',
+    ender_pearl:'out_of_world outofworld void outside_border outsideborder',
+    wooden_sword:'mob_attack mobattack mob_attack_no_aggro mobattacknoaggro player_attack playerattack',
+    piston:'piston',
+    dispenser:'dispenser',
+    end_crystal:'end_crystal endcrystal',
+    powder_snow_bucket:'powder_snow powdersnow'
+  };
+  const sourceKey=v=>String(v??'').trim().replace(/^@/,'').replace(/^minecraft:/i,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const sourceItems=new Map();
+  for(const [item,aliases] of Object.entries(sourceGroups))for(const alias of aliases.split(' '))sourceItems.set(sourceKey(alias),item);
+  const sourceLabels=new Map([['onfire','On Fire'],['infire','In Fire'],['frostwalker','Frost Walker'],['snowgolem','Snow Golem'],['coppergolem','Copper Golem'],['outofworld','Void'],['inwall','In Wall'],['flyintowall','Fly Into Wall'],['hotfloor','Hot Floor'],['playerattack','Player Attack'],['mobattack','Mob Attack'],['lightningbolt','Lightning Bolt']]);
+  const sourceLabel=v=>sourceLabels.get(sourceKey(v))||format(String(v??'').replace(/^@/,'').replace(/([a-z])([A-Z])/g,'$1 $2'))||'Unknown Source';
+  function sourceItem(value){
+    const key=sourceKey(value);
+    if(sourceItems.has(key))return sourceItems.get(key);
+    // Mob-specific sources may already match a known item or mob icon.
+    const raw=String(value??'').trim().replace(/^@/,'');
+    if(!raw.includes(':')||raw.startsWith('minecraft:')){
+      const id=strip(raw).replace(/([a-z])([A-Z])/g,'$1_$2').toLowerCase().replace(/[ -]+/g,'_');
+      if(localIcons.has(id)||Object.prototype.hasOwnProperty.call(icons||{},id))return id;
+      if(Object.prototype.hasOwnProperty.call(icons||{},id+'_spawn_egg'))return id+'_spawn_egg';
+    }
+    return 'compass';
+  }
+  function sourceIcon(v){return objectIcon('minecraft:'+sourceItem(v));}
   function playerIcon(v) {
     const icon=node('span','ledger-avatar');
     icon.setAttribute('aria-hidden','true');
@@ -77,7 +150,7 @@
     return data;
   }
   function option(select,value,label){const o=node('option','',label);o.value=value;select.append(o);}
-  function nameFor(field,name){return field==='player_id'?String(name):field==='world_id'?dim(name):field==='action_id'?actionLabel(name):format(name);}
+  function nameFor(field,name){return field==='player_id'?String(name):field==='world_id'?dim(name):field==='action_id'?actionLabel(name):field==='source_id'?sourceLabel(name):format(name);}
   function setupCombo(field) {
     const select=$(field),label=select.parentElement,container=node('div','ledger-combo');
     const input=node('input');input.type='text';input.placeholder='Any · type to search';input.id='ledger-type-'+field;input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');input.autocomplete='off';
@@ -180,8 +253,13 @@
       const nameBox=node('div'),btn=node(clickable?'button':'span',clickable?'ledger-player-name ledger-quick':'ledger-player-name',row.player);
       if(clickable){btn.type='button';btn.title='Search actions by '+row.player;btn.onclick=()=>quickFilter('player_id',row.player_id??row.player);}
       el.append(playerIcon(row.player));nameBox.append(btn);
-      if(row.source&&row.source!=='player')nameBox.append(node('span','ledger-sub',format(row.source)));el.append(nameBox);
-    } else {const box=node('div');box.append(node('span','ledger-player-name',format(row.source)||'Unknown Source'),node('span','ledger-sub','No Player'));el.append(node('span','ledger-source-icon','·'),box);}
+      if(row.source&&row.source!=='player')nameBox.append(node('span','ledger-sub',sourceLabel(row.source)));el.append(nameBox);
+    } else {
+      const box=node('div'),label=sourceLabel(row.source),canFilter=clickable&&idFor('source_id',row.source)!==undefined;
+      const name=node(canFilter?'button':'span',canFilter?'ledger-player-name ledger-quick':'ledger-player-name',label);
+      if(canFilter){name.type='button';name.title='Search actions from '+label;name.onclick=()=>quickFilter('source_id',row.source);}
+      box.append(name,node('span','ledger-sub','No Player'));el.append(sourceIcon(row.source),box);
+    }
     return el;
   }
   function renderRow(row) {
@@ -295,7 +373,7 @@
         detailCard(grid,'Player / Source',playerNode(r,false));detailCard(grid,'Action',actionNode(r.action));
         detailCard(grid,'Object',objectNode(r.object,'object_id',false));detailCard(grid,'Previous Object',objectNode(r.old_object,'old_object_id',false));
         detailCard(grid,'Location',dim(r.world)+' · '+locationText(r));detailCard(grid,'Rollback Status',r.rolled_back?'Rolled Back':'Not Rolled Back');
-        detailCard(grid,'Exact UTC Time',w.utc);detailCard(grid,'Source',format(r.source)||'Unknown');
+        detailCard(grid,'Exact UTC Time',w.utc);detailCard(grid,'Source',sourceLabel(r.source));
         content.append(grid);
         const buttons=node('div','ledger-actions');
         buttons.append(detailButton('Search This Location',()=>quickLocation(r)),detailButton('Copy Coordinates',b=>copyText(locationText(r),b)));

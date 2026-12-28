@@ -1,0 +1,19 @@
+#staffLedgerPanel {min-width:0;overflow:hidden}
+#staffLedgerPanel .ledger-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
+#staffLedgerPanel label {display:flex;flex-direction:column;gap:5px;color:var(--muted,#9eb5ad);font-size:.85rem;font-weight:650;min-width:0}
+#staffLedgerPanel input,#staffLedgerPanel select {min-width:0;width:100%;box-sizing:border-box;min-height:38px;padding:8px;color:var(--text,#edf8f0);background:#0a1511;border:1px solid var(--line,#2a3a32);border-radius:7px;font:inherit;color-scheme:dark}
+#staffLedgerPanel .ledger-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}
+#staffLedgerPanel button {font:inherit;font-weight:750;border:1px solid var(--line,#2e4436);border-radius:7px;background:#ffffff06;padding:8px 13px;color:var(--green,#a4ed57);cursor:pointer}
+#staffLedgerPanel button[type=submit],#staffLedgerPanel button[aria-pressed=true] {background:#a4ed5718;border-color:#a4ed5777}
+#staffLedgerPanel button:disabled {opacity:.45;cursor:default}
+#staffLedgerPanel .ledger-scroll {overflow:auto;max-height:65vh;border:1px solid var(--line,#2a3a32);border-radius:9px}
+#staffLedgerPanel table {border-collapse:collapse;width:100%;font-size:.82rem;white-space:nowrap}
+#staffLedgerPanel th,#staffLedgerPanel td {padding:9px 10px;border-bottom:1px solid var(--line,#263a31);text-align:left}
+#staffLedgerPanel th {position:sticky;top:0;background:#17251e;color:var(--green,#a4ed57);z-index:1}
+#staffLedgerPanel tr:hover td {background:#a4ed5708}
+#staffLedgerPanel .ledger-record {border:0;padding:0;background:none;text-decoration:underline}
+#staffLedgerPanel .ledger-note {color:var(--muted,#9eb5ad);font-size:.85rem}
+#staffLedgerPanel #ledger-status {flex:1;min-width:150px}
+#staffLedgerPanel #ledger-detail {margin-top:14px;padding:14px;border:1px solid var(--line,#2a3a32);border-radius:9px}
+#staffLedgerPanel pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:35vh;overflow:auto;font-size:.78rem;background:#07110c;padding:10px;border-radius:6px}
+#staffLedgerPanel [hidden] {display:none!important}

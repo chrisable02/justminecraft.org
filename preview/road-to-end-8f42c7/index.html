@@ -98,7 +98,133 @@
   <div class="container hero-content">
     <img src="/assets/logo.png?v=214728b2a20a" alt="JustMineCraft" srcset="/assets/logo-360.webp?v=1f8cee43131b 360w, /assets/logo-540.webp?v=8cec07077029 540w, /assets/logo-900.webp?v=de75a160b48f 900w" sizes="(max-width: 500px) 72vw, 360px" width="900" height="401" class="jmc-hero-logo">
     <div class="eyebrow">JustMineCraft · 18+ Minecraft SMP</div>
-    <div id="roadPreview"><h1>Season 7</h1><h2>Road to the End</h2><div class="road-nodes"><button type="button" class="road-node" data-i="0" title="Starter base competition completed."><span class="road-frame"><span class="jmc-item-icon jmc-item-icon--grass-block" aria-hidden="true"></span><span class="road-check">✓</span></span><strong>Starter Bases</strong><small>Dec 28</small></button><button type="button" class="road-node" data-i="1" title="Design the Nether Hub in Creative using /netherhub."><span class="road-frame"><span class="jmc-item-icon jmc-item-icon--compass" aria-hidden="true"></span><span class="road-check">✓</span></span><strong>Hub Design</strong><small>Dec 28 – Jan 8</small></button><button type="button" class="road-node" data-i="2" title="Vote for your favorite Nether Hub design."><span class="road-frame"><span class="jmc-item-icon jmc-item-icon--writable-book" aria-hidden="true"></span><span class="road-check">✓</span></span><strong>Voting</strong><small>Jan 9 – 10</small></button><button type="button" class="road-node" data-i="3" title="Build the winning Nether Hub in Survival."><span class="road-frame"><span class="jmc-item-icon jmc-item-icon--diamond-ore" aria-hidden="true"></span><span class="road-check">✓</span></span><strong>Construction</strong><small>Jan 10 – 15</small></button><button type="button" class="road-node" data-i="4" title="Join the server for the End Fight. Time to be announced."><span class="road-frame"><span class="jmc-item-icon jmc-item-icon--ender-pearl" aria-hidden="true"></span><span class="road-check">✓</span></span><strong>End Fight</strong><small>Jan 16</small></button></div><div class="road-detail" aria-live="polite"></div></div><style>#roadPreview{max-width:760px;margin:12px auto 24px}#roadPreview h1{font-size:clamp(40px,7.2vw,88px);line-height:1.06;margin:20px 0 8px}#roadPreview h2{font-size:clamp(19px,3vw,26px);color:#a4ed57;margin:0 0 22px}.road-nodes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative;gap:6px}.road-nodes:before{content:"";position:absolute;top:34px;left:10%;right:10%;height:4px;background:#405044}.road-node{position:relative;background:none;border:0;color:#c1ccc3;font:inherit;cursor:pointer;padding:0;display:flex;align-items:center;flex-direction:column;gap:6px;min-width:0}.road-frame{display:grid;place-items:center;position:relative;width:68px;height:68px;background:#18241c;border:3px solid #526057;box-shadow:inset 0 0 0 2px #0a100c; border-radius:7px}.road-frame .jmc-item-icon{--jmc-icon-size:42px;opacity:.55}.road-node.done .road-frame,.road-node.active .road-frame{border-color:#a4ed57;background:#263b1b}.road-node.active .road-frame{box-shadow:0 0 18px #8bea3555,inset 0 0 0 2px #0a100c}.road-node.done .jmc-item-icon,.road-node.active .jmc-item-icon{opacity:1}.road-node:last-child .road-frame{border-color:#9762c5;background:#281b35}.road-check{display:none;position:absolute;right:-5px;bottom:-5px;background:#a4ed57;color:#09130e;border-radius:50%;width:19px;height:19px;font-weight:bold}.done .road-check{display:block}.road-node strong{font-size:13px}.road-node small{font-size:11px;color:#a0aca4}.road-node.active strong{color:#a4ed57}.road-detail{margin:18px auto 0;min-height:48px;color:#c1ccc3;font-size:14px}.road-detail strong{display:block;color:#a4ed57;font-size:17px;margin-bottom:4px}@media(max-width:600px){.road-frame{width:46px;height:46px}.road-frame .jmc-item-icon{--jmc-icon-size:30px}.road-nodes:before{top:23px}.road-node strong{font-size:10px}.road-node small{font-size:9px}}</style><script>(()=>{const data=[["Starter Bases","Dec 28","grass-block","2026-12-28T00:00:00-05:00","Starter base competition completed."],["Hub Design","Dec 28 – Jan 8","compass","2027-01-09T00:00:00-05:00","Design the Nether Hub in Creative using /netherhub."],["Voting","Jan 9 – 10","writable-book","2027-01-11T00:00:00-05:00","Vote for your favorite Nether Hub design."],["Construction","Jan 10 – 15","diamond-ore","2027-01-16T00:00:00-05:00","Build the winning Nether Hub in Survival."],["End Fight","Jan 16","ender-pearl",null,"Join the server for the End Fight. Time to be announced."]];const nodes=[...document.querySelectorAll('.road-node')];const detail=document.querySelector('.road-detail');let selected=null;function show(i){detail.replaceChildren();const title=document.createElement('strong');title.textContent=data[i][0];detail.append(title,document.createTextNode(data[i][4]));}function refresh(){const now=Date.now();let active=data.findIndex(m=>!m[3]||now<Date.parse(m[3]));nodes.forEach((n,i)=>{n.classList.toggle('done',i<active);n.classList.toggle('active',i===active)});show(selected??active)}nodes.forEach((n,i)=>{n.addEventListener('click',()=>{selected=i;show(i)});n.addEventListener('mouseenter',()=>show(i));n.addEventListener('mouseleave',refresh);n.addEventListener('focus',()=>show(i));n.addEventListener('blur',refresh)});refresh();setInterval(refresh,60000)})();</script><p>JustMineCraft is a community-driven Minecraft SMP built around factions, towns, businesses, builds big and small, player-run events, and the freedom to make the world your own.</p>
+    <div id="roadPreview">
+<h1>Season 7</h1>
+<h2>Road to the End</h2>
+<div class="road-nodes" aria-label="Season 7 event roadmap">
+<button type="button" class="road-node" data-i="0" aria-describedby="road-tip-0"><span class="road-segment" aria-hidden="true"></span><span class="road-status" aria-hidden="true"></span><span class="road-frame"><span class="road-icon jmc-item-icon jmc-item-icon--grass-block" aria-hidden="true"></span><span class="road-check" aria-hidden="true">✓</span></span><span class="road-label"><strong>Season Launch</strong><small>Dec 19</small></span><span class="road-tooltip" id="road-tip-0" role="tooltip"><b>Season Launch</b><span>Season 7 opened on December 19.</span></span></button>
+<button type="button" class="road-node" data-i="1" aria-describedby="road-tip-1"><span class="road-segment" aria-hidden="true"></span><span class="road-status" aria-hidden="true"></span><span class="road-frame"><span class="road-icon jmc-item-icon jmc-item-icon--grass-block" aria-hidden="true"><img src="https://webisso.github.io/minecraft-item-icons/thumbnails/20-blocks/19-doors/oak-door.png" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer"></span><span class="road-check" aria-hidden="true">✓</span></span><span class="road-label"><strong>Starter Bases</strong><small>Dec 28</small></span><span class="road-tooltip" id="road-tip-1" role="tooltip"><b>Starter Bases</b><span>Starter base voting has ended.</span></span></button>
+<button type="button" class="road-node" data-i="2" aria-describedby="road-tip-2"><span class="road-segment" aria-hidden="true"></span><span class="road-status" aria-hidden="true"></span><span class="road-frame"><span class="road-icon jmc-item-icon jmc-item-icon--compass" aria-hidden="true"><img src="https://webisso.github.io/minecraft-item-icons/thumbnails/20-blocks/18-decoration/lodestone.png" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer"></span><span class="road-check" aria-hidden="true">✓</span></span><span class="road-label"><strong>Hub Design</strong><small>Dec 28 – Jan 8</small></span><span class="road-tooltip" id="road-tip-2" role="tooltip"><b>Hub Design</b><span>Use /netherhub on Creative to claim a plot and design a Nether Hub.</span></span></button>
+<button type="button" class="road-node" data-i="3" aria-describedby="road-tip-3"><span class="road-segment" aria-hidden="true"></span><span class="road-status" aria-hidden="true"></span><span class="road-frame"><span class="road-icon jmc-item-icon jmc-item-icon--writable-book" aria-hidden="true"></span><span class="road-check" aria-hidden="true">✓</span></span><span class="road-label"><strong>Voting</strong><small>Jan 9 – 10</small></span><span class="road-tooltip" id="road-tip-3" role="tooltip"><b>Voting</b><span>Vote for your favorite Nether Hub design.</span></span></button>
+<button type="button" class="road-node" data-i="4" aria-describedby="road-tip-4"><span class="road-segment" aria-hidden="true"></span><span class="road-status" aria-hidden="true"></span><span class="road-frame"><span class="road-icon jmc-item-icon jmc-item-icon--diamond-ore" aria-hidden="true"><img src="https://webisso.github.io/minecraft-item-icons/thumbnails/10-items/2-pickaxes/diamond-pickaxe.png" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer"></span><span class="road-check" aria-hidden="true">✓</span></span><span class="road-label"><strong>Construction</strong><small>Jan 10 – 15</small></span><span class="road-tooltip" id="road-tip-4" role="tooltip"><b>Construction</b><span>Build the winning Nether Hub design together in Survival after voting closes.</span></span></button>
+<button type="button" class="road-node road-challenge" data-i="5" aria-describedby="road-tip-5"><span class="road-status" aria-hidden="true"></span><span class="road-frame"><span class="road-icon jmc-item-icon jmc-item-icon--ender-pearl" aria-hidden="true"><img src="https://webisso.github.io/minecraft-item-icons/thumbnails/20-blocks/36-end/dragon-egg.png" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer"></span><span class="road-check" aria-hidden="true">✓</span></span><span class="road-label"><strong>End Fight</strong><small>Jan 16</small></span><span class="road-tooltip" id="road-tip-5" role="tooltip"><b>End Fight</b><span>Join the community for the End Fight. Event time to be announced.</span></span></button>
+</div>
+<div class="road-detail" aria-live="polite">
+  <div class="road-detail-head"><strong class="road-detail-title">Hub Design</strong><span class="road-next"></span></div>
+  <p class="road-detail-copy">Use /netherhub on Creative to claim a plot and design a Nether Hub.</p>
+</div>
+</div>
+<style>
+#roadPreview{max-width:880px;margin:12px auto 24px;text-align:center}
+#roadPreview h1{font-size:clamp(40px,7.2vw,88px);line-height:1.06;margin:20px 0 6px;letter-spacing:0!important}
+#roadPreview h2{font-size:clamp(21px,3vw,30px);line-height:1.2;color:#a4ed57;margin:0 0 16px;font-weight:800}
+#roadPreview .road-nodes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:relative;isolation:isolate}
+#roadPreview .road-node{--road-frame-size:72px;--road-frame-edge:#68736c;--road-frame-light:#a6aba0;--road-frame-dark:#2b362d;--road-frame-bg:#303b31;--segment:0%;position:relative;display:flex;align-items:center;flex-direction:column;gap:10px;min-width:0;padding:23px 3px 5px;background:none;border:0;color:#d1dbd2;font:inherit;cursor:pointer;outline:none}
+#roadPreview .road-segment{position:absolute;z-index:-1;top:calc(23px + var(--road-frame-size)/2 - 3px);left:50%;width:100%;height:6px;background:#4a584b;box-shadow:0 2px 0 #07100d;border-top:1px solid #6b7568}
+#roadPreview .road-segment::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--segment);background:linear-gradient(#b0fb65 0 35%,#86d93e 35% 72%,#5d9426 72%);box-shadow:0 0 8px #8bea3544}
+#roadPreview .road-status{position:absolute;top:0;left:0;right:0;text-align:center;color:#a4ed57;font-size:10px;letter-spacing:.08em;font-weight:900;line-height:15px;min-height:15px;visibility:hidden}
+#roadPreview .road-frame{display:grid;place-items:center;position:relative;width:var(--road-frame-size);height:var(--road-frame-size);flex-shrink:0;isolation:isolate;filter:drop-shadow(0 3px 0 #070e09)}
+#roadPreview .road-frame::before,#roadPreview .road-frame::after{content:"";position:absolute;z-index:-1;inset:0;clip-path:polygon(8% 0,92% 0,92% 8%,100% 8%,100% 92%,92% 92%,92% 100%,8% 100%,8% 92%,0 92%,0 8%,8% 8%)}
+#roadPreview .road-frame::before{background:#0a110a}
+#roadPreview .road-frame::after{inset:3px;background:linear-gradient(var(--road-frame-bg),var(--road-frame-bg)) center/ calc(100% - 15px) calc(100% - 15px) no-repeat,linear-gradient(135deg,var(--road-frame-light) 0 18%,var(--road-frame-edge) 19% 49%,var(--road-frame-dark) 50% 100%);box-shadow:inset 0 0 0 2px var(--road-frame-dark)}
+#roadPreview .road-icon{--jmc-icon-size:46px;display:block;position:relative;opacity:.83;filter:drop-shadow(1px 2px 0 #0005)}
+#roadPreview .road-icon img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#roadPreview .road-icon.has-image{background:none}
+#roadPreview .road-check{display:none;position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border:2px solid #0d1c0c;border-radius:3px;line-height:17px;text-align:center;color:#0c1d0b;background:#a4ed57;font-weight:1000;font-size:15px;box-shadow:0 2px 0 #081109}
+#roadPreview .road-label{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%}
+#roadPreview .road-label strong{font-size:14px;line-height:1.3;white-space:normal;color:#e5ede4}
+#roadPreview .road-label small{font-size:12px;line-height:1.3;color:#c1cbc0;white-space:nowrap}
+#roadPreview .road-node.done,#roadPreview .road-node.active{--road-frame-edge:#81b94b;--road-frame-light:#cff999;--road-frame-dark:#355b24;--road-frame-bg:#253a1d}
+#roadPreview .road-node.done .road-check{display:block}
+#roadPreview .road-node.done .road-icon,#roadPreview .road-node.active .road-icon{opacity:1}
+#roadPreview .road-node.active .road-status{visibility:visible}
+#roadPreview .road-node.active .road-frame{filter:drop-shadow(0 0 10px #9be64c66) drop-shadow(0 3px 0 #071108)}
+#roadPreview .road-node.active .road-label strong{color:#b4f76c}
+#roadPreview .road-challenge{--road-frame-edge:#9261b9;--road-frame-light:#dda9ff;--road-frame-dark:#47245b;--road-frame-bg:#32213f}
+#roadPreview .road-challenge .road-frame{filter:drop-shadow(0 0 11px #aa6df84d) drop-shadow(0 3px 0 #070e09)}
+#roadPreview .road-challenge .road-frame::before,#roadPreview .road-challenge .road-frame::after{clip-path:polygon(25% 0,75% 0,75% 8%,88% 8%,88% 21%,100% 21%,100% 79%,88% 79%,88% 92%,75% 92%,75% 100%,25% 100%,25% 92%,12% 92%,12% 79%,0 79%,0 21%,12% 21%,12% 8%,25% 8%)}
+#roadPreview .road-challenge .road-label strong{color:#e2bcff}
+#roadPreview .road-challenge.active{--road-frame-edge:#ba83e7;--road-frame-light:#edcaff;--road-frame-dark:#6b3f88;--road-frame-bg:#412655}
+#roadPreview .road-challenge.active .road-status{color:#dfb5ff}
+#roadPreview .road-node:hover .road-frame,#roadPreview .road-node:focus-visible .road-frame{filter:drop-shadow(0 0 10px #bdff6877)}
+#roadPreview .road-node:focus-visible .road-label{outline:1px dashed #a4ed57;outline-offset:4px}
+#roadPreview .road-tooltip{position:absolute;z-index:10;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;padding:9px 12px;text-align:left;pointer-events:none;background:#160e20;color:#d6cde1;border:2px solid #7248a2;box-shadow:0 0 0 2px #09070d,0 6px 12px #0008;font-size:12px;line-height:1.55;opacity:0;visibility:hidden}
+#roadPreview .road-tooltip b{display:block;color:#d8a9ff;font-size:13px;margin-bottom:2px}
+#roadPreview .road-node:first-child .road-tooltip{left:4px;transform:none}
+#roadPreview .road-node:last-child .road-tooltip{left:auto;right:4px;transform:none}
+@media(hover:hover){#roadPreview .road-node:hover .road-tooltip{visibility:visible;opacity:1}}
+#roadPreview .road-node:focus-visible .road-tooltip{visibility:visible;opacity:1}
+#roadPreview .road-detail{width:min(580px,100%);min-height:64px;margin:17px auto 0;padding:11px 17px 12px;box-sizing:border-box;border:1px solid #a4ed572e;background:rgba(9,19,13,.78);border-radius:9px;text-align:center}
+#roadPreview .road-detail-head{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 14px;line-height:1.4}
+#roadPreview .road-detail-title{color:#a4ed57;font-size:15px}
+#roadPreview .road-next{color:#d2ddcb;font-size:12px;font-weight:600}
+#roadPreview .road-detail-copy{color:#c1ccc3!important;font-size:13px!important;line-height:1.45!important;margin:5px auto 0!important;max-width:none!important}
+@media(max-width:760px) and (min-width:601px){#roadPreview .road-node{--road-frame-size:59px;gap:8px}#roadPreview .road-icon{--jmc-icon-size:39px}#roadPreview .road-label strong{font-size:12px}#roadPreview .road-label small{font-size:10px}}
+@media(max-width:600px){
+ #roadPreview{margin:8px auto 20px}#roadPreview h2{margin-bottom:13px}
+ #roadPreview .road-nodes{display:grid;grid-template-columns:minmax(0,1fr);max-width:328px;margin:auto;gap:7px}
+ #roadPreview .road-node{--road-frame-size:48px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 17px;align-items:center;text-align:left;min-height:52px;padding:2px 0}
+ #roadPreview .road-segment{top:26px;left:22px;width:4px;height:calc(100% + 7px);border-top:0;border-left:1px solid #6b7568;box-shadow:2px 0 0 #07100d}
+ #roadPreview .road-segment::after{inset:0 0 auto 0;width:100%;height:var(--segment);background:linear-gradient(90deg,#b0fb65,#86d93e 60%,#5d9426)}
+ #roadPreview .road-icon{--jmc-icon-size:31px}
+ #roadPreview .road-frame::after{inset:2px;background-size:calc(100% - 10px) calc(100% - 10px),100% 100%;box-shadow:inset 0 0 0 1px var(--road-frame-dark)}
+ #roadPreview .road-label{align-items:flex-start;padding:2px 0;gap:2px}
+ #roadPreview .road-label strong{font-size:15px}
+ #roadPreview .road-label small{font-size:12px}
+ #roadPreview .road-status{left:auto;right:0;top:2px;font-size:9px;line-height:12px}
+ #roadPreview .road-node.active .road-label{padding-top:13px}
+ #roadPreview .road-check{width:17px;height:17px;line-height:13px;font-size:12px}
+ #roadPreview .road-tooltip{display:none}
+ #roadPreview .road-detail{margin-top:15px;padding:9px 11px}
+}
+@media(prefers-reduced-motion:reduce){#roadPreview *{transition:none!important}}
+</style>
+<script>
+(()=>{
+ const data=[{"title":"Season Launch","date":"Dec 19","start":"2026-12-19T12:00:00-05:00","info":"Season 7 opened on December 19."},{"title":"Starter Bases","date":"Dec 28","start":"2026-12-28T00:00:00-05:00","info":"Starter base voting has ended."},{"title":"Hub Design","date":"Dec 28 – Jan 8","start":"2026-12-28T00:00:00-05:00","info":"Use /netherhub on Creative to claim a plot and design a Nether Hub."},{"title":"Voting","date":"Jan 9 – 10","start":"2027-01-09T00:00:00-05:00","info":"Vote for your favorite Nether Hub design."},{"title":"Construction","date":"Jan 10 – 15","start":"2027-01-11T00:00:00-05:00","info":"Build the winning Nether Hub design together in Survival after voting closes."},{"title":"End Fight","date":"Jan 16","start":"2027-01-16T00:00:00-05:00","info":"Join the community for the End Fight. Event time to be announced."}];
+ const root=document.getElementById('roadPreview');
+ const nodes=[...root.querySelectorAll('.road-node')];
+ const title=root.querySelector('.road-detail-title'),detail=root.querySelector('.road-detail-copy'),next=root.querySelector('.road-next');
+ const starts=data.map(d=>Date.parse(d.start));
+ const day=86400000,end=Date.parse('2027-01-17T00:00:00-05:00');
+ let selected=null,active=0;
+ function localDay(x){return Math.floor((x-5*3600000)/day);}
+ function state(now){
+   const a=starts.reduce((j,t,i)=>now>=t?i:j,0);
+   const f=a<starts.length-1?Math.max(0,Math.min(1,(now-starts[a])/(starts[a+1]-starts[a]||1))):0;
+   return {a,f,after:now>=end};
+ }
+ function show(i){title.textContent=data[i].title;detail.textContent=data[i].info;}
+ function refresh(){
+   const now=Date.now(),{a,f,after}=state(now);
+   active=a;
+   nodes.forEach((n,i)=>{
+     const done=i<a, current=i===a&&!after;
+     n.classList.toggle('done',done);n.classList.toggle('active',current);
+     n.querySelector('.road-status').textContent=i===5?'TODAY':'IN PROGRESS';
+     if(current)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');
+     n.setAttribute('aria-label',data[i].title+', '+data[i].date+', '+(done?'Completed':current?'In progress':after&&i===5?'Scheduled date passed':'Upcoming'));
+     n.style.setProperty('--segment',(done?100:i===a?f*100:0)+'%');
+   });
+   if(a<data.length-1){
+     const n=a===0?2:a+1,target=n===4?Date.parse('2027-01-10T00:00:00-05:00'):starts[n],days=Math.max(0,localDay(target)-localDay(now));
+     const name=data[n].title;
+     next.textContent='Next: '+name+(n===4&&days===0?' after voting':days===0?' today':days===1?' tomorrow':' in '+days+' days');
+   }else next.textContent=after?'Scheduled date: Jan 16':'January 16 · Time TBA';
+   show(selected??a);
+ }
+ nodes.forEach((n,i)=>n.addEventListener('click',()=>{selected=selected===i?null:i;show(selected??active);}));
+ root.querySelectorAll('.road-icon img').forEach(img=>{
+   const mark=()=>{if(img.naturalWidth>0)img.parentElement.classList.add('has-image');};
+   const fail=()=>{img.remove();};
+   img.addEventListener('load',mark,{once:true});
+   img.addEventListener('error',fail,{once:true});
+   if(img.complete){if(img.naturalWidth>0)mark();else fail();}
+ });
+ refresh();
+ setInterval(refresh,60000);
+})();
+</script><p>JustMineCraft is a community-driven Minecraft SMP built around factions, towns, businesses, builds big and small, player-run events, and the freedom to make the world your own.</p>
     <div class="actions"><a class="btn btn-primary" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join the Discord</a><a class="btn btn-secondary" href="#world">Explore JMC</a></div>
   </div>
 <section class="online-players-section" id="onlinePlayersSection"><div class="container">

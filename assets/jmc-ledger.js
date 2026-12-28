@@ -29,7 +29,7 @@
   let meta=null,rows=[],pages=[],query=null,cursor=null,currentBefore=null,more=false,partial=false;
   let controller=null,generation=0,live=false,timer=null,busy=false,last=0,hasSearched=false;
   let icons=null,iconPromise=null,renderedRows=null,renderedIcons=null;
-  let liveEmpty=0,apiVersion=1,forceMeta=false;
+  let liveEmpty=0,apiVersion=1,forceMeta=false,liveTarget=null;
   const rowNodes=new Map(), combos=new Map(), lookup=new Map(), localIcons=new Set(['compass','repeater','grass_block','barrier','diamond_ore','redstone','creeper_spawn_egg','emerald','name_tag','ender_pearl','writable_book','iron_sword','diamond','paper','firework_rocket','purple_dye','command_block']);
   const cdn='https://webisso.github.io/minecraft-item-icons/thumbnails/';
   function loadIcons() {
@@ -136,7 +136,14 @@
     return icon;
   }
   const cancel=()=>{generation++;controller?.abort();controller=null;clearTimeout(timer);timer=null;busy=false;$('search').disabled=false;};
-  function stopLive() {live=false;clearTimeout(timer);timer=null;$('live').setAttribute('aria-pressed','false');$('live').replaceChildren(node('span','ledger-live-dot'),document.createTextNode(' Start Live Feed'));}
+  function updateLiveButton(){
+    const b=$('live'),selected=Boolean($('player_id').value);
+    const label=live?(liveTarget?'Stop Player Feed':'Stop Live Feed'):(selected?'Watch Player Live':'Start Live Feed');
+    b.setAttribute('aria-pressed',String(live));
+    b.title=live?(liveTarget?'Stop watching '+liveTarget.name:'Stop the live feed'):'Select a player to watch only that player, or leave Player set to Any for all activity.';
+    if(b.dataset.label!==label){b.dataset.label=label;b.replaceChildren(node('span','ledger-live-dot'),document.createTextNode(' '+label));}
+  }
+  function stopLive() {live=false;liveTarget=null;clearTimeout(timer);timer=null;updateLiveButton();}
   function hideDetail(){detailRequest++;detailController?.abort();if($('detail').open)$('detail').close();$('detail-body').replaceChildren();}
   function clearData(){
     lookup.clear();meta=null;rows=[];pages=[];query=null;cursor=null;currentBefore=null;more=false;partial=false;forceMeta=false;hasSearched=false;
@@ -161,7 +168,7 @@
     let entries=[],shown=[],highlight=-1;
     function close(){dropdown.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');highlight=-1;}
     function setHighlight(i){highlight=i;const options=dropdown.querySelectorAll('[role=option]');options.forEach((e,j)=>e.setAttribute('aria-selected',String(i===j)));if(i>=0&&options[i]){input.setAttribute('aria-activedescendant',options[i].id);options[i].scrollIntoView({block:'nearest'});}else input.removeAttribute('aria-activedescendant');}
-    function selectEntry(entry){select.replaceChildren();option(select,'','Any');if(entry)option(select,String(entry.id),nameFor(field,entry.name));select.value=entry?String(entry.id):'';input.value=entry?nameFor(field,entry.name):'';input.setAttribute('aria-invalid','false');close();}
+    function selectEntry(entry){select.replaceChildren();option(select,'','Any');if(entry)option(select,String(entry.id),nameFor(field,entry.name));select.value=entry?String(entry.id):'';input.value=entry?nameFor(field,entry.name):'';input.setAttribute('aria-invalid','false');close();if(field==='player_id')updateLiveButton();}
     function find(value){const term=normalized(value);return entries.find(e=>normalized(e.name)===term||normalized(nameFor(field,e.name))===term);}
     function open(showAll=false) {
       const term=showAll?'':normalized(input.value);
@@ -179,7 +186,7 @@
       else if(!filtered.length)dropdown.append(node('div','ledger-suggest-note','No matching choices.'));
       dropdown.hidden=false;input.setAttribute('aria-expanded','true');
     }
-    input.addEventListener('input',()=>{select.value='';input.setAttribute('aria-invalid','false');open();});
+    input.addEventListener('input',()=>{select.value='';input.setAttribute('aria-invalid','false');if(field==='player_id')updateLiveButton();open();});
     input.addEventListener('focus',()=>open(!input.value));
     input.addEventListener('blur',()=>{setTimeout(()=>{if(!container.contains(document.activeElement))close();},100);});
     input.addEventListener('keydown',event=>{
@@ -279,13 +286,13 @@
       $('body').replaceChildren(...elements);rowNodes.clear();for(const [k,v] of next)rowNodes.set(k,v);renderedRows=rows;renderedIcons=icons;
     }
     $('prev').disabled=live||pages.length===0||busy;$('next').disabled=live||!more||busy;
-    $('limit').disabled=live||busy;
+    $('limit').disabled=live||busy;updateLiveButton();
     $('reset').disabled=busy;$('refresh').disabled=busy;$('live').disabled=busy&&!live;
     $('next').textContent=partial?'Continue Search':'Next';
     $('next').title=partial?'Continue checking older records':'Next page';
     $('empty').hidden=!hasSearched||busy||rows.length>0;
     $('empty').textContent=partial?'No matches in this search batch. Continue Search to check older records.':'No matching records. Try adjusting the search filters.';
-    $('count').textContent=rows.length.toLocaleString()+(rows.length===1?' record':' records')+(live?' · Live activity':' · Page '+(pages.length+1))+(more&&!live?(partial?' · More history to check':' · More results available'):'');
+    $('count').textContent=rows.length.toLocaleString()+(rows.length===1?' record':' records')+(live?(liveTarget?' · Watching '+liveTarget.name:' · Live activity'):' · Page '+(pages.length+1))+(more&&!live?(partial?' · More history to check':' · More results available'):'');
   }
   async function run(work){
     cancel();const seq=generation,c=new AbortController();controller=c;busy=true;$('search').disabled=true;render();
@@ -338,9 +345,13 @@
   function tick(){
     if(!live||!active())return;if(busy){schedule();return;}
     run(async(signal,valid)=>{
-      const data=await get('/live?after='+last+'&limit=100',signal);if(!valid()||!live)return;
+      const params=new URLSearchParams({after:String(last),limit:'100'});
+      if(liveTarget)params.set('player_id',liveTarget.id);
+      const data=await get('/live?'+params,signal);if(!valid()||!live)return;
       last=data.cursor;if(data.rows.length){rows=[...data.rows].reverse().concat(rows).slice(0,100);liveEmpty=0;}else liveEmpty=Math.min(liveEmpty+1,4);
-      status(data.more?'Live · Catching up…':(data.rows.length?'Live · All actions · ':'Live · No new activity · ')+new Date().toLocaleTimeString(),'live');render();schedule(data.more?2000:Math.min(15000,5000+liveEmpty*2500));
+      const target=liveTarget?'Watching '+liveTarget.name:'All actions';
+      status('Live · '+target+' · '+(data.more?'Catching up…':data.rows.length?new Date().toLocaleTimeString():'No new activity · '+new Date().toLocaleTimeString()),'live');
+      render();schedule(data.more?2000:liveTarget?Math.min(10000,3000+liveEmpty*2000):Math.min(15000,5000+liveEmpty*2500));
     });
   }
   function startLive(){
@@ -349,10 +360,16 @@
     run(async(signal,valid)=>{
       status('Starting live feed…');
       if(!await ensureMeta(signal,valid))return;
-      const h=await get('/health',signal),data=await get('/search?limit=50',signal);if(!valid())return;
+      const player=combos.get('player_id').value();
+      const selected=player?meta.players.find(p=>String(p.id)===player):null;
+      const h=await get('/health',signal);if(!valid())return;
+      if(player&&Number(h.api_version||0)<3)throw Error('Player live feeds require Ledger API v3. Update the API, then retry.');
+      const params=new URLSearchParams({limit:'50'});if(player)params.set('player_id',player);
+      const data=await get('/search?'+params,signal);if(!valid())return;
+      liveTarget=player?{id:player,name:selected?.name||'Selected Player'}:null;
       last=Math.max(h.latest_id,data.rows[0]?.id||0);rows=data.rows;more=false;partial=false;pages=[];query=null;live=true;hasSearched=true;
-      $('live').setAttribute('aria-pressed','true');$('live').replaceChildren(node('span','ledger-live-dot'),document.createTextNode(' Stop Live Feed'));
-      status('Live · All actions (filters do not apply)','live');render();$('scroll').scrollTop=0;schedule();
+      status(liveTarget?'Live · Watching '+liveTarget.name+' (other filters do not apply)':'Live · All actions (filters do not apply)','live');
+      render();$('scroll').scrollTop=0;schedule(liveTarget?3000:5000);
     });
   }
   let detailRequest=0,detailController=null;
@@ -379,7 +396,10 @@
         buttons.append(detailButton('Search This Location',()=>quickLocation(r)),detailButton('Copy Coordinates',b=>copyText(locationText(r),b)));
         if(/^minecraft:[a-z0-9_]+$/.test(r.world||'')&&[r.x,r.y,r.z].every(Number.isInteger))
           buttons.append(detailButton('Copy Teleport Command',b=>copyText('/execute in '+r.world+' run tp @s '+[r.x,r.y,r.z].join(' '),b)));
-        if(r.player_id!=null)buttons.append(detailButton('Search This Player',()=>quickFilter('player_id',r.player_id)));
+        if(r.player_id!=null){
+          buttons.append(detailButton('Search This Player',()=>quickFilter('player_id',r.player_id)));
+          buttons.append(detailButton('Watch Player Live',()=>{if(!busy&&setField('player_id',r.player_id))startLive();}));
+        }
         content.append(buttons);
       }
       let count=0;

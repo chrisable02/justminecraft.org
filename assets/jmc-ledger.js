@@ -26,9 +26,10 @@
   }
   function when(v) { const d=parseTime(v);return Number.isFinite(+d)?{time:timeFmt.format(d),date:dateFmt.format(d),utc:d.toISOString()}:{time:String(v??''),date:'',utc:String(v??'')}; }
   const status = (message,kind='') => { $('status').textContent=message;$('status').dataset.kind=kind; };
-  let meta=null,rows=[],pages=[],query=null,cursor=null,currentBefore=null,more=false;
+  let meta=null,rows=[],pages=[],query=null,cursor=null,currentBefore=null,more=false,partial=false;
   let controller=null,generation=0,live=false,timer=null,busy=false,last=0,hasSearched=false;
   let icons=null,iconPromise=null,renderedRows=null,renderedIcons=null;
+  let liveEmpty=0,apiVersion=1,forceMeta=false;
   const rowNodes=new Map(), combos=new Map(), lookup=new Map(), localIcons=new Set(['compass','repeater','grass_block','barrier','diamond_ore','redstone','creeper_spawn_egg','emerald','name_tag','ender_pearl','writable_book','iron_sword','diamond','paper','firework_rocket','purple_dye','command_block']);
   const cdn='https://webisso.github.io/minecraft-item-icons/thumbnails/';
   function loadIcons() {
@@ -65,7 +66,7 @@
   function stopLive() {live=false;clearTimeout(timer);timer=null;$('live').setAttribute('aria-pressed','false');$('live').replaceChildren(node('span','ledger-live-dot'),document.createTextNode(' Start Live Feed'));}
   function hideDetail(){detailRequest++;detailController?.abort();if($('detail').open)$('detail').close();$('detail-body').replaceChildren();}
   function clearData(){
-    lookup.clear();meta=null;rows=[];pages=[];query=null;cursor=null;currentBefore=null;more=false;hasSearched=false;
+    lookup.clear();meta=null;rows=[];pages=[];query=null;cursor=null;currentBefore=null;more=false;partial=false;forceMeta=false;hasSearched=false;
     hideDetail();for(const key of Object.keys(fields)){if(combos.has(key))combos.get(key).populate([]);else {$(key).replaceChildren();option($(key),'','Any');}}
     rowNodes.clear();renderedRows=null;render();stopLive();
   }
@@ -145,12 +146,13 @@
     $('radius').value='5';$('location').open=false;updateLocationSummary();
   }
   function quickFilter(field,value) {
-    if(!active())return;
+    if(!active()||busy)return;
     const id=field==='player_id'&&typeof value==='number'?value:idFor(field,value);
     if(id===undefined)return;
     hideDetail();if(live)resetFilters();if(setField(field,id))search();
   }
   function quickLocation(row) {
+    if(!active()||busy)return;
     const world=idFor('world_id',row.world);if(world===undefined)return;
     hideDetail();if(live)resetFilters();setField('world_id',world);
     ['x','y','z'].forEach(k=>$(k).value=row[k]);$('radius').value='5';$('location').open=true;updateLocationSummary();search();
@@ -200,8 +202,12 @@
     }
     $('prev').disabled=live||pages.length===0||busy;$('next').disabled=live||!more||busy;
     $('limit').disabled=live||busy;
+    $('reset').disabled=busy;$('refresh').disabled=busy;$('live').disabled=busy&&!live;
+    $('next').textContent=partial?'Continue Search':'Next';
+    $('next').title=partial?'Continue checking older records':'Next page';
     $('empty').hidden=!hasSearched||busy||rows.length>0;
-    $('count').textContent=rows.length.toLocaleString()+(rows.length===1?' record':' records')+(live?' · Live activity':' · Page '+(pages.length+1))+(more&&!live?' · More results available':'');
+    $('empty').textContent=partial?'No matches in this search batch. Continue Search to check older records.':'No matching records. Try adjusting the search filters.';
+    $('count').textContent=rows.length.toLocaleString()+(rows.length===1?' record':' records')+(live?' · Live activity':' · Page '+(pages.length+1))+(more&&!live?(partial?' · More history to check':' · More results available'):'');
   }
   async function run(work){
     cancel();const seq=generation,c=new AbortController();controller=c;busy=true;$('search').disabled=true;render();
@@ -210,7 +216,7 @@
     finally{if(seq===generation){busy=false;controller=null;$('search').disabled=false;render();}}
   }
   async function ensureMeta(signal,valid){
-    if(!meta){const data=await get('/meta',signal);if(!valid())return false;meta=data;fill(data);rowNodes.clear();renderedRows=null;}
+    if(!meta){const data=await get('/meta'+(forceMeta&&apiVersion>=2?'?refresh=1':''),signal);if(!valid())return false;forceMeta=false;apiVersion=data.api_version||1;meta=data;fill(data);rowNodes.clear();renderedRows=null;}
     return true;
   }
   function makeQuery(){
@@ -236,6 +242,7 @@
     return p;
   }
   function search(nextPage=false,previous=false){
+    if(busy)return;
     stopLive();hideDetail();loadIcons();
     run(async(signal,valid)=>{
       status('Searching…');
@@ -245,8 +252,8 @@
       if(before!==null)q.set('before',before);
       const data=await get('/search?'+q,signal);if(!valid())return;
       if(fresh){query=new URLSearchParams(q);query.delete('before');pages=[];}else if(nextPage)pages.push(currentBefore);else if(previous)pages.pop();
-      currentBefore=before;rows=data.rows;cursor=data.cursor;more=data.more;hasSearched=true;
-      status(rows.length?'Search complete.':'No matching records.');render();$('scroll').scrollTop=0;
+      currentBefore=before;rows=data.rows;cursor=data.cursor;more=data.more;partial=Boolean(data.partial);hasSearched=true;
+      status(partial?'Search paused at its safety limit. Continue Search to check older records.':rows.length?'Search complete.':'No matching records.');render();$('scroll').scrollTop=0;
     });
   }
   function schedule(delay=5000){clearTimeout(timer);if(live&&active())timer=setTimeout(tick,delay);}
@@ -254,17 +261,18 @@
     if(!live||!active())return;if(busy){schedule();return;}
     run(async(signal,valid)=>{
       const data=await get('/live?after='+last+'&limit=100',signal);if(!valid()||!live)return;
-      last=data.cursor;if(data.rows.length)rows=[...data.rows].reverse().concat(rows).slice(0,100);
-      status(data.more?'Live · Catching up…':'Live · All actions · '+new Date().toLocaleTimeString(),'live');render();schedule(data.more?1500:5000);
+      last=data.cursor;if(data.rows.length){rows=[...data.rows].reverse().concat(rows).slice(0,100);liveEmpty=0;}else liveEmpty=Math.min(liveEmpty+1,4);
+      status(data.more?'Live · Catching up…':(data.rows.length?'Live · All actions · ':'Live · No new activity · ')+new Date().toLocaleTimeString(),'live');render();schedule(data.more?2000:Math.min(15000,5000+liveEmpty*2500));
     });
   }
   function startLive(){
-    stopLive();hideDetail();loadIcons();
+    if(busy)return;
+    stopLive();liveEmpty=0;hideDetail();loadIcons();
     run(async(signal,valid)=>{
       status('Starting live feed…');
       if(!await ensureMeta(signal,valid))return;
       const h=await get('/health',signal),data=await get('/search?limit=50',signal);if(!valid())return;
-      last=Math.max(h.latest_id,data.rows[0]?.id||0);rows=data.rows;more=false;pages=[];query=null;live=true;hasSearched=true;
+      last=Math.max(h.latest_id,data.rows[0]?.id||0);rows=data.rows;more=false;partial=false;pages=[];query=null;live=true;hasSearched=true;
       $('live').setAttribute('aria-pressed','true');$('live').replaceChildren(node('span','ledger-live-dot'),document.createTextNode(' Stop Live Feed'));
       status('Live · All actions (filters do not apply)','live');render();$('scroll').scrollTop=0;schedule();
     });
@@ -314,8 +322,8 @@
   $('close').onclick=hideDetail;
   $('detail').addEventListener('close',()=>{if(!$('detail').open){detailRequest++;detailController?.abort();$('detail-body').replaceChildren();}});
   $('live').onclick=()=>{if(live){stopLive();cancel();status('Live feed paused.');render();}else startLive();};
-  $('reset').onclick=()=>{resetFilters();search();};
-  $('refresh').onclick=()=>{meta=null;search();};
+  $('reset').onclick=()=>{if(busy)return;resetFilters();search();};
+  $('refresh').onclick=()=>{if(busy)return;forceMeta=true;meta=null;search();};
   button.onclick=()=>{
     if(main.hidden)return;
     for(const p of main.querySelectorAll('[data-staff-view]'))p.hidden=p!==panel;

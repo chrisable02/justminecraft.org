@@ -8,7 +8,7 @@ if(origin&&origin!==site)return reply({error:'Forbidden origin'},403);if(method=
     const session=await getSessionUser(request,env);
     if(!session)return {error:'Login required',status:401};
     if(!env.JMC_SESSIONS)return {error:'Session cache binding unavailable',status:503};
-    const cacheKey='worlds:staff:'+env.DISCORD_GUILD_ID+':'+session.id;
+    const cacheKey='worlds:staff-v2:'+env.DISCORD_GUILD_ID+':'+session.id;
     const cooldownKey='news:discord:cooldown:'+env.DISCORD_GUILD_ID;
     // Only cache a successful, server-verified staff result for 60 seconds.
     try{
@@ -51,8 +51,8 @@ if(origin&&origin!==site)return reply({error:'Forbidden origin'},403);if(method=
       return {error:'Role verification unavailable',status:503};
     }
     const all=await roles.json();
-    if(!all.some(role=>member.roles.includes(role.id)&&['Admin','Super Admin','Moderator','Helper'].includes(role.name)))return {error:'Staff only',status:403};
-    const safeMember={nick:member.nick||null,admin:all.some(role=>member.roles.includes(role.id)&&['Admin','Super Admin'].includes(role.name))};
+    if(!all.some(role=>member.roles.includes(role.id)&&['Admin','Moderator','Helper'].includes(role.name)))return {error:'Staff only',status:403};
+    const safeMember={nick:member.nick||null,admin:all.some(role=>member.roles.includes(role.id)&&['Admin'].includes(role.name))};
     try{await env.JMC_SESSIONS.put(cacheKey,JSON.stringify({id:session.id,member:safeMember,expires:Date.now()+60000}),{expirationTtl:60})}
     catch(e){console.error('News cache write failed',e)}
     return {session,member:safeMember};

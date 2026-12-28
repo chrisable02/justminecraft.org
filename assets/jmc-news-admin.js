@@ -2,7 +2,7 @@
 'use strict';
 const root=document.getElementById('staffNewsApp');if(!root)return;
 const API='https://auth.justminecraft.org';
-const staffRoles=new Set(['Admin','Maintainer','Moderator','Helper']);
+const staffRoles=new Set(['Admin','Moderator','Helper']);
 const categories=['Announcement','Server Update','Event','Maintenance','Community'];
 let editing=null,uploadedKey=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};

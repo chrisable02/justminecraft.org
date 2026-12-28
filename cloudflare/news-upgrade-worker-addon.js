@@ -2,7 +2,7 @@
 // At the top of fetch(), immediately after: const url = new URL(request.url);
 // insert: if (url.pathname === '/news' || url.pathname.startsWith('/news/')) return newsUpgrade(request, env, url);
 // Existing login, /me, heartbeat, and staff routes remain unchanged.
-const JMC_NEWS_ROLES = new Set(['Admin','Maintainer','Moderator','Helper']);
+const JMC_NEWS_ROLES = new Set(['Admin','Moderator','Helper']);
 async function newsUpgrade(request,env,url){
   const path=url.pathname, method=request.method;
   const origin=request.headers.get('Origin'), site=String(env.SITE_URL||'').replace(/\/$/,'');
@@ -15,7 +15,7 @@ async function newsUpgrade(request,env,url){
     const session=await getSessionUser(request,env);
     if(!session)return {error:'Login required',status:401};
     if(!env.JMC_SESSIONS)return {error:'Session cache binding unavailable',status:503};
-    const cacheKey='news:staff:'+env.DISCORD_GUILD_ID+':'+session.id;
+    const cacheKey='news:staff-v2:'+env.DISCORD_GUILD_ID+':'+session.id;
     const cooldownKey='news:discord:cooldown:'+env.DISCORD_GUILD_ID;
     // Only cache a successful, server-verified staff result for 60 seconds.
     try{

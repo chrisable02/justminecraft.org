@@ -54,3 +54,31 @@ window.jmcSkin=async(img,name,size=48,provided="",override="")=>{
 function staticFaces(){document.querySelectorAll(".voter-rank img[alt],.community-person[data-player] img").forEach(img=>{const name=img.closest(".community-person")?.dataset.player||img.alt;if(name)window.jmcSkin(img,name,64,"",img.getAttribute("src")||"")})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",staticFaces,{once:true});else staticFaces();
 })();
+
+/* MCStatus combines the status sample (including MOTD hover text) with Query names.
+ * Prefer unformatted Query entries (empty UUID); only accept online-mode UUIDs
+ * from the status sample as a fallback. Never treat generated hover UUIDs as players.
+ */
+window.jmcStatusPlayers = data => {
+  if (!data?.online || Number(data.players?.online) === 0 || !Array.isArray(data.players?.list)) return [];
+  const validName = /^[a-z0-9_]{1,16}$/i;
+  const onlineUuid = value => {
+    const id = String(value || '').replace(/-/g, '');
+    return /^[0-9a-f]{12}4[0-9a-f]{3}[89ab][0-9a-f]{15}$/i.test(id) ? id : '';
+  };
+  const query = new Map(), sample = new Map();
+  for (const row of data.players.list) {
+    if (!row || typeof row !== 'object') continue;
+    const raw = String(row.name_raw ?? row.name_clean ?? '');
+    const name = String(row.name_clean ?? raw);
+    if (!validName.test(name) || raw !== name) continue;
+    const key = name.toLowerCase();
+    if (row.uuid === '') query.set(key, {name_clean:name, name_raw:name, uuid:''});
+    else {
+      const uuid = onlineUuid(row.uuid);
+      if (uuid) sample.set(key, {name_clean:name, name_raw:name, uuid});
+    }
+  }
+  if (!query.size) return [...sample.values()];
+  return [...query].map(([key, player]) => ({...player, uuid:sample.get(key)?.uuid || ''}));
+};

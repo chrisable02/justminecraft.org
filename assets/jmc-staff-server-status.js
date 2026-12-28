@@ -1,6 +1,5 @@
 (()=>{
-  let pending=false;
-  const anonymous=p=>/^(anonymous(?: player)?|unknown)?$/i.test(String(p.name_clean||p.name_raw||'').trim());
+  let pending=false,signature='';
   function publishOnline(names){
     window.jmcStaffOnlineNames=names;
     document.dispatchEvent(new Event('jmc:staff-online'));
@@ -12,19 +11,24 @@
       if(!r.ok)throw Error('Status unavailable');const d=await r.json();
       document.getElementById('staffStatusDot')?.classList.toggle('online',!!d.online);
       const pc=document.getElementById('staffPlayerCount');if(pc)pc.textContent=d.online?(d.players?.online||0)+' online':'Server offline';
-      const players=d.online&&Array.isArray(d.players?.list)?d.players.list:[];
-      publishOnline([...new Set(players.filter(p=>!anonymous(p)).map(p=>String(p.name_clean||p.name_raw||'').trim()).filter(n=>/^[a-zA-Z0-9_]{1,16}$/.test(n)))]);
+      const players=window.jmcStatusPlayers(d);
+      publishOnline(players.map(p=>p.name_clean));
       const box=document.getElementById('staffOnlinePlayers');
-      if(box){
+      const nextSignature=JSON.stringify([d.online,d.players?.online||0,players]);
+      if(box&&nextSignature!==signature){
+        signature=nextSignature;
         box.replaceChildren();
-        players.slice().sort((a,b)=>Number(anonymous(a))-Number(anonymous(b))).slice(0,20).forEach(p=>{
-          const n=String(p.name_clean||p.name_raw||'Player'),x=document.createElement('div');x.className='online-chip';
+        players.forEach(p=>{
+          const n=p.name_clean,x=document.createElement('div');x.className='online-chip';
           const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';
-          if(typeof window.jmcSkin==='function')window.jmcSkin(img,anonymous(p)?'MHF_Steve':n.trim(),58,anonymous(p)?'':p.uuid);
+          if(typeof window.jmcSkin==='function')window.jmcSkin(img,n,58,p.uuid);
           const label=document.createElement('span');label.textContent=n;x.append(img,label);box.appendChild(x);
         });
+        const total=d.players?.online||0;
+        if(d.online&&players.length<total){const note=document.createElement('div');note.className='online-chip';note.textContent=players.length?'Showing '+players.length+' of '+total+' online':'Player names temporarily unavailable';box.appendChild(note);}
       }
     }catch{
+      signature='';document.getElementById('staffOnlinePlayers')?.replaceChildren();
       publishOnline([]);const p=document.getElementById('staffPlayerCount');if(p)p.textContent='Status unavailable';
       document.getElementById('staffStatusDot')?.classList.remove('online');
     }finally{pending=false;}

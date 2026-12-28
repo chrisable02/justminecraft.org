@@ -20,7 +20,7 @@ async function staffLedger(request,env,url){
     const session=await getSessionUser(request,env);
     if(!session)return reply({error:'Login required'},401);
     const staff=await getStaffVerification(session,env,false,false);
-    if(!staff||!staff.roles.some(role=>staff.member.roles.includes(role.id)&&['Admin','Super Admin','Moderator','Helper'].includes(role.name)))
+    if(!staff||!staff.roles.some(role=>staff.member.roles.includes(role.id)&&['Admin','Moderator','Helper'].includes(role.name)))
       return reply({error:'Staff only'},403);
     const actor=String(session.id);
     if(!/^\d{5,25}$/.test(actor))return reply({error:'Invalid staff session'},403);

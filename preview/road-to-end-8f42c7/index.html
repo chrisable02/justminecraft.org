@@ -204,7 +204,14 @@
 @media(min-width:1191px){html.jmc-preview-staff-reserve body header.nav:has(#jmcAuth:not(.auth-ready)) .nav-links .staff-nav-link[hidden]{display:block!important;visibility:hidden!important;pointer-events:none!important}}
 </style>
 <script>try{if(JSON.parse(sessionStorage.getItem('jmcHeaderState')||'null')?.staff===true)document.documentElement.classList.add('jmc-preview-staff-reserve')}catch{}</script>
-</head>
+<style>
+.hero{--road-particle:255,100,43;--road-particle-edge:255,177,75}
+.hero[data-road-particles="end"]{--road-particle:171,85,247;--road-particle-edge:225,155,255}
+.hero .pixel-particle{background:rgba(var(--road-particle),.6);border-color:rgba(var(--road-particle-edge),.35);box-shadow:0 0 12px rgba(var(--road-particle),.18)}
+.hero .pixel-particle:nth-child(3n){background:rgba(var(--road-particle-edge),.6)}
+.jmc-hero-test .hero .hero-test-embers i,.jmc-hero-test .hero .hero-test-embers i.gold{background:rgb(var(--road-particle));box-shadow:0 0 8px rgba(var(--road-particle),.7)}
+.jmc-hero-test .hero .hero-test-embers i:nth-child(3n){background:rgb(var(--road-particle-edge))}
+</style></head>
 <body>
 <div class="root">
 <header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Log In with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
@@ -283,6 +290,9 @@
  }
  function refresh(){
    const now=Date.now(),{done,active,upcoming,seg}=state(now);
+   const hero=root.closest('.hero');
+   const particleTheme=now>=starts[1]?'end':'nether';
+   if(hero&&hero.dataset.roadParticles!==particleTheme)hero.dataset.roadParticles=particleTheme;
    displayIndex=active>=0?active:upcoming>=0?upcoming:last;
    nodes.forEach((n,i)=>{
      const current=i===active;

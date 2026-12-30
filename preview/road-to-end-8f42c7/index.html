@@ -144,8 +144,7 @@
 #roadPreview .road-tooltip-time{display:block;margin-top:5px;font-size:11px;color:#b69acf}
 #roadPreview .road-node:first-child .road-tooltip{left:4px;transform:none}
 #roadPreview .road-node:last-child .road-tooltip{left:auto;right:4px;transform:none}
-@media(hover:hover){#roadPreview .road-node:hover .road-tooltip{visibility:visible;opacity:1}}
-#roadPreview .road-node:focus-visible .road-tooltip{visibility:visible;opacity:1}
+#roadPreview .road-tooltip{display:none}
 #roadPreview .road-detail{width:min(660px,100%);min-height:100px;margin:12px auto 0;padding:10px 17px;box-sizing:border-box;border:1px solid #a4ed5738;background:rgba(9,19,13,.78);border-radius:9px;text-align:center;display:grid;align-content:center}
 #roadPreview .road-detail-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 0;line-height:1.4}
 #roadPreview .road-detail-title{color:#a4ed57;font-size:17px}
@@ -249,7 +248,7 @@
  const starts=data.map(d=>Date.parse(d.start));
  const ends=data.map(d=>d.end?Date.parse(d.end):Number.POSITIVE_INFINITY);
  const last=starts.length-1,dayAfter=Date.parse('2027-01-17T00:00:00-05:00');
- let selected=null,displayIndex=0;
+ let selected=null,previewIndex=null,displayIndex=0;
  const clamp=x=>Math.max(0,Math.min(1,x));
  // The absolute event timestamps above are Eastern time. Only the display is localized.
  const dateFormatter=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'});
@@ -311,9 +310,9 @@
      n.setAttribute('aria-label',data[i].title+', '+schedule(i,now)+', '+(done[i]?'Completed':current?i===last?'Scheduled start reached':'In progress':i===last&&now>=dayAfter?'Scheduled date passed':'Upcoming'));
      n.style.setProperty('--segment',seg[i]+'%');
    });
-   const viewed=selected??displayIndex;
+   const viewed=previewIndex??selected??displayIndex;
    let next='',value='';
-   if(selected!==null&&viewed!==displayIndex){
+   if(viewed!==displayIndex){
      if(done[viewed]){value='Completed';}
      else if(now<starts[viewed]){next='Starts in ';value=remaining(starts[viewed]-now);}
      else if(viewed===last){value='Scheduled start reached';}
@@ -330,7 +329,15 @@
    if(nextValue.textContent!==value)nextValue.textContent=value;
    show(viewed,now,done,active);
  }
- nodes.forEach((n,i)=>n.addEventListener('click',()=>{selected=(selected===i||i===displayIndex)?null:i;refresh();}));
+ nodes.forEach((n,i)=>{
+   const peek=()=>{previewIndex=i;refresh()};
+   const reset=()=>{if(previewIndex===i){previewIndex=null;refresh()}};
+   n.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')peek()});
+   n.addEventListener('pointerleave',reset);
+   n.addEventListener('focus',()=>{if(n.matches(':focus-visible'))peek()});
+   n.addEventListener('blur',reset);
+   n.addEventListener('click',()=>{previewIndex=null;selected=(selected===i||i===displayIndex)?null:i;refresh()});
+ });
  root.querySelectorAll('.road-icon img').forEach(img=>{
    const mark=()=>{if(img.naturalWidth>0)img.parentElement.classList.add('has-image');};
    const fail=()=>{img.remove();};
@@ -455,6 +462,35 @@
  if('ResizeObserver' in window)new ResizeObserver(size).observe(hero);
  else window.addEventListener('resize',size,{passive:true});
 })();
-</script><script src="/assets/jmc-community-live.js?v=1b89a0a6bc5e"></script><script defer src="/assets/jmc-mascot.js?v=2dc3c48d33f9"></script><script defer src="/assets/jmc-votes.js?v=cb24f485e543"></script><script id="jmc-support-anchor-fix">
+</script><script src="/assets/jmc-community-live.js?v=1b89a0a6bc5e"></script><script>
+(()=>{
+ const footer=document.querySelector('.jmc-footer-links');
+ if(!footer)return;
+ const button=document.createElement('button');
+ button.type='button';button.className='jmc-mascot-toggle';button.textContent='Show Character';button.setAttribute('aria-pressed','false');
+ footer.appendChild(button);
+ function loadCharacter(){
+   if(button.disabled)return;
+   button.disabled=true;
+   const script=document.createElement('script');
+   script.src='/assets/jmc-mascot.js?v=2dc3c48d33f9';
+   script.onload=()=>{
+     const toggle=footer.querySelector('.jmc-mascot-toggle:not([disabled])');
+     if(!toggle){button.disabled=false;return}
+     const focus=document.activeElement===button;
+     button.remove();
+     if(toggle.getAttribute('aria-pressed')==='false')toggle.click();
+     if(focus)toggle.focus({preventScroll:true});
+   };
+   script.onerror=()=>{button.disabled=false;script.remove()};
+   document.head.appendChild(script);
+ }
+ button.addEventListener('click',()=>{
+   try{localStorage.setItem('jmc-mascot-visible','yes')}catch{}
+   loadCharacter();
+ });
+ try{if(localStorage.getItem('jmc-mascot-visible')==='yes')loadCharacter()}catch{}
+})();
+</script><script defer src="/assets/jmc-votes.js?v=cb24f485e543"></script><script id="jmc-support-anchor-fix">
 (()=>{let timers=[];const cancel=()=>{timers.forEach(clearTimeout);timers=[]};const align=()=>{if(location.hash!=='#support')return;const heading=document.querySelector('#info .kicker'),nav=document.querySelector('header.nav');if(!heading)return;const top=heading.getBoundingClientRect().top+window.scrollY-(nav?nav.getBoundingClientRect().height:0)-24;window.scrollTo({top:Math.max(0,top),behavior:'instant'})};const schedule=()=>{cancel();if(location.hash!=='#support')return;align();timers=[150,500,1200,2500].map(ms=>setTimeout(align,ms))};window.addEventListener('hashchange',schedule);window.addEventListener('load',schedule,{once:true});for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,cancel,{passive:true});if(document.readyState==='complete')schedule();})();
 </script></body></html>

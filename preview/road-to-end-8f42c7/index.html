@@ -246,8 +246,8 @@
  const starts=data.map(d=>Date.parse(d.start));
  const ends=data.map(d=>d.end?Date.parse(d.end):Number.POSITIVE_INFINITY);
  const last=starts.length-1,dayAfter=Date.parse('2027-01-17T00:00:00-05:00');
- let selected=null,previewIndex=null,displayIndex=0,votingState=null;
- document.addEventListener('jmc:road-voting',e=>{votingState=e.detail;if(votingState&&Number.isFinite(votingState.base)&&Number.isFinite(votingState.end)){ends[0]=starts[1]=votingState.base;ends[1]=votingState.end;}refresh()});
+ let selected=null,previewIndex=null,displayIndex=0,votingState=null;const baselineVoting=[ends[0],starts[1],ends[1]];
+ document.addEventListener('jmc:road-voting',e=>{votingState=e.detail;if(votingState&&Number.isFinite(votingState.base)&&Number.isFinite(votingState.end)){ends[0]=starts[1]=votingState.base;ends[1]=votingState.end;}else{ends[0]=baselineVoting[0];starts[1]=baselineVoting[1];ends[1]=baselineVoting[2];}refresh()});
  const clamp=x=>Math.max(0,Math.min(1,x));
  // The absolute event timestamps above are Eastern time. Only the display is localized.
  const jmcZone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
@@ -428,7 +428,7 @@ async function previewEvents(){
    const a=document.createElement('a'),b=document.createElement('strong'),t=document.createElement('small');a.href='./events/#event/'+encodeURIComponent(e.id);a.style.cssText='display:grid;gap:6px;border:1px solid #314639;padding:20px;border-radius:14px;background:#0c1914;color:white;overflow-wrap:anywhere';b.textContent=e.name;t.style.color='#a1ee57';t.textContent=jmcShow(e.start,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'},true);a.append(b,t);box.append(a)
   });
   if(!box.children.length)box.textContent='No upcoming community events.';
-  const official=q&&q.title==='Nether Hub Design Contest';
+  const official=q&&q.id==='nether-hub';
   const phase=official?(q.effectivePhase||(q.phase==='Auto'?(s.serverNow||Date.now())<q.base?'scheduled':(s.serverNow||Date.now())<q.end?'open':'closed':q.phase)):null;
   document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:official?{phase,base:q.base,end:q.end,mode:q.phase}:null}));
   link.hidden=!official;link.style.display=official?'inline-flex':'none';
@@ -529,4 +529,3 @@ previewEvents();window.addEventListener('pageshow',previewEvents);document.addEv
 </script><script defer src="/assets/jmc-votes.js?v=cb24f485e543"></script><script id="jmc-support-anchor-fix">
 (()=>{let timers=[];const cancel=()=>{timers.forEach(clearTimeout);timers=[]};const align=()=>{if(location.hash!=='#support')return;const heading=document.querySelector('#info .kicker'),nav=document.querySelector('header.nav');if(!heading)return;const top=heading.getBoundingClientRect().top+window.scrollY-(nav?nav.getBoundingClientRect().height:0)-24;window.scrollTo({top:Math.max(0,top),behavior:'instant'})};const schedule=()=>{cancel();if(location.hash!=='#support')return;align();timers=[150,500,1200,2500].map(ms=>setTimeout(align,ms))};window.addEventListener('hashchange',schedule);window.addEventListener('load',schedule,{once:true});for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,cancel,{passive:true});if(document.readyState==='complete')schedule();})();
 </script><script>(()=>{const nav=document.querySelector('header.nav .nav-links');function checkSpacing(){if(!nav.offsetWidth)return;const a=nav.querySelectorAll('a');if(a[1].getBoundingClientRect().left-a[0].getBoundingClientRect().right<2){nav.style.setProperty('gap','0','important');for(const link of a)link.style.setProperty('margin','0 7px','important')}window.removeEventListener('resize',checkSpacing)}checkSpacing();window.addEventListener('resize',checkSpacing)})();</script></body></html>
-

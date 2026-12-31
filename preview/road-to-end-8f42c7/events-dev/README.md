@@ -1,6 +1,6 @@
 # JMC Events preview integration — December 31, 2026
 
-Scope: only `/preview/road-to-end-8f42c7/`. This is not a production release; the existing homepage, authentication, Ledger, Stats, News and Minecraft were not changed. The original public preview is backed up at the immutable baseline Git commit `ec2cf6e9a5f863a90654878fdb77e26ebcd81bec`, on branch `preview-events-backup-20261231`. The prepared implementation is on a separate branch. Never merge or deploy before reviewing this checklist.
+Scope: only `/preview/road-to-end-8f42c7/`. This is not a production release; the existing homepage, authentication, Ledger, Stats, News and Minecraft were not changed. The original public preview is backed up at the immutable baseline Git commit `ec2cf6e9a5f863a90654878fdb77e26ebcd81bec`, on branch `preview-events-backup-20261231`. The prepared implementation is on a separate branch. Never merge or deploy before reviewing this checklist. The second-pass rollout runbook and offline preflight are in rollout/.
 
 ## Design
 
@@ -22,7 +22,7 @@ Scope: only `/preview/road-to-end-8f42c7/`. This is not a production release; th
 ## Test results (isolated)
 The real JavaScript Worker was exercised with the migration in an in-memory SQLite D1-style adapter, mock-auth identities and mock R2. Eight API suites passed. The prepared UI also ran in Chromium against that same Worker: separate sessions submitted images, saw each other's entries, voted, updated the same ballot, and saw results only after publication; the preview homepage followed the shared voting state. The 1440×900 desktop and 390×844 mobile check used actual baseline shared CSS/JS. Initial DOM-ready contest appearance was approximately 200–240 ms locally (not internet or Cloudflare performance). An additional frontend-only fixture suite passed 32 checks. Tests do not use actual players, ballots or the live API.
 
-Real Cloudflare D1/R2, Discord permissions and deployment were not tested because the dashboard required sign-in. The public preview remains unchanged so the existing demo is not replaced with an inoperative backend-dependent frontend.
+The actual Cloudflare account, real Discord permissions and live deployment were not tested because the dashboard required sign-in. The public preview remains unchanged so the existing demo is not replaced with an inoperative backend-dependent frontend.
 
 ## Reproduce
 Run from this bundle root with Node 24+ (built-in SQLite); install Playwright and a supported Chromium binary locally if needed. Set CHROMIUM_PATH to its path.
@@ -36,3 +36,6 @@ The original HTML is in baseline, updated HTML in frontend. The integration test
 A separate Miniflare/workerd test also passed using local Cloudflare D1 and R2 implementations (not the in-memory adapter). It exercised migration, the binding to a fixture auth Worker, upload/persistent object readback, submission, editable ballot, hidden closed results, staff preview, and publication. Run with Miniflare 4 installed: `node --test tests/runtime.test.cjs`. This still does not exercise the actual Cloudflare account or Discord guild.
 
 Git branch: `preview-events-backend-20261231` contains the exact prepared preview pages at their future deployment paths; the implementation and tests are under the preview's `events-dev` directory. The complete downloadable bundle also includes the exact baseline and shared assets, so it is the recommended source for rerunning the browser tests and comparing changes.
+
+## Second pass
+See rollout/DEPLOYMENT.md for the exact preview-only handoff, capacity/cost checks, rollback and offline config validation. The original first-pass implementation is retained in the prior bundle and staging commit. The separate test suites under tests/ and rollout/ cover security regressions, data consistency and representative local scale. Synthetic fixtures remain entirely local.

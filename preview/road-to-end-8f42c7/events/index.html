@@ -35,7 +35,7 @@ footer{margin:0 auto 20px;max-width:1160px;border-top:1px solid var(--line);disp
 dialog.compact{width:min(94vw,490px);padding:22px}dialog .end{justify-content:flex-end}
 .lines{white-space:pre-line}.adminfields{padding:18px;border:1px solid var(--line);border-radius:12px}.adminfields legend{padding:0 8px;color:var(--g)}.adminfields input[type=checkbox]{accent-color:var(--g)}
 .results{margin-top:18px}.placing{padding:10px 0;border-bottom:1px solid var(--line)}.placing strong{display:inline-block;min-width:42px;color:var(--g)}.placing:nth-child(2) strong{color:#ffda75}.placing:nth-child(3) strong{color:#d6e0ec}.placing:nth-child(4) strong{color:#eead78}
-</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
+</style><style>.schedule h3{margin:0;font-size:17px}.schedule .when{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:9px}.when strong{font-size:14px;text-align:right}.schedule .row:not(.spread){display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:9px}.schedule .editEvent{grid-column:1/-1}.schedule .row.rsvps:empty{display:none}.schedule .rsvps:not(:empty){margin-top:16px}.schedule hr{margin:16px 0}.editActions{margin-top:12px}.schedule .editEvent{width:100%;text-align:center;color:var(--g);background:#182d1b;border-color:#456839}.schedule .editEvent:hover{background:#223d23;border-color:var(--g)}.schedule .row.spread{gap:6px}.schedule .rsvp{font-size:12px;color:var(--g);font-weight:700}.adminfields h3{margin-top:18px}</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
 const eventsRootNode=document.getElementById('eventsRoot').attachShadow({mode:'open'});
@@ -81,7 +81,7 @@ const now=()=>Date.now(),past=e=>e.start+60000*e.duration<=now(),manage=e=>!!acc
 function btn(label,act,cls=''){return '<button type="button" class="'+cls+'" onclick="'+act+'">'+label+'</button>'}
 function link(label,path,cls='btn'){return '<a class="'+cls+'" href="#'+path+'">'+label+'</a>'}
 function go(path){pop.close();if(location.hash==='#'+path)render();else location.hash=path}
-function modal(title,body){pop.className="";pop.setAttribute("aria-label",title);pop.innerHTML='<div class="row spread"><h3>'+esc(title)+'</h3>'+btn('Close','pop.close()')+'</div><hr>'+body;if(!pop.open)pop.showModal();pop.scrollTop=0}
+function modal(title,body,showClose=true){pop.className="";pop.setAttribute("aria-label",title);pop.innerHTML='<div class="row spread"><h3>'+esc(title)+'</h3>'+(showClose?btn('Close','pop.close()'):'')+'</div><hr>'+body;if(!pop.open)pop.showModal();pop.scrollTop=0}
 function countdown(t){return '<b data-time="'+t+'"></b>'}
 function tick(){eventsRootNode.querySelectorAll('[data-time]').forEach(el=>{let mins=Math.ceil((+el.dataset.time-now())/60000);el.textContent=mins<=0?'Started':Math.floor(mins/1440)+'d '+Math.floor(mins%1440/60)+'h '+mins%60+'m'})}
 const eventBy=k=>s.events.find(e=>e.id===k),status=e=>e.cancel?'Cancelled':past(e)?'Ended':s.rsvp[e.id]||'';
@@ -111,7 +111,7 @@ function messageBox(reporting,button){
  modal(reporting?'Report event':'Post update','<form id="messageForm"><b>'+esc(e.name)+'</b>'+
  (reporting?select('Reason','reason',['Misleading information','Inappropriate content','Spam','Other']):'')+
  '<label>'+(reporting?'What should staff review?':'Message to attendees')+'<textarea name="message" required maxlength="1500" rows="5"></textarea></label>'+
- '<div class="row end">'+btn('Cancel','pop.close()')+'<button class="primary">'+action+'</button></div></form>');
+ '<div class="row end">'+btn('Cancel','pop.close()')+'<button class="primary">'+action+'</button></div></form>',false);
  pop.className='compact';
  const form=$('messageForm'),input=form.elements.message;input.focus();
  form.onsubmit=ev=>{
@@ -123,11 +123,19 @@ function messageBox(reporting,button){
  }
 }
 function ask(title,body,label,accepted){
- modal(title,'<p>'+esc(body)+'</p><div class="row end">'+btn('Go back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>');
+ modal(title,'<p>'+esc(body)+'</p><div class="row end">'+btn('Go back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>',false);
  pop.className='compact';$('accept').onclick=()=>{pop.close();accepted()}
 }
 function cancelEvent(k){const e=eventBy(k);if(!canPost||!manage(e))return;ask('Cancel event?',e.name,'Cancel event',()=>{e.cancel=true;save();render()})}
-function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>'<img class="face" src="https://mc-heads.net/avatar/'+encodeURIComponent(n)+'/32" alt=""> '+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel"><b>'+fmt(e.start)+'</b><p>'+e.duration+' minutes · '+(e.cancel?'Cancelled':past(e)?'Ended':countdown(e.start))+'</p><div class="row rsvps">'+(!past(e)&&!e.cancel?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row">'+(sample.some(item=>item.id===id)?btn('Copy link','copy(location.origin+location.pathname+location.hash,this)'):'')+btn('Report','messageBox(true,this)')+'</div></div>'+((isStaff||canPost&&manage(e))?'<div class="row">'+link('Edit event','edit/'+id)+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)'):'')+'</div>':'')+'</aside></div>'}
+function scheduleBlock(e){
+ const finish=e.start+e.duration*60000;
+ const item=(label,time)=>'<div class="when"><small>'+label+'</small><strong>'+fmt(time)+'</strong></div>';
+ const status=e.cancel?'Cancelled':past(e)?'Ended':e.start<=now()?'In progress':'Starts in '+countdown(e.start);
+ const voting=e.voteStart!=null&&e.voteEnd!=null;
+ return '<div class="row spread"><h3>Event</h3><span class="rsvp">'+status+'</span></div>'+
+ item('Start',e.start)+item('End',finish)+(voting?'<hr><h3>Voting</h3>'+item('Start',e.voteStart)+item('End',e.voteEnd):'')
+}
+function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>'<img class="face" src="https://mc-heads.net/avatar/'+encodeURIComponent(n)+'/32" alt=""> '+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+'<div class="row rsvps">'+(!past(e)&&!e.cancel?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row">'+(sample.some(item=>item.id===id)?btn('Copy link','copy(location.origin+location.pathname+location.hash,this)'):'')+btn('Report','messageBox(true,this)')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)'):'')+'</div>':'')+'</div></aside></div>'}
 function field(label,k,v='',type='text',extra=''){return '<label>'+label+'<input name="'+k+'" type="'+type+'" value="'+esc(v)+'" '+extra+'></label>'}
 function select(label,k,a,v){return '<label>'+label+'<select name="'+k+'">'+opts(a,v)+'</select></label>'}
 function categories(e){return (Array.isArray(e.cat)?e.cat:[e.cat]).filter(c=>cats.includes(c))}
@@ -158,16 +166,19 @@ function staffFields(e){
  '<div class="row"><label><input type="checkbox" name="featured" '+(e.featured?'checked':'')+'> Featured</label><label><input type="checkbox" name="cancel" '+(e.cancel?'checked':'')+'> Cancelled</label></div>'+
  field('Participants (comma separated)','attendees',e.guests.join(', '))+
  area('Host updates (one per line)','announcements',e.updates.join('\n'))+
+ '<h3>Voting dates</h3><small>Optional. These dates appear on this event only.</small><div class="pair">'+
+ field(jmcZone?'Voting starts':'Voting starts (EST)','voteStart',e.voteStart==null?'':local(e.voteStart),'datetime-local')+
+ field(jmcZone?'Voting ends':'Voting ends (EST)','voteEnd',e.voteEnd==null?'':local(e.voteEnd),'datetime-local')+'</div>'+
  '<h3>Competition results</h3><p>Shown on the event page once the event ends. Leave blank for events without results.</p>'+
  area('Final standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\n'))+
  area('Recap and awards','recap',e.recap||'')+
  '<label><input type="checkbox" name="clearCover"> Remove current cover</label></fieldset>'
 }
 function resultsFor(e){
- if(!past(e)||e.cancel||(!(e.standings||[]).length&&!e.recap))return '';
+ if(!past(e)||(e.voteEnd!=null&&now()<e.voteEnd)||e.cancel||(!(e.standings||[]).length&&!e.recap))return '';
  return '<section class="panel results"><h3>Competition results</h3>'+(e.standings||[]).map((line,i)=>'<div class="placing"><strong>#'+(i+1)+'</strong> '+esc(line)+'</div>').join('')+(e.recap?'<p class="lines">'+esc(e.recap)+'</p>':'')+'</section>'
 }
-function form(e={}){return '<form class="panel" id="eventForm"><h3>'+(e.id?'Edit':'Create')+' event</h3>'+(e.id?'':'<small>You can host up to three upcoming events.</small>')+field('Event name','name',e.name,'text','required maxlength="70"')+'<label>Description<textarea name="desc" required maxlength="1500">'+esc(e.desc||'')+'</textarea></label>'+categoryPicker(e)+'<div class="pair">'+select('Server','server',['Survival','Creative'],e.server)+field(jmcZone?'Starts':'Starts (EST)','date',local(e.start||now()+day),'datetime-local','required')+(isStaff&&e.id?field(jmcZone?'Ends':'Ends (EST)','finish',local(e.start+e.duration*60000),'datetime-local','required'):field('Duration in minutes','duration',e.duration||60,'number','required min="5" max="'+Math.max(e.duration||0,1440)+'"'))+select('Dimension (optional)','dim',['Any','Overworld','Nether','End'],e.dim||'Any')+coordinates(e)+field('Player limit (0 for unlimited)','cap',e.cap||0,'number','required min="0"')+field('Co-hosts, comma separated','co',e.co)+area('Rules','rules',e.rules)+area('Prizes','prize',e.prize)+'</div>'+(!e.id?select('Repeat','repeat',['Once','Weekly (3 dates)','Monthly (3 dates)']):'')+(isStaff&&e.id?staffFields(e):'')+field('Cover image (optional, up to 1 MB)','image','','file','accept="image/png,image/webp,image/jpeg"')+'<div class="row"><button type="submit" class="primary">Save event</button>'+link('Cancel',e.id?'event/'+e.id:'mine')+'</div></form>'}
+function form(e={}){return '<form class="panel" id="eventForm"><h3>'+(e.id?'Edit':'Create')+' event</h3>'+(e.id?'':'<small>You can host up to three upcoming events.</small>')+field('Event name','name',e.name,'text','required maxlength="70"')+'<label>Description<textarea name="desc" required maxlength="1500">'+esc(e.desc||'')+'</textarea></label>'+categoryPicker(e)+'<div class="pair">'+select('Server','server',['Survival','Creative'],e.server)+field(jmcZone?'Starts':'Starts (EST)','date',local(e.start||now()+day),'datetime-local','required')+field(jmcZone?'Ends':'Ends (EST)','finish',local((e.start||now()+day)+(e.duration||60)*60000),'datetime-local','required')+select('Dimension (optional)','dim',['Any','Overworld','Nether','End'],e.dim||'Any')+coordinates(e)+field('Player limit (0 for unlimited)','cap',e.cap||0,'number','required min="0"')+field('Co-hosts, comma separated','co',e.co)+area('Rules','rules',e.rules)+area('Prizes','prize',e.prize)+'</div>'+(!e.id?select('Repeat','repeat',['Once','Weekly (3 dates)','Monthly (3 dates)']):'')+(isStaff&&e.id?staffFields(e):'')+field('Cover image (optional, up to 1 MB)','image','','file','accept="image/png,image/webp,image/jpeg"')+'<div class="row"><button type="submit" class="primary">Save event</button>'+link('Cancel',e.id?'event/'+e.id:'mine')+'</div></form>'}
 function read(f){return new Promise((ok,fail)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(f)})}
 async function savePost(ev){
 ev.preventDefault();
@@ -187,6 +198,10 @@ if(xyz.some(Boolean)){
 }
 o.coords=xyz.some(Boolean)?xyz.map(Number).join(', '):'';
 delete o.X;delete o.Y;delete o.Z;
+o.duration=(parseInput(o.finish)-(+t))/60000;
+if(!Number.isFinite(o.duration)||o.duration<=0)return fail('Choose an end after the start.',f.elements.finish);
+if(!staffEdit&&(o.duration<5||o.duration>Math.max(1440,old?old.duration:0)))return fail('Choose an event length between 5 minutes and 24 hours.',f.elements.finish);
+delete o.finish;
 if(staffEdit){
  const lines=v=>v.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  o.host=o.host.trim();if(!o.host)return fail('Enter an owner.',f.elements.host);
@@ -195,8 +210,11 @@ if(staffEdit){
  o.guests=[...new Set(o.attendees.split(',').map(x=>x.trim()).filter(Boolean))];
  o.featured=data.has('featured');o.cancel=data.has('cancel');
  o.standings=lines(o.standingText);o.recap=o.recap.trim();o.updates=lines(o.announcements);
- o.duration=(parseInput(o.finish)-(+t))/60000;
- if(!Number.isFinite(o.duration)||o.duration<=0)return fail('Choose an end after the start.',f.elements.finish);
+ if(Boolean(o.voteStart)!==Boolean(o.voteEnd))return fail('Enter both voting dates or clear both.',o.voteStart?f.elements.voteEnd:f.elements.voteStart);
+ if(o.voteStart){
+  o.voteStart=parseInput(o.voteStart);o.voteEnd=parseInput(o.voteEnd);
+  if(!Number.isFinite(o.voteStart)||!Number.isFinite(o.voteEnd)||o.voteEnd<=o.voteStart)return fail('Voting must end after it starts.',f.elements.voteEnd);
+ }else{o.voteStart=null;o.voteEnd=null}
  for(const k of ['finish','attendees','announcements','standingText'])delete o[k];
 }
 if(!Number.isFinite(+t)||(!staffEdit&&+t<=now()))return fail('Choose a start time in the future.',f.elements.date);
@@ -269,6 +287,9 @@ let voting=phases.includes(route)||route==='voting';renderTabs();
 app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?'<h2>Hosting</h2>'+rows(up().filter(manage))+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id])):route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?'<h2>Past events</h2>'+pastRows()+(s.archive&&s.archive.length?'<h2>Competition archive</h2>':'')+(s.archive||[]).map(a=>'<div class="panel"><h3>'+esc(a.title)+'</h3>'+a.entries.map((e,i)=>{let r=a.votes.indexOf(i);return '<p>'+esc(e.name+' · '+e.host)+' · '+((a.custom?0:[24,15,31,9,18,11][i]||0)+(r<0?0:3-r))+' pts</p>'}).join('')+'</div>').join(''):overview();
 if(route==='community')listing();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
+ let span=parseInput(fields.finish.value)-parseInput(fields.date.value);
+ fields.date.onchange=()=>{const t=parseInput(fields.date.value);if(Number.isFinite(t)&&span>0)fields.finish.value=local(t+span)};
+ fields.finish.onchange=()=>{const diff=parseInput(fields.finish.value)-parseInput(fields.date.value);if(diff>0)span=diff};
  if(fields.host)fields.host.addEventListener('input',()=>{if(fields.owner.value===eventBy(id).owner)fields.owner.value=''});
  $('eventForm').addEventListener('submit',savePost);
 }$('newEvent').hidden=!canPost||['create','edit'].includes(route)}

@@ -81,7 +81,7 @@ dialog.picker{position:fixed;top:50%!important;left:50%;right:auto;bottom:auto;m
 #app .entryActions .entryWithdraw{color:#d7e0d8;border-color:#46584f}
 #app .entryPoints{margin-top:auto;padding-top:8px}
 @media(max-width:620px){#app article.entryCard>.body{padding:14px}#app .entryActions button{flex:1;min-width:0;white-space:normal}}
-.entryPhotoList{display:grid;gap:8px;margin-top:12px}.entryPhotoRow{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:8px}.entryPhotoRow img{width:64px;height:48px;object-fit:cover;border-radius:5px}.entryPhotoRow span{flex:1;min-width:0;overflow-wrap:anywhere}.entryPhotoRow button{min-height:38px;font-size:13px;padding:6px 10px;flex:none}
+.entryPhotoList{display:grid;gap:8px;margin-top:12px}.entryPhotoRow{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:8px}.entryPhotoRow.isCover{border-color:var(--controlBorder);background:var(--controlBg)}.entryPhotoRow img{width:64px;height:48px;object-fit:cover;border-radius:5px}.entryPhotoRow .entryPhotoLabel{min-width:0;overflow-wrap:anywhere}.entryPhotoLabel strong{display:block;color:var(--text)}.entryPhotoRow.isCover .entryPhotoLabel strong{color:var(--greenText)}.entryPhotoLabel small{display:block;overflow-wrap:anywhere}.entryPhotoActions{display:flex;align-items:center;gap:6px;justify-content:flex-end}.entryPhotoRow button{min-height:38px;font-size:13px;padding:6px 10px;white-space:nowrap}.entryPhotoRow .coverSelect{color:var(--greenText)}@media(max-width:520px){.entryPhotoRow{grid-template-columns:64px minmax(0,1fr)}.entryPhotoActions{grid-column:1/-1}.entryPhotoActions button{min-height:40px;flex:1}}
 
 /* Event action panel: same aligned grid for guests, members and staff. */
 #app .schedule .eventVoteButton{display:flex;width:100%;justify-content:center;margin:14px 0 16px;min-height:44px}
@@ -801,11 +801,13 @@ function showEntryPhotos(form){
  const queue=entryPhotoQueues.get(form)||[],box=form.querySelector('[data-entry-photos]'),input=form.elements.images;
  box.replaceChildren();
  queue.forEach((item,i)=>{
-  const row=document.createElement('div');row.className='entryPhotoRow';
-  const label=document.createElement('span');label.textContent=(i===0?'Cover · ':'Photo '+(i+1)+' · ')+(item.file?item.file.name:'Existing photo');
-  if(item.url){const img=document.createElement('img');img.src=src(item.url);img.alt='';row.append(img)}
-  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove photo '+(i+1));remove.addEventListener('click',()=>{queue.splice(i,1);showEntryPhotos(form)});
-  row.append(label,remove);box.append(row)
+  const row=document.createElement('div');row.className='entryPhotoRow'+(i===0?' isCover':'');
+  const img=document.createElement('img');img.alt='';if(item.url)img.src=src(item.url);else{const u=URL.createObjectURL(item.file);img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u}
+  const label=document.createElement('div');label.className='entryPhotoLabel';const title=document.createElement('strong');title.textContent=i===0?'✓ Cover photo':'Photo '+(i+1);const detail=document.createElement('small');detail.textContent=item.file?item.file.name:'Existing photo';label.append(title,detail);
+  const actions=document.createElement('div');actions.className='entryPhotoActions';
+  if(i!==0){const cover=document.createElement('button');cover.type='button';cover.className='coverSelect';cover.textContent='Set as cover';cover.setAttribute('aria-label','Set photo '+(i+1)+' as cover');cover.addEventListener('click',()=>{if(form.querySelector('.primary').disabled)return;queue.unshift(queue.splice(i,1)[0]);showEntryPhotos(form);box.querySelector('.isCover button')?.focus()});actions.append(cover)}
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove photo '+(i+1));remove.addEventListener('click',()=>{if(form.querySelector('.primary').disabled)return;queue.splice(i,1);showEntryPhotos(form)});actions.append(remove);
+  row.append(img,label,actions);box.append(row)
  });
  form.querySelector('[data-photo-count]').textContent=queue.length+' / 6 photos';
  input.disabled=queue.length>=6;
@@ -813,7 +815,7 @@ function showEntryPhotos(form){
 function entry(k){
  if(!editable(k))return;
  const e=byEntry(contest(),k);
- modal(e?'Edit entry':'Submit entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+'<div data-entry-photos class="entryPhotoList"></div>'+field('Add photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. First photo is the cover.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save changes':'Submit entry')+'</button></div></form>',false);
+ modal(e?'Edit entry':'Submit entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+'<div data-entry-photos class="entryPhotoList"></div>'+field('Add photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. Choose Set as cover on any photo to change the preview image.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save changes':'Submit entry')+'</button></div></form>',false);
  const form=pop.querySelector('form'),input=form.elements.images,queue=(e?.photos||[]).map(url=>({url}));
  entryPhotoQueues.set(form,queue);
  input.addEventListener('change',()=>{

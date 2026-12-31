@@ -28,6 +28,45 @@ export async function verifyReminderBot(env){
 const update=async(env,j,status,next=0)=>run(env,'UPDATE reminder_deliveries SET status=?,next_attempt=? WHERE account_id=? AND kind=? AND target=? AND deadline=? AND slot=? AND status=\'claimed\'',status,next,...keys(j));
 const pause=async(env,n,message)=>run(env,'UPDATE reminder_runtime SET blocked_until=max(blocked_until,?),last_status=? WHERE id=1',n,message);
 const stamp=async(env,n,message)=>run(env,'UPDATE reminder_runtime SET last_run=?,last_status=? WHERE id=1',n,message);
+// Explicit owner-only diagnostic. It never creates a publication, an event, or a subscription.
+export async function sendTestReminder(env,a,check){
+ const OWNER='439974580665188363';
+ check(a?.isStaff&&a.id===OWNER,'Owner permission required.',403);
+ check(usable(env),'Configure the JMC Discord bot first.',409);
+ const settings=await config(env);
+ check(settings?.enabled,'Enable Discord delivery first.',409);
+ const now=Date.now(),j={account_id:OWNER,kind:'test',target:'owner',deadline:now,slot:'manual'};
+ // One attempt per minute, including ambiguous network failures, with an atomic D1 claim.
+ const claim=await run(env,`INSERT INTO reminder_deliveries(account_id,kind,target,deadline,slot,status,created)
+ SELECT ?,?,?,?,?,'claimed',? WHERE NOT EXISTS(SELECT 1 FROM reminder_deliveries WHERE account_id=? AND kind='test' AND created>?)`,...keys(j),now,OWNER,now-MIN);
+ check(claim.meta.changes===1,'Wait one minute before sending another test.',429);
+ let stage='verify',success=false,error='Could not verify the JMC bot or membership.',code=503;
+ try{
+  const bot=await discord(env,'/users/@me');
+  if(bot.id!==env.JMC_REMINDER_BOT_ID||!bot.bot)throw Error('bot mismatch');
+  const guild=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID);
+  if(guild.id!==env.JMC_REMINDER_GUILD_ID)throw Error('guild mismatch');
+  const roles=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/roles');
+  const permitted=new Set(roles.filter(r=>['Admin','Moderator','Helper'].includes(r.name)).map(r=>r.id));
+  const timeout=new Set(roles.filter(r=>['timeout','timedout'].includes(String(r.name).toLowerCase().replace(/[\s_-]+/g,''))).map(r=>r.id));
+  const member=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/members/'+OWNER);
+  if(member.user?.id!==OWNER||member.user?.bot||member.pending||!Array.isArray(member.roles)||!member.roles.some(r=>permitted.has(r))||member.roles.some(r=>timeout.has(r))||(member.communication_disabled_until&&Date.parse(member.communication_disabled_until)>Date.now()))throw Error('membership invalid');
+  stage='channel';
+  const dm=await discord(env,'/users/@me/channels',{recipient_id:OWNER});
+  if(!SNOW.test(dm.id||'')||dm.type!==1||!Array.isArray(dm.recipients)||dm.recipients.length!==1||dm.recipients[0]?.id!==OWNER)throw Error('recipient mismatch');
+  if(!(await config(env))?.enabled)throw Error('delivery disabled');
+  stage='message';
+  await discord(env,'/channels/'+dm.id+'/messages',{content:'JMC test notification: Your Discord notifications are working. This is a private test sent only to your account.\nManage notifications: '+SITE+'/events/#notifications',allowed_mentions:{parse:[]},flags:4,nonce:crypto.randomUUID().replace(/-/g,'').slice(0,24),enforce_nonce:true});
+  success=true;
+ }catch(e){
+  if(e.status===429){error='Discord is rate limiting requests. Wait before trying again.';code=429}
+  else if(e.status===403||e.status===404){error='Discord could not deliver the test. Check your DM settings and server membership.';code=409}
+  else if(stage==='message')error='Discord did not confirm delivery. Check your DMs before retrying.';
+  else if(stage==='channel')error='Could not verify your private Discord DM channel.';
+ }
+ await update(env,j,success?'sent':'failed');
+ check(success,error,code);
+}
 const dueSQL=`WITH slots(kind,slot,lead) AS (
  SELECT 'event','long',long_minutes FROM reminder_settings WHERE id=1 AND enabled=1
  UNION ALL SELECT 'event','short',short_minutes FROM reminder_settings WHERE id=1 AND enabled=1
@@ -135,4 +174,5 @@ export async function runReminders(env,now=Date.now()){
  await run(env,"DELETE FROM reminder_preferences WHERE length(target)=36 AND EXISTS(SELECT 1 FROM events e WHERE e.id=reminder_preferences.target AND (e.removed=1 OR e.cancel=1 OR e.start+e.duration*60000<?))",now-86400000);
 }
 export {usable as remindersConfigured};
+
 

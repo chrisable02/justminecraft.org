@@ -50,7 +50,7 @@ async function account(request,env){
  check(u&&typeof u.id==='string'&&ACCOUNT.test(u.id)&&Array.isArray(u.roles)&&u.roles.every(r=>typeof r==='string'||r&&typeof r.name==='string'),'Account verification unavailable.',503);
  const roles=u.roles.map(r=>norm(r.name||r)),active=u.in_jmc_discord===true&&!roles.some(r=>['timeout','timedout'].includes(r));
  const canPost=active&&roles.includes('whitelisted');
- const isStaff=active&&u.roles.some(r=>['Admin','Moderator','Helper'].includes(r.name||r));
+ const isStaff=active&&u.id==='439974580665188363'&&u.roles.some(r=>['Admin','Moderator','Helper'].includes(r.name||r));
  return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost,isStaff,canVote:canPost,canReport:canPost||isStaff,canAttend:canPost||isStaff};
 }
 async function official(env){return first(env,'SELECT * FROM competitions WHERE event_id IS NULL AND archived=0')}

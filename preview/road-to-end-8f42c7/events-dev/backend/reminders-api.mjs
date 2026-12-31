@@ -1,3 +1,4 @@
+import {CATEGORIES} from './notification-categories.mjs';
 import {remindersConfigured,verifyReminderBot} from './reminders.mjs';
 const db=(env,s,...args)=>env.EVENTS_DB.prepare(s).bind(...args);
 const first=(env,s,...args)=>db(env,s,...args).first();
@@ -7,7 +8,7 @@ export async function reminderState(env,a,staff){
  if(!a)return undefined;
  const settings=await first(env,'SELECT * FROM reminder_settings WHERE id=1');
  const rows=await all(env,'SELECT target FROM reminder_preferences WHERE account_id=?',a.id);
- const r={enabled:!!settings.enabled,configured:remindersConfigured(env),targets:rows.map(r=>r.target),longMinutes:settings.long_minutes,shortMinutes:settings.short_minutes,votingMinutes:settings.voting_minutes};
+ const r={categoriesVersion:2,enabled:!!settings.enabled,configured:remindersConfigured(env),targets:rows.map(r=>r.target),longMinutes:settings.long_minutes,shortMinutes:settings.short_minutes,votingMinutes:settings.voting_minutes};
  if(staff&&a.isStaff){const runtime=await first(env,'SELECT last_run,last_status FROM reminder_runtime WHERE id=1');r.admin={revision:settings.revision,lastRun:runtime.last_run,lastStatus:runtime.last_status}}
  return r
 }
@@ -15,7 +16,7 @@ export async function changeReminder(env,a,b,check){
  check(a,'Sign in to JMC.',401);
  check(typeof b.enabled==='boolean','Invalid preference.');
  const t=b.target;
- check(t==='all'||t==='official'||typeof t==='string'&&/^[0-9a-f-]{36}$/.test(t),'Invalid reminder.');
+ check(t==='all'||CATEGORIES.includes(t)||typeof t==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(t),'Invalid reminder.');
  if(!b.enabled){
   if(t==='all')await run(env,'DELETE FROM reminder_preferences WHERE account_id=?',a.id);
   else await run(env,'DELETE FROM reminder_preferences WHERE account_id=? AND target=?',a.id,t);
@@ -23,7 +24,7 @@ export async function changeReminder(env,a,b,check){
  }
  check(a.canAttend,'Active Whitelisted membership required.',403);
  check(t!=='all','Choose a specific reminder.');
- if(t!=='official'){
+ if(!CATEGORIES.includes(t)){
   const eligible=await first(env,'SELECT 1 AS yes FROM events e JOIN rsvp r ON e.id=r.event_id AND r.account_id=? WHERE e.id=? AND e.removed=0 AND e.cancel=0 AND e.start>?',a.id,t,Date.now());
   check(eligible,'RSVP to this upcoming event before subscribing.',409)
  }
@@ -39,3 +40,4 @@ export async function changeReminderSettings(env,a,b,check){
  const r=await run(env,'UPDATE reminder_settings SET enabled=?,long_minutes=?,short_minutes=?,voting_minutes=?,revision=revision+1 WHERE id=1 AND revision=?',+b.enabled,b.longMinutes,b.shortMinutes,b.votingMinutes,b.revision);
  check(r.meta.changes===1,'Reminder settings changed. Refresh and try again.',409)
 }
+

@@ -15,7 +15,7 @@ let guest=get(session,GUEST);
 if(!guestOptions.includes(guest)){
  const roll=Math.random();guest=roll<.46?'steve':roll<.92?'alex':'herobrine';put(session,GUEST,guest);
 }
-let enabled=get(local,PREF)==='yes'||(get(local,PREF)!=='no'&&!motion.matches);
+let enabled=get(local,PREF)==='yes';
 const el=document.createElement('div');el.id='jmc-mascot';el.setAttribute('role','group');el.setAttribute('aria-label','Minecraft character');
 const canvas=document.createElement('canvas');canvas.width=112;canvas.height=128;canvas.setAttribute('aria-hidden','true');el.appendChild(canvas);
 const hitArea=document.createElement('div');hitArea.className='jmc-mascot-hit-area';hitArea.hidden=true;el.appendChild(hitArea);
@@ -434,7 +434,17 @@ toggle.addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',resume);
 window.addEventListener('resize',()=>{width=window.innerWidth;measureMascot();const [left,right]=bounds();x=Math.max(left,Math.min(right,x));renderCurrent()},{passive:true});
-motion.addEventListener('change',()=>{if(get(local,PREF)===null){enabled=!motion.matches;setToggle()}resume()});
+motion.addEventListener('change',resume);
+function syncPreference(){
+ if(clearing)return;
+ const next=get(local,PREF)==='yes';
+ if(next===enabled)return;
+ enabled=next;setToggle();
+ if(enabled){resume();personalSkin(window.jmcMascotIdentity)}
+ else{identityToken++;stop();clearTimeout(reducedReset)}
+}
+window.addEventListener('storage',event=>{if(event.key===PREF||event.key===null)syncPreference()});
+window.addEventListener('pageshow',syncPreference);
 let started=false,starting=false;
 function startMascot(){if(started||starting||!enabled||document.hidden)return;starting=true;guestSkin().then(g=>{if(!atlas)applySkin(g,guest==='alex',guest);started=true;starting=false;resume();if(window.jmcMascotIdentity)personalSkin(window.jmcMascotIdentity)}).catch(()=>{starting=false});}
 document.addEventListener('jmc:stats-auth',()=>{if(started)personalSkin(window.jmcMascotIdentity)});

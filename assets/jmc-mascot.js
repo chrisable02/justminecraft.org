@@ -29,10 +29,7 @@ if(clearing)enabled=true;
 if(!clearing){document.body.appendChild(el);document.body.appendChild(effects)}
 const ctx=canvas.getContext('2d');
 if(!ctx){el.remove();effects.remove();return}
-const footer=document.querySelector('.jmc-footer-links');
-const toggle=document.createElement('button');toggle.type='button';toggle.className='jmc-mascot-toggle';
-if(footer&&!clearing)footer.appendChild(toggle);
-const setToggle=()=>{toggle.textContent=enabled?'Hide Character':'Show Character';toggle.setAttribute('aria-pressed',String(enabled));el.hidden=!enabled;effects.hidden=!enabled;if(!enabled)effects.replaceChildren()};
+const setToggle=()=>{el.hidden=!enabled;effects.hidden=!enabled;if(!enabled)effects.replaceChildren()};
 setToggle();
 
 function image(url,cors=false){
@@ -428,10 +425,7 @@ function resume(){
  if(motion.matches){kind='idle';age=0;renderCurrent();return}
  renderCurrent();warmFrames();wakeLoop();
 }
-toggle.addEventListener('click',()=>{
- enabled=!enabled;put(local,PREF,enabled?'yes':'no');setToggle();
- if(enabled){resume();personalSkin(window.jmcMascotIdentity)}else{identityToken++;stop();clearTimeout(reducedReset)}
-});
+window.addEventListener('jmc:mini-change',syncPreference);
 document.addEventListener('visibilitychange',resume);
 window.addEventListener('resize',()=>{width=window.innerWidth;measureMascot();const [left,right]=bounds();x=Math.max(left,Math.min(right,x));renderCurrent()},{passive:true});
 motion.addEventListener('change',resume);

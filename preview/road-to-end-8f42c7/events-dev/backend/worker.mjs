@@ -95,7 +95,7 @@ async function state(env,a,staff){
    for(const r of ranks.get(c.id)||[])points[r.entry_id]=r.points;
    order.sort((x,y)=>points[y]-points[x]||x.localeCompare(y));
   }
-  return {id:c.id,title:c.title,base:c.base,end:c.end,phase:c.phase,effectivePhase,revision:c.revision,entries:en.map(e=>({id:e.id,owner:!archived&&(staff||a?.id===e.owner)?e.owner:undefined,name:e.name,host:e.host,desc:e.desc,photos:parse(e.photos),revision:e.revision})),order,votes:ballot?parse(ballot.choices).filter(id=>order.includes(id)):[],ballotRevision:ballot?.revision||0,...(visible?{points,ballotCount:counts.get(c.id)||0}:{})}
+  return {id:c.id,title:c.title,base:c.base,end:c.end,phase:c.phase,effectivePhase,revision:c.revision,...(!c.event_id&&!archived?{featuredBanner:{tag:c.featured_tag??'Season 7 · Official JMC Event',title:c.featured_title??'',description:c.featured_description??(c.id==='nether-hub'?'Submit your Nether hub design in Creative. The winning design will be used in Survival.':'View entries, voting dates and results.')}}:{}),entries:en.map(e=>({id:e.id,owner:!archived&&(staff||a?.id===e.owner)?e.owner:undefined,name:e.name,host:e.host,desc:e.desc,photos:parse(e.photos),revision:e.revision})),order,votes:ballot?parse(ballot.choices).filter(id=>order.includes(id)):[],ballotRevision:ballot?.revision||0,...(visible?{points,ballotCount:counts.get(c.id)||0}:{})}
  };
  const byId=new Map;
  const activeEventIds=new Set(eventRows.filter(e=>!e.cancel).map(e=>e.id));
@@ -289,6 +289,14 @@ async function settings(env,a,b){
  const out=await env.EVENTS_DB.batch([q,audit(env,a,'competition.settings',c.id,{phase,base,end,title},true)]);
  ensureChanged(out[0]);
 }
+async function featured(env,a,b){
+ requireStaff(a);const c=await comp(env,b.competitionId);
+ check(c.event_id===null,'Only the official competition has a featured banner.',400);
+ check(expectedRevision(b,c.revision)===c.revision,'Competition changed in another session. Refresh and try again.',409);
+ const tag=txt(b.tag,80),title=txt(b.title,90),description=txt(b.description,350);
+ const q=db(env,'UPDATE competitions SET featured_tag=?,featured_title=?,featured_description=?,revision=revision+1,updated=? WHERE id=? AND revision=? AND event_id IS NULL AND archived=0',tag,title,description,Date.now(),c.id,c.revision);
+ const out=await env.EVENTS_DB.batch([q,audit(env,a,'competition.featured',c.id,{tag,title,description},true)]);ensureChanged(out[0]);
+}
 async function archiveCompetition(env,a,b){
  requireStaff(a);const c=await comp(env,b.competitionId);check(c.phase==='results','Publish results before archiving.',409);
  const q=db(env,"UPDATE competitions SET archived=1,revision=revision+1,updated=? WHERE id=? AND phase='results' AND archived=0",Date.now(),c.id);
@@ -457,6 +465,7 @@ async function action(request,env,a,url){
   case 'entry.withdraw':await withdrawEntry(env,a,b);break;
   case 'ballot.save':await ballot(env,a,b);break;
   case 'competition.settings':await settings(env,a,b);break;
+   case 'competition.featured':await featured(env,a,b);break;
   case 'competition.archive':await archiveCompetition(env,a,b);break;
   case 'competition.new':await newCompetition(env,a,b);break;
   default:fail(400,'Unknown action.')

@@ -464,33 +464,18 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
 })();
 </script><script src="/assets/jmc-community-live.js?v=1b89a0a6bc5e"></script><script>
 (()=>{
- const footer=document.querySelector('.jmc-footer-links');
- if(!footer)return;
- const button=document.createElement('button');
- button.type='button';button.className='jmc-mascot-toggle';button.textContent='Show Character';button.setAttribute('aria-pressed','false');
- footer.appendChild(button);
- function loadCharacter(){
-   if(button.disabled)return;
-   button.disabled=true;
-   const script=document.createElement('script');
-   script.src='/assets/jmc-mascot.js?v=6dea851793d3';
-   script.onload=()=>{
-     const toggle=footer.querySelector('.jmc-mascot-toggle:not([disabled])');
-     if(!toggle){button.disabled=false;return}
-     const focus=document.activeElement===button;
-     button.remove();
-     try{if(toggle.getAttribute('aria-pressed')==='false'&&localStorage.getItem('jmc-mascot-visible')==='yes')toggle.click()}catch{}
-     if(focus)toggle.focus({preventScroll:true});
-   };
-   script.onerror=()=>{button.disabled=false;script.remove()};
-   document.head.appendChild(script);
+ let loading=false;
+ function syncCharacter(){
+  try{if(localStorage.getItem('jmc-mascot-visible')!=='yes')return}catch{return}
+  if(loading||document.getElementById('jmc-mascot'))return;
+  loading=true;
+  const script=document.createElement('script');
+  script.src='/assets/jmc-mascot.js?v=6dea851793d3';
+  script.onerror=()=>{loading=false;script.remove()};
+  document.head.appendChild(script);
  }
- button.addEventListener('click',()=>{
-   try{localStorage.setItem('jmc-mascot-visible','yes')}catch{}
-   loadCharacter();
- });
- function syncCharacter(){try{if(button.isConnected&&localStorage.getItem('jmc-mascot-visible')==='yes')loadCharacter()}catch{}}
-window.addEventListener('storage',syncCharacter);window.addEventListener('pageshow',syncCharacter);syncCharacter();
+ for(const change of ['storage','pageshow','jmc:mini-change'])window.addEventListener(change,syncCharacter);
+ syncCharacter();
 })();
 </script><script defer src="/assets/jmc-votes.js?v=cb24f485e543"></script><script id="jmc-support-anchor-fix">
 (()=>{let timers=[];const cancel=()=>{timers.forEach(clearTimeout);timers=[]};const align=()=>{if(location.hash!=='#support')return;const heading=document.querySelector('#info .kicker'),nav=document.querySelector('header.nav');if(!heading)return;const top=heading.getBoundingClientRect().top+window.scrollY-(nav?nav.getBoundingClientRect().height:0)-24;window.scrollTo({top:Math.max(0,top),behavior:'instant'})};const schedule=()=>{cancel();if(location.hash!=='#support')return;align();timers=[150,500,1200,2500].map(ms=>setTimeout(align,ms))};window.addEventListener('hashchange',schedule);window.addEventListener('load',schedule,{once:true});for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,cancel,{passive:true});if(document.readyState==='complete')schedule();})();

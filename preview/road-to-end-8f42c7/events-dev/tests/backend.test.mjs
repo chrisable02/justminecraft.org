@@ -163,3 +163,129 @@ test('recurrence creates only three events, concurrent limits and custom competi
  await s.entry('b','Custom build',id);
  assert.equal((await s.state('b')).events.find(e=>e.id===id).competition.entries.length,1);
 });
+test('stale competing ballot revisions cannot overwrite a newer ballot; duplicate retries remain one record',async()=>{
+ const s=suite(),a=await s.entry('a','A'),firstId=a.competition.entries[0].id;
+ const b=await s.entry('b','B'),secondId=b.competition.entries.find(x=>x.name==='B').id;
+ await s.mode('open');
+ assert.equal((await s.state('a')).competition.ballotRevision,0);
+ await s.action('a',{action:'ballot.save',choices:[firstId],expectedRevision:0});
+ assert.equal((await s.state('a')).competition.ballotRevision,1);
+ await s.action('a',{action:'ballot.save',choices:[secondId],expectedRevision:0},409);
+ const outcomes=await Promise.allSettled([s.action('a',{action:'ballot.save',choices:[secondId],expectedRevision:1}),s.action('a',{action:'ballot.save',choices:[firstId],expectedRevision:1})]);
+ assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
+ const latest=(await s.state('a')).competition;
+ assert.equal(latest.ballotRevision,2);assert.equal(s.conn.prepare('SELECT count(*) n FROM ballots').get().n,1);
+ assert.equal((await s.state('b')).competition.ballotRevision,0);
+});
+test('entry, event and competition stale revision guards; stale writes create no audit',async()=>{
+ const s=suite(),d=await s.entry('a','A'),entry=d.competition.entries[0],photo=entry.photos[0];
+ await s.action('a',{action:'entry.save',id:entry.id,name:'Newer',host:'A',desc:'x',photos:[photo],expectedRevision:entry.revision});
+ const count=()=>s.conn.prepare("SELECT count(*) n FROM history").get().n;
+ let before=count();
+ await s.action('a',{action:'entry.save',id:entry.id,name:'Stale',host:'A',desc:'x',photos:[photo],expectedRevision:entry.revision},409);
+ await s.action('a',{action:'entry.withdraw',id:entry.id,expectedRevision:entry.revision},409);
+ assert.equal(count(),before);
+ const event=await s.event('a'),eid=event.savedEventId,e=event.events.find(x=>x.id===eid);
+ await s.action('a',{action:'event.save',id:eid,event:s.attrs({name:'Newest',revision:e.revision})});
+ before=count();
+ await s.action('a',{action:'event.save',id:eid,event:s.attrs({name:'Older',revision:e.revision})},409);
+ assert.equal(count(),before);
+ const comp=(await s.state('admin',true)).competition;
+ await s.mode('scheduled');
+ before=count();
+ await s.action('admin',{action:'competition.settings',phase:'open',base:Date.now()+10000,end:Date.now()+20000,title:'Stale',expectedRevision:comp.revision},409);
+ assert.equal(count(),before);
+});
+test('waitlist promotes FIFO atomically on capacity raise and departure',async()=>{
+ const s=suite(),event=await s.event('a'),id=event.savedEventId;
+ await s.action('a',{action:'rsvp',id,status:'Going'});
+ await s.action('b',{action:'rsvp',id,status:'Going'});
+ await s.action('c',{action:'rsvp',id,status:'Going'});
+ assert.equal((await s.state('c')).rsvp[id],'Waitlisted');
+ await s.action('a',{action:'event.save',id,event:s.attrs({cap:2})});
+ assert.equal((await s.state('b')).rsvp[id],'Going');assert.equal((await s.state('c')).rsvp[id],'Waitlisted');
+ await Promise.all([s.action('a',{action:'rsvp',id,status:'Leave'}),s.action('eventTeam',{action:'rsvp',id,status:'Going'})]);
+ const state=await s.state('c');
+ assert.equal(state.rsvp[id],'Going');
+ assert.equal(state.events[0].guests.length,2);
+ assert.equal((await s.state('eventTeam')).rsvp[id],'Waitlisted');
+});
+test('cancel abuse, ended-event resurrection, owner quota and host update flood blocked',async()=>{
+ const s=suite();const created=await s.event('a'),id=created.savedEventId;
+ s.conn.prepare('UPDATE events SET start=?,duration=5 WHERE id=?').run(Date.now()-3600000,id);
+ await s.action('a',{action:'event.save',id,event:s.attrs()},409);
+ for(let i=0;i<3;i++)await s.event('a');
+ await s.action('a',{action:'event.save',event:s.attrs()},409);
+ // Seed local-only old cancelled events to exercise persisted daily quota.
+ s.conn.prepare('UPDATE events SET cancel=1 WHERE owner=?').run(members.a.id);
+ for(let i=4;i<12;i++){const d=await s.event('a');s.conn.prepare('UPDATE events SET cancel=1 WHERE id=?').run(d.savedEventId)}
+ await s.action('a',{action:'event.save',event:s.attrs()},429);
+ const b=await s.event('b'),bid=b.savedEventId;
+ for(let i=0;i<30;i++)await s.action('b',{action:'event.update',id:bid,message:'Update '+i});
+ await s.action('b',{action:'event.update',id:bid,message:'Too many'},409);
+});
+test('voted event cannot be concealed by host, staff moderation retains ballots',async()=>{
+ const s=suite(),d=await s.event('a'),id=d.savedEventId;
+ const base=Date.now()+86400000,end=base+86400000;
+ await s.action('admin',{action:'event.save',id,event:s.attrs({voteStart:base,voteEnd:end,host:'Alice',owner:members.a.id})});
+ await s.entry('b','Custom design',id);
+ const cid=(await s.state('b')).events.find(e=>e.id===id).competition.entries[0].id;
+ await s.action('admin',{action:'competition.settings',competitionId:id,title:'Custom',base,end,phase:'open'});
+ await s.action('b',{action:'ballot.save',competitionId:id,choices:[cid]});
+ await s.action('a',{action:'event.cancel',id},409);
+ await s.action('a',{action:'event.save',id,event:s.attrs({start:Date.now()+172800000})},409);
+ await s.action('mod',{action:'event.cancel',id},200,true);
+ assert.equal(s.conn.prepare('SELECT count(*) n FROM ballots WHERE competition_id=?').get(id).n,1);
+ assert.equal((await s.state()).events[0].competition,undefined);
+});
+test('staff may review legitimate unpublished legacy recap but public cannot see it; grouped DB snapshot scales',async()=>{
+ const s=suite(),created=await s.event('a'),id=created.savedEventId;
+ const edited=await s.action('admin',{action:'event.save',id,event:s.attrs({recap:'Private pending recap',standings:['Private result']})},200,true);
+ assert.equal(edited.events[0].recap,'Private pending recap'); assert.deepEqual(edited.events[0].standings,['Private result']);
+ assert.equal((await s.state('a')).events[0].recap,'');assert.deepEqual((await s.state()).events[0].standings,[]);
+ for(let i=0;i<75;i++){
+  s.conn.prepare("INSERT INTO competitions(id,title,base,end,phase,archived,created,updated) VALUES(?, 'Fixture archive only',0,1,'results',1,0,0)").run(crypto.randomUUID());
+ }
+ let batchCount=0,statements=0,prepareCount=0;
+ const bind=s.env.EVENTS_DB,oldBatch=bind.batch.bind(bind),oldPrepare=bind.prepare.bind(bind);
+ bind.batch=async stmts=>{batchCount++;statements+=stmts.length;return oldBatch(stmts)};
+ bind.prepare=sql=>{prepareCount++;return oldPrepare(sql)};
+ const state=await s.state('admin',true);
+ assert.equal(state.archive.length,76);
+ assert.equal(batchCount,1);assert.equal(statements,11);assert.equal(prepareCount,11);
+ assert.ok(state.archive.every(x=>!x.votes?.length));
+});
+test('malformed account response, invalid scalar input, oversized media, upload reservation fail closed',async()=>{
+ const s=suite();
+ s.accounts.bad={...members.a,roles:[null]};
+ await s.state('bad',false,503);
+ s.accounts.numeric={...members.a,id:123456789012345678};
+ await s.state('numeric',false,503);
+ for(const cap of [true,[],{},' 1 ','1.5'])await s.action('a',{action:'event.save',event:s.attrs({cap})},400);
+ const png=Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jM1sAAAAASUVORK5CYII=','base64'));
+ const oversized=png.slice();new DataView(oversized.buffer).setUint32(16,65535);
+ await s.req('media','a',oversized,400,{'Content-Type':'image/png'});
+ await s.req('media','a',png.slice(0,35),400,{'Content-Type':'image/png'});
+ const anim=png.slice();anim.set([97,99,84,76],37);await s.req('media','a',anim,400,{'Content-Type':'image/png'});
+ const put=s.env.EVENT_IMAGES.put;s.env.EVENT_IMAGES.put=async()=>{throw Error('mock R2 test failure')};
+ await s.req('media','a',png,503,{'Content-Type':'image/png'});
+ const notReady=s.conn.prepare('SELECT id FROM media WHERE ready=0').get().id;
+ await s.action('a',{action:'entry.save',name:'Not ready',host:'Alice',photos:[BASE+'media/'+notReady]},403);
+ s.env.EVENT_IMAGES.put=put;
+ // Simulate prior usage with local-only metadata rows; quota is actual DB sum, not caller input.
+ for(let i=0;i<68;i++)s.conn.prepare("INSERT INTO media(id,owner,mime,size,ready,created) VALUES(?,?, 'image/png',1000000,1,0)").run(crypto.randomUUID(),members.a.id);
+ await s.req('media','a',png,429,{'Content-Type':'image/png'});
+});
+
+test('withdrawal hides media immediately without cache persistence; staff uncancel cannot exceed host limit',async()=>{
+ const s=suite(),d=await s.entry('a','A'),entry=d.competition.entries[0],url=entry.photos[0];
+ const before=await worker.fetch(new Request(url),s.env);
+ assert.equal(before.status,200);assert.equal(before.headers.get('Cache-Control'),'private,no-store');
+ await s.action('a',{action:'entry.withdraw',id:entry.id,expectedRevision:entry.revision});
+ assert.equal((await worker.fetch(new Request(url),s.env)).status,404);
+ const first=await s.event('a'),id=first.savedEventId;
+ await s.action('a',{action:'event.cancel',id});
+ for(let i=0;i<3;i++)await s.event('a');
+ await s.action('admin',{action:'event.save',id,event:s.attrs({cancel:false,host:'Alice',owner:members.a.id})},409,true);
+ assert.equal((await s.state()).events.find(e=>e.id===id).cancel,true);
+});

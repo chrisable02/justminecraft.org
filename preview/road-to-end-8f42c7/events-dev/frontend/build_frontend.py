@@ -15,13 +15,13 @@ block("const pics=", "function notify(", r'''
 const API='https://auth.justminecraft.org/preview/road-to-end-8f42c7/events-api/';
 const cats=['PvP','Minigames','Competitions','Building','Community','Social'];
 const day=86400000;let me='You',accountId='',canPost=false,canVote=false,canAttend=false,canReport=false,isStaff=false,verified=false;
-let s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]},timer,route,id,draft=[],draftKey='',month=new Date(2027,0,1),filter='',selectedDay='',search='',view='List';
-let loading=true,unavailable='',saving=false,requestVersion=0,serverOffset=0;
+let s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]},timer,route,id,draft=[],draftKey='',draftRevision=0,draftClean=[],month=new Date(),filter='',selectedDay='',search='',view='List';
+let loading=true,unavailable='',saving=false,requestVersion=0,clockAnchor=null,lastFetch=0,refreshing=false,pendingRefresh=false;
 const staffQuery=()=>window.jmcStaffView===true?'?staff=1':'';
 async function api(path,body,method='GET',type='application/json'){
  const response=await fetch(API+path+staffQuery(),{credentials:'include',cache:'no-store',method,headers:body?{'Content-Type':type}:undefined,body,signal:AbortSignal.timeout(20000)});
  let data;try{data=await response.json()}catch{throw Error('The Events service is unavailable. Please try again.')}
- if(!response.ok)throw Error(data?.error||'Unable to complete your request. Please try again.');
+ if(!response.ok){const error=Error(typeof data?.error==='string'?data.error:'Unable to complete your request. Please try again.');error.status=response.status;throw error;}
  return data;
 }
 const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(v);
@@ -38,32 +38,76 @@ function importState(data){
  accountId=String(a?.id||'');me=a?.name||'You';
  canPost=!!a?.canPost;canVote=!!(a?.canVote??a?.canPost);canAttend=!!(a?.canAttend??a?.canPost);canReport=!!(a?.canReport??a?.canPost);
  isStaff=!!a?.isStaff&&window.jmcStaffView===true;verified=true;
- if(Number.isFinite(data.serverNow))serverOffset=data.serverNow-Date.now();
+ if(Number.isFinite(data.serverNow))clockAnchor={server:data.serverNow,mono:performance.now()};
  s={...data,events:data.events.filter(e=>validId(e.id)).map(e=>({...e,guests:e.guests||[],updates:e.updates||[],competition:normalCompetition(e.competition)})),rsvp:data.rsvp||{},reports:isStaff?(data.reports||[]):[],archive:data.archive||[],history:isStaff?(data.history||[]):[],competition:normalCompetition(data.competition)};
- if(was!==accountId){draft=[];draftKey='';pop.close()}
+ if(was!==accountId){draft=[];draftClean=[];draftRevision=0;draftKey='';pop.close()}
  loading=false;unavailable='';
 }
+function activeEdit(){
+ return pop.open||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
+}
+function clearPrivate(){
+ isStaff=false;s.reports=[];s.history=[];
+ for(const q of [s.competition,...s.events.map(e=>e.competition)].filter(Boolean))if(phase(q)!=='results'){q.points=null;q.ballotCount=null}
+}
+function stateSignature(data){
+ const {serverNow,...rest}=data;return JSON.stringify(rest)
+}
+let lastSignature='';
 async function refresh({quiet=false}={}){
- const token=++requestVersion;
+ if(saving){pendingRefresh=true;return}
+ if(quiet&&refreshing)return;
+ if(!quiet&&refreshing)++requestVersion;
+ const token=++requestVersion,startedAccount=accountId;
+ refreshing=true;lastFetch=Date.now();
  if(!quiet&&!loading){loading=true;render()}
  try{
   const data=await api('state');
   if(token!==requestVersion||saving)return;
-  importState(data);render()
- }catch(error){if(token!==requestVersion||saving)return;loading=false;unavailable=error.message;verified=false;canPost=canVote=canAttend=canReport=isStaff=false;s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]};draft=[];draftKey='';pop.close();render()}
+  const nextSignature=stateSignature(data),incoming=String(data.account?.id||'');
+  // Background polling should not reset a draft, remove a focused form, or replace an editor.
+  const newAccess=incoming!==startedAccount||!!data.account?.canPost!==canPost||!!data.account?.canVote!==canVote||!!data.account?.canAttend!==canAttend||!!data.account?.canReport!==canReport||!!(data.account?.isStaff&&window.jmcStaffView===true)!==isStaff;
+  if(quiet&&!loading&&!newAccess&&activeEdit()){return}
+  if(newAccess&&!loading)pop.close();
+  if(quiet&&!loading&&!newAccess&&nextSignature===lastSignature){
+    if(Number.isFinite(data.serverNow))clockAnchor={server:data.serverNow,mono:performance.now()};
+    return
+  }
+  importState(data);lastSignature=nextSignature;render();
+ }catch(error){
+  if(token!==requestVersion||saving)return;
+  if(error.status!==401&&error.status!==403&&quiet&&!loading&&activeEdit()){
+   // Don't lose unsaved work during a transient outage. The next write still rechecks permissions server-side.
+   notify('Could not refresh the Events service. Your unsaved changes are still here.');
+   return
+  }
+  loading=false;unavailable=error.message;verified=false;canPost=canVote=canAttend=canReport=isStaff=false;s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]};draft=[];draftClean=[];draftRevision=0;draftKey='';pop.close();render()
+ }finally{if(token===requestVersion)refreshing=false}
 }
 async function commit(action,payload={}){
  if(saving)throw Error('Another change is being saved.');
- saving=true;++requestVersion;
+ saving=true;refreshing=false;++requestVersion;
+ const staffAtStart=window.jmcStaffView===true;
  try{
   const data=await api('action',JSON.stringify({action,...payload}),'POST');
-  importState(data.state||data);return data;
- }finally{saving=false}
+  importState(data.state||data);lastSignature=stateSignature(data.state||data);
+  if(staffAtStart!==(window.jmcStaffView===true)){clearPrivate();pendingRefresh=true}
+  return data;
+ }finally{saving=false;if(pendingRefresh){pendingRefresh=false;setTimeout(()=>refresh(),0)}}
 }
 async function act(action,payload={},after=()=>{pop.close();render()}){
- try{await commit(action,payload);after()}catch(e){notify(e.message);refreshIfAccessChanged()}
+ const started=location.hash;
+ try{await commit(action,payload);if(location.hash===started)after();else render()}
+ catch(e){mutationError(e)}
 }
-function refreshIfAccessChanged(){/* Server is authoritative on every write. Leave any form draft open for correction. */}
+function mutationError(error,target){
+ const msg=error?.message||'Could not save your changes. Please retry.';
+ notify(msg,target);
+ if(error?.status===409||error?.status===403||error?.status===401){
+  const root=pop.open?pop:app,note=root.querySelector('.feedback');
+  if(note){const reload=document.createElement('button');reload.type='button';reload.textContent='Reload latest';reload.className='btn';reload.onclick=()=>{pop.close();draftKey='';refresh()};note.append(' ',reload)}
+ }
+}
 function compressed(file){
  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>25*1024*1024)throw Error('Choose a JPG, PNG or WebP image up to 25 MB.');
  return (async()=>{
@@ -87,7 +131,7 @@ function compressed(file){
 }
 async function upload(file){let blob=await compressed(file);const result=await api('media',blob,'POST',blob.type);if(typeof result?.url!=='string'||src(result.url)===asset+'logo.png')throw Error('Invalid media response.');return result.url}
 ''')
-rep("const now=()=>Date.now(),", "const now=()=>Date.now()+serverOffset,")
+rep("const now=()=>Date.now(),", "const now=()=>clockAnchor?clockAnchor.server+(performance.now()-clockAnchor.mono):Date.now(),")
 rep("((e.owner?e.owner===accountId:e.host===me)||e.co.split(',').map(x=>x.trim()).includes(me))","(String(e.owner||'')===accountId)")
 rep("function src(p){return typeof p==='number'?asset+pics[p]:/^data:image\\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(p)?p:asset+pics[0]}",r'''function src(p){
  try{const u=new URL(p,API);const origin=new URL(API);if(u.origin===origin.origin&&!u.search&&!u.hash&&u.pathname.startsWith(origin.pathname+'media/')&&/^[A-Za-z0-9_./-]+$/.test(u.pathname))return esc(u.href)}catch{}
@@ -219,7 +263,7 @@ function staff(){
  if(section==='history')return tabs+(s.history.map(r=>'<div class="panel"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
  if(section==='events')return tabs+(items.map(e=>'<div class="panel mgrEvent"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small></div><div class="row">'+link('Edit','edit/'+e.id)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="panel">No events</div>');
  if(!q)return tabs+'<div class="panel">No active competition. '+btn('New competition','newContest()')+'</div>';
- return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View competition','voting')+'</div><details><summary>Competition settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button> '+btn('New competition','newContest()')+' '+btn('Archive results','archive()')+'</form></details></div>'+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-only standings preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<p>No entries yet</p>')+'</div>'
+ return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View competition','voting')+'</div><details><summary>Competition settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button> '+(phase(q)==='results'?btn('Archive results','archive()'):'')+'</form></details></div>'+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-only standings preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<p>No entries yet</p>')+'</div>'
 }
 function resolveReport(k){if(isStaff)act('report.resolve',{id:k})}
 function archive(){if(!isStaff)return;const q=s.competition;if(q?.phase!=='results')return notify('Select Results Published and save before archiving.');act('competition.archive',{competitionId:q.id},()=>go('past'))}
@@ -257,7 +301,7 @@ async function saveEntry(ev,k){
 function withdraw(k){const q=contest(),e=byEntry(q,k);if(!e||!owns(e)||!canPost||phase(q)!=='scheduled')return;ask('Withdraw submission?',e.name,'Withdraw',()=>act('entry.withdraw',{competitionId:q.id,id:k}))}
 function feature(k){if(isStaff)act('event.feature',{id:k})}
 function removeEvent(k){if(!isStaff)return;ask('Remove event?',eventBy(k).name,'Remove',()=>act('event.remove',{id:k}))}
-document.addEventListener('jmc:staff-view',()=>{if(!saving){pop.close();refresh()}});
+document.addEventListener('jmc:staff-view',()=>{if(window.jmcStaffView!==true){clearPrivate();if(verified)render()}if(saving){pendingRefresh=true;return}pop.close();refresh()});
 function archiveMarkup(a){
  const winners=Array.isArray(a.winners)?a.winners:[];
  if(winners.length)return '<div class="panel"><h3>'+esc(a.title)+'</h3><p>Announced winners (order and vote totals not available)</p>'+winners.map(w=>'<p>'+resultNames(typeof w==='string'?w:w.name||w.host||'')+'</p>').join('')+'</div>';
@@ -275,12 +319,64 @@ j=s.index(":overview();",i)
 s=s[:i]+"+(s.archive||[]).map(archiveMarkup).join('')"+s[j:]
 rep("window.onhashchange=()=>{pop.close();render();window.scrollTo(0,0)};setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()){pop.close();render()}else tick()},10000);render()",r'''
 window.onhashchange=()=>{pop.close();render();window.scrollTo(0,0);if(route==='voting'||route==='staff')refreshSoon()};
-let lastFetch=0;
-function refreshSoon(){if(!saving&&!pop.open&&!['create','edit'].includes(route)){lastFetch=Date.now();refresh({quiet:true})}}
-setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()){pop.close();render();refreshSoon()}else tick();if(!document.hidden&&!pop.open&&Date.now()-lastFetch>60000&&!['edit','create','staff','community'].includes(route))refreshSoon()},10000);
+function refreshSoon(){if(!saving&&!refreshing)refresh({quiet:true})}
+setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()&&!activeEdit()){render();refreshSoon()}else tick();if(!document.hidden&&Date.now()-lastFetch>60000)refreshSoon()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoon()});render();refresh({quiet:true})
 ''')
 # role in modal event manage and avoid HTML injection
+
+rep("area('Final standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\\n'))+", "(!e.competition?area('Final standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\\n')):'<p>Standings are calculated automatically from ballots. Manage publication in the Voting page.</p>')+")
+rep("e.guests.map(n=>'<img class=\"face\" src=\"https://mc-heads.net/avatar/'+encodeURIComponent(n)+'/32\" alt=\"\"> '+esc(n))", "e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class=\"face\" loading=\"lazy\" src=\"https://mc-heads.net/avatar/'+n+'/32\" alt=\"\"> ':'')+esc(n))")
+# Audit polish: linked categories within the same route, current calendar, semantics, stable focus.
+rep('''if(route==='community'&&old!==route){filter=cats[id]||'';search='';selectedDay=''}''', '''if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}''')
+rep('''const anchor=target||eventsRootNode.activeElement;''', '''const anchor=target||eventsRootNode.activeElement;''')
+rep('''const root=pop.open?pop:app;''', '''const root=pop.open?pop:app;''')
+rep('''clearTimeout(timer);timer=setTimeout(()=>note.remove(),5500)''', '''clearTimeout(timer);timer=setTimeout(()=>{if(!note.querySelector('button'))note.remove()},8000)''')
+rep('''function link(label,path,cls='btn'){return '<a class="'+cls+'" href="#'+path+'">'+label+'</a>'}''', '''function link(label,path,cls='btn'){return '<a class="'+esc(cls)+'" href="#'+esc(path)+'" '+(cls==='on'?'aria-current="page"':'')+'>'+label+'</a>'}''')
+rep('<nav id="tabs"></nav>', '<nav id="tabs" aria-label="Events sections"></nav>')
+rep('\'<button type="button" data-iso="\'+iso+\'" aria-label="\'+iso+\'"', '\'<button type="button" data-iso="\'+iso+\'" aria-label="\'+esc(d.toLocaleDateString(\'en-US\',{weekday:\'long\',month:\'long\',day:\'numeric\',year:\'numeric\',timeZone:\'UTC\'}))+\'"')
+rep('''function selectDay(iso){selected=iso;cursor=new Date(iso.slice(0,7)+'-01T00:00Z');paint();$('days').querySelector('[aria-pressed=true]').focus({preventScroll:true})}''', '''function selectDay(iso){selected=iso;cursor=new Date(iso.slice(0,7)+'-01T00:00Z');paint();$('days').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}''')
+rep('''function apply(v){input.value=v;input.dispatchEvent(new Event('change',{bubbles:true}));syncDates(form);pop.close();button.focus({preventScroll:true})}''', '''function apply(v){if(!form.isConnected){pop.close();return}input.value=v;input.dispatchEvent(new Event('change',{bubbles:true}));syncDates(form);pop.close();button.focus({preventScroll:true})}''')
+# Important: hide private state immediately if user toggles Staff view off; no stale data returned to UI.
+# Keep form snapshots for concurrency; don't replace existing recap unless actually edited.
+rep('''o.standings=lines(o.standingText);o.recap=o.recap.trim();''', '''if(!old.competition&&typeof o.standingText==='string'&&o.standingText!==(old.standings||[]).join('\\n'))o.standings=lines(o.standingText);if(o.recap.trim()===(old.recap||'').trim())delete o.recap;else o.recap=o.recap.trim();''')
+rep(''' const event={...o,photo,start:+t,cap:+o.cap,duration:+o.duration};''', ''' const event={...o,photo,start:+t,cap:+o.cap,duration:+o.duration,...(old&&Number.isInteger(old.revision)?{revision:old.revision}:{})};''')
+rep('''const response=await commit('event.save',{id:old?.id,event});''', '''const started=location.hash;const response=await commit('event.save',{id:old?.id,event});if(location.hash!==started){render();return}''')
+rep("if(!canPost||!manage(e))return;ask('Cancel event?'", "if(!e||!canPost||!manage(e))return;ask('Cancel event?'")
+rep('''if(!isStaff)return;ask('Remove event?',eventBy(k).name''', '''if(!isStaff||!eventBy(k))return;ask('Remove event?',eventBy(k).name''')
+rep('''pop.className='compact';$('accept').onclick=()=>{pop.close();accepted()}''', '''pop.className='compact';$('accept').onclick=()=>{const button=$('accept');if(button.disabled)return;button.disabled=true;pop.close();accepted()}''')
+rep('''}catch(error){notify(error.message,input);submit.disabled=false}''', '''}catch(error){mutationError(error,input);submit.disabled=false}''')
+rep('''catch(error){fail(error.message||'Could not save the event. Please retry.')}''', '''catch(error){mutationError(error,submit)}''')
+rep('''function standingsMarkup(q){''', '''function standingsMarkup(q){''')
+# Publishing a zero-ballot contest must not pretend everyone is a winner.
+rep("return '<p>'+Number(q.ballotCount||0)+' ballots</p>'+(!order.length?'<p>No entries.</p>':order.map(k=>'<p>#'", "return '<p>'+Number(q.ballotCount||0)+' ballots</p>'+(!order.length?'<p>No entries.</p>':!q.ballotCount?'<p>No ballots were cast; no winner has been determined.</p>':order.map(k=>'<p>#'")
+rep('''const p=phase(q),result=p==='results'&&!!q.points,order=result?rankings(q):q.order.slice();''', '''const p=phase(q),result=p==='results'&&!!q.points,ranked=result&&Number(q.ballotCount)>0,order=result?rankings(q):q.order.slice();''')
+rep('''rank=result?order.findIndex(n=>points(q,n)===points(q,k))+1:0;''', '''rank=ranked?order.findIndex(n=>points(q,n)===points(q,k))+1:0;''')
+rep('''(result?rank===1:draft.includes(k))''', '''(ranked?rank===1:!result&&draft.includes(k))''')
+rep('''(result?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')''', '''(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')''')
+rep('''results:'Results published'};''', '''results:ranked?'Results published':!result?'Results temporarily unavailable.':'Results published. No ballots were cast; no winner has been determined.'};''')
+# avoid implying generic new official contest is always Nether Hub
+rep('\'<div class="hero"><div class="tag">Season 7 · Official JMC Event</div><img src="\'+art+\'" alt="Road to the End"><h2>\'+esc(q.title)+\'</h2><p>Help choose the hub we’ll build together in Survival.</p>\'', '\'<div class="hero"><div class="tag">Season 7 · Official JMC Event</div>\'+(q.id===\'nether-hub\'?\'<img src="\'+art+\'" alt="Road to the End">\':\'\')+\'<h2>\'+esc(q.title)+\'</h2><p>\'+(q.id===\'nether-hub\'?\'Help choose the hub we’ll build together in Survival.\':\'Take part in an official JMC competition.\')+\'</p>\'')
+rep('''(id?'':'<img src="'+art+'" alt="Road to the End">')''', '''(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')''')
+rep('''(id?'':'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>')''', '''(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')''')
+# Server ballot revision, preserve unsaved choice across refresh but detect stale external ballot.
+rep('''const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id){draft=q?.votes.slice()||[];draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}''', '''const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}''')
+rep('''await commit('ballot.save',{competitionId:q.id,choices:draft.slice()});draft=contest()?.votes.slice()||[];pop.close();render();notify('Your private ballot was saved.')''', '''const started=location.hash;await commit('ballot.save',{competitionId:q.id,choices:draft.slice(),expectedRevision:draftRevision});if(location.hash!==started){render();return}draft=contest()?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(contest()?.ballotRevision||0);pop.close();render();notify('Your private ballot was saved.')''')
+rep(''' catch(error){notify(error.message)}''', ''' catch(error){mutationError(error)}''')
+rep('''function swap(i){[draft[i-1],draft[i]]=[draft[i],draft[i-1]];render()}''', '''function swap(i){if(i<=0||i>=draft.length)return;const k=draft[i];[draft[i-1],draft[i]]=[draft[i],draft[i-1]];render();eventsRootNode.querySelector('[data-ballot-key="'+k+'"]')?.focus({preventScroll:true})}''')
+rep('''pop.close();render()}\nfunction pick(k)''', '''pop.close();render();eventsRootNode.querySelector('[data-ballot-key="'+k+'"]')?.focus({preventScroll:true})}\nfunction pick(k)''')
+# data-key is from sanitized id only. Announce pressed state to screen readers.
+rep('''return btn(rank<0?'Rank #'+Math.min(3,draft.length+1):'✓ #'+(rank+1)+' · Remove','choose('+actionId(k)+')',rank>=0?'active':'')''', '''return btn(rank<0?'Rank #'+Math.min(3,draft.length+1):'✓ #'+(rank+1)+' · Remove','choose('+actionId(k)+')',rank>=0?'active':'').replace('<button ','<button data-ballot-key="'+k+'" aria-pressed="'+(rank>=0)+'" ')''')
+# Competition revision from the displayed form; do not preserve old mutable title after archive.
+rep('''competitionId:contest()?.id,base:a,end:b''', '''competitionId:contest()?.id,revision:contest()?.revision,base:a,end:b''')
+rep('''const q=s.competition;if(q?.phase''', '''const q=s.competition;if(q?.phase''')
+rep('''Archive published results first if you want to keep them.''', '''Archive the current published competition before creating another.''')
+rep('''if(!isStaff)return;ask('Replace the active contest?','Archive the current published competition before creating another.','Replace',''', '''if(!isStaff)return;if(s.competition)return notify('Archive the current published competition before creating another.');ask('Create a new competition?','The new competition will have its own submissions and votes.','Create',''')
+rep('''await commit('entry.save',{competitionId:q.id,id:k||undefined,name,host,desc:f.get('desc').trim(),photos});''', '''await commit('entry.save',{competitionId:q.id,id:k||undefined,revision:before?.revision,name,host,desc:f.get('desc').trim(),photos});''')
+rep('''}catch(error){fail(error.message||'Could not save your entry. Please retry.')}''', '''}catch(error){fail(error.message||'Could not save your entry. Please retry.');mutationError(error,button)}''')
+rep('''{competitionId:q.id,id:k}))}''', '''{competitionId:q.id,id:k,revision:e.revision}))}''')
+# Better support mobile: larger touch hit regions for nav and time picker without layout overflow.
+rep("</style></template>", """#tabs a{min-height:44px;display:inline-flex;align-items:center}.row.rsvps button,.ballot button,.pickerActions button,.pickTime{min-height:44px}.body{overflow-wrap:anywhere}.event h3{overflow-wrap:anywhere}.feedback button{margin-top:6px}.calendar button:focus-visible,#tabs a:focus-visible{outline:2px solid var(--g);outline-offset:2px}@media(pointer:coarse){.days button{min-height:40px}.mgrNav a{min-height:44px;padding:12px 0}}</style></template>""")
 # Write standalone stage
 Path('frontend/events.html').write_text(s)
 road=Path('baseline/road.html').read_text()
@@ -302,7 +398,7 @@ async function previewEvents(){
    const a=document.createElement('a'),b=document.createElement('strong'),t=document.createElement('small');a.href='./events/#event/'+encodeURIComponent(e.id);a.style.cssText='display:grid;gap:6px;border:1px solid #314639;padding:20px;border-radius:14px;background:#0c1914;color:white;overflow-wrap:anywhere';b.textContent=e.name;t.style.color='#a1ee57';t.textContent=jmcShow(e.start,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'},true);a.append(b,t);box.append(a)
   });
   if(!box.children.length)box.textContent='No upcoming community events.';
-  const official=q&&q.title==='Nether Hub Design Contest';
+  const official=q&&q.id==='nether-hub';
   const phase=official?(q.effectivePhase||(q.phase==='Auto'?(s.serverNow||Date.now())<q.base?'scheduled':(s.serverNow||Date.now())<q.end?'open':'closed':q.phase)):null;
   document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:official?{phase,base:q.base,end:q.end,mode:q.phase}:null}));
   link.hidden=!official;link.style.display=official?'inline-flex':'none';
@@ -313,7 +409,7 @@ async function previewEvents(){
 previewEvents();window.addEventListener('pageshow',previewEvents);document.addEventListener('visibilitychange',previewEvents);setInterval(previewEvents,60000);
 '''+road[end:]
 
-road=road.replace("let selected=null,previewIndex=null,displayIndex=0;", "let selected=null,previewIndex=null,displayIndex=0,votingState=null;\n document.addEventListener('jmc:road-voting',e=>{votingState=e.detail;if(votingState&&Number.isFinite(votingState.base)&&Number.isFinite(votingState.end)){ends[0]=starts[1]=votingState.base;ends[1]=votingState.end;}refresh()});",1)
+road=road.replace("let selected=null,previewIndex=null,displayIndex=0;", "let selected=null,previewIndex=null,displayIndex=0,votingState=null;const baselineVoting=[ends[0],starts[1],ends[1]];\n document.addEventListener('jmc:road-voting',e=>{votingState=e.detail;if(votingState&&Number.isFinite(votingState.base)&&Number.isFinite(votingState.end)){ends[0]=starts[1]=votingState.base;ends[1]=votingState.end;}else{ends[0]=baselineVoting[0];starts[1]=baselineVoting[1];ends[1]=baselineVoting[2];}refresh()});",1)
 road=road.replace("const active=starts.findIndex", "let active=starts.findIndex",1)
 road=road.replace("const upcoming=starts.findIndex", "let upcoming=starts.findIndex",1)
 road=road.replace("return {done,active,upcoming,seg};",r'''

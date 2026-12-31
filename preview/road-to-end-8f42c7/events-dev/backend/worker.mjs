@@ -1,4 +1,6 @@
-// JMC preview-only API. No Discord bot token or session secret copied into this service.
+import {runReminders} from './reminders.mjs';
+import {reminderState,changeReminder,changeReminderSettings} from './reminders-api.mjs';
+// JMC Events API. Discord delivery uses a separately provisioned Worker secret; never return it to clients.
 const PREFIX='/preview/road-to-end-8f42c7/events-api/';
 const HOST='auth.justminecraft.org', SITE='https://justminecraft.org', API='https://'+HOST+PREFIX;
 const PHASES=['Auto','scheduled','open','closed','results'];
@@ -113,7 +115,7 @@ async function state(env,a,staff){
    standings:e.legacy_standings==='[]'||hasComp.has(e.id)?[]:staff||ended?parse(e.legacy_standings):[],
    legacy_standings:undefined,recap:staff||ended&&(!hasComp.has(e.id)||competition?.effectivePhase==='results')?e.recap:''};
  });
- return {historicalEntryEditing:true,account:a,events,rsvp,competition:official?buildComp(official):null,archive,reports,history:history.map(h=>({...h,detail:parse(h.detail)})),serverNow:now};
+ return {historicalEntryEditing:true,account:a,reminders:await reminderState(env,a,staff),events,rsvp,competition:official?buildComp(official):null,archive,reports,history:history.map(h=>({...h,detail:parse(h.detail)})),serverNow:now};
 }
 async function roadmap(env,a){
  const c=await official(env);
@@ -421,7 +423,7 @@ async function eventAction(env,a,b){
        WHEN ?='Going' THEN 'Waitlisted' ELSE 'Interested' END,${MS_NOW}
      FROM events WHERE id=? AND removed=0 AND cancel=0 AND start+duration*60000>${MS_NOW}
      ON CONFLICT(event_id,account_id) DO UPDATE SET name=excluded.name,status=excluded.status,created=CASE WHEN rsvp.status=excluded.status THEN rsvp.created ELSE excluded.created END`,e.id,a.id,a.name,status,a.id,status,e.id);
-  const out=await env.EVENTS_DB.batch([q,promoteWaitlist(env,e.id)]);
+  const out=await env.EVENTS_DB.batch([q,promoteWaitlist(env,e.id),...(status==='Leave'?[db(env,'DELETE FROM reminder_preferences WHERE account_id=? AND target=?',a.id,e.id)]:[])]);
   if(status!=='Leave')ensureChanged(out[0]);
   return
  }
@@ -466,6 +468,8 @@ async function action(request,env,a,url){
   case 'ballot.save':await ballot(env,a,b);break;
   case 'competition.settings':await settings(env,a,b);break;
    case 'competition.featured':await featured(env,a,b);break;
+   case 'reminder.preference':await changeReminder(env,a,b,check);break;
+   case 'reminder.settings':await changeReminderSettings(env,a,b,check);break;
   case 'competition.archive':await archiveCompetition(env,a,b);break;
   case 'competition.new':await newCompetition(env,a,b);break;
   default:fail(400,'Unknown action.')
@@ -473,6 +477,7 @@ async function action(request,env,a,url){
  return json({...await state(env,a,url.searchParams.get('staff')==='1'),...(savedEventId?{savedEventId}:{})});
 }
 export default {
+ async scheduled(controller,env,ctx){await runReminders(env)},
  async fetch(request,env){
   try{
    const url=new URL(request.url);
@@ -490,3 +495,4 @@ export default {
   }catch(e){if(e instanceof Failure)return json({error:e.message},e.code);console.error('Events preview:',e?.name||'Error',e?.message||'Unknown error');return json({error:'Events service unavailable.'},503)}
  }
 };
+

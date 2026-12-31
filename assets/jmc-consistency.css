@@ -364,3 +364,14 @@ html body #staffMain .news-toolbar-editor button { min-height: 34px; }
 @media(prefers-reduced-motion:reduce) {
   html body .mini-copy.copied, html body .ip.copied { animation: none; }
 }
+
+/* Symmetrical SVG close icons avoid text-glyph baseline drift. */
+html body .gallery-close,
+html body #jmc-stats #podium-picker-close,
+html body #profileClose {
+  display: inline-grid; place-items: center; padding: 0; line-height: 1;
+}
+html body #profileClose { width: 42px; height: 42px; }
+html body .gallery-close > svg,
+html body #jmc-stats #podium-picker-close > svg,
+html body #profileClose > svg { display: block; flex: none; pointer-events: none; }

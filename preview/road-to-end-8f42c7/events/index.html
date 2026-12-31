@@ -22,7 +22,7 @@ footer{margin:0 auto 20px;max-width:1160px;border-top:1px solid var(--line);disp
 @media(max-width:740px){header{gap:7px}header>a:first-child{font-size:14px}#account,#menu{font-size:12px;padding:7px 9px;min-height:36px}.hero,#app>form{padding:17px}.hero h2{font-size:24px}.event.panel{gap:11px;padding:10px}.event h3{font-size:16px}h1{font-size:30px}nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}nav a{grid-column:span 2;font-size:12px;padding:10px 0}nav a:nth-last-child(2):nth-child(4),nav a:last-child:nth-child(5){grid-column:span 3}.ballot{position:static}.pair{gap:0}.layout{gap:14px}}
 </style>
 
-<main><div class="row spread"><h1>Events</h1><a id="newEvent" hidden class="btn primary" href="#create">＋ Create event</a></div><nav id="tabs"></nav><div id="app"></div></main><dialog id="pop"></dialog>
+<main><div class="row spread"><h1>Events</h1><a id="newEvent" hidden class="btn primary" href="#create">＋ Create event</a></div><nav id="tabs" aria-label="Events sections"></nav><div id="app"></div></main><dialog id="pop"></dialog>
 <style>input:focus,select:focus,textarea:focus{border-color:var(--g);outline:2px solid var(--g);outline-offset:2px;box-shadow:0 0 0 4px #99ea4824}dialog{scrollbar-gutter:stable}#tabs{scrollbar-width:thin}#app,.grid,article,.body,.panel,.row>*{min-width:0}.ballot{font-variant-numeric:tabular-nums}</style><style>
 .event .event-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
 .event .rsvp{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:750;color:#acf46a;padding:2px 9px;background:#96ea4614;border:1px solid #98e9574a;border-radius:99px;line-height:1.5}
@@ -69,7 +69,7 @@ dialog.picker{position:fixed;top:50%!important;left:50%;right:auto;bottom:auto;m
 .mgrTile span{padding:10px;font-size:15px}
 .mgrTile b{margin-right:12px}
 }
-.mgrTop button.primary.done:disabled{color:#10200c!important;background:#a4ed57!important;opacity:1}#modeExplanation{color:#bdcec5;font-size:14px;line-height:1.5;margin:-4px 0 12px}.mgrTop form.panel{max-width:none;width:100%}</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
+.mgrTop button.primary.done:disabled{color:#10200c!important;background:#a4ed57!important;opacity:1}#modeExplanation{color:#bdcec5;font-size:14px;line-height:1.5;margin:-4px 0 12px}.mgrTop form.panel{max-width:none;width:100%}#tabs a{min-height:44px;display:inline-flex;align-items:center}.row.rsvps button,.ballot button,.pickerActions button,.pickTime{min-height:44px}.body{overflow-wrap:anywhere}.event h3{overflow-wrap:anywhere}.feedback button{margin-top:6px}.calendar button:focus-visible,#tabs a:focus-visible{outline:2px solid var(--g);outline-offset:2px}@media(pointer:coarse){.days button{min-height:40px}.mgrNav a{min-height:44px;padding:12px 0}}</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
 const eventsRootNode=document.getElementById('eventsRoot').attachShadow({mode:'open'});
@@ -81,13 +81,13 @@ const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const API='https://auth.justminecraft.org/preview/road-to-end-8f42c7/events-api/';
 const cats=['PvP','Minigames','Competitions','Building','Community','Social'];
 const day=86400000;let me='You',accountId='',canPost=false,canVote=false,canAttend=false,canReport=false,isStaff=false,verified=false;
-let s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]},timer,route,id,draft=[],draftKey='',month=new Date(2027,0,1),filter='',selectedDay='',search='',view='List';
-let loading=true,unavailable='',saving=false,requestVersion=0,serverOffset=0;
+let s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]},timer,route,id,draft=[],draftKey='',draftRevision=0,draftClean=[],month=new Date(),filter='',selectedDay='',search='',view='List';
+let loading=true,unavailable='',saving=false,requestVersion=0,clockAnchor=null,lastFetch=0,refreshing=false,pendingRefresh=false;
 const staffQuery=()=>window.jmcStaffView===true?'?staff=1':'';
 async function api(path,body,method='GET',type='application/json'){
  const response=await fetch(API+path+staffQuery(),{credentials:'include',cache:'no-store',method,headers:body?{'Content-Type':type}:undefined,body,signal:AbortSignal.timeout(20000)});
  let data;try{data=await response.json()}catch{throw Error('The Events service is unavailable. Please try again.')}
- if(!response.ok)throw Error(data?.error||'Unable to complete your request. Please try again.');
+ if(!response.ok){const error=Error(typeof data?.error==='string'?data.error:'Unable to complete your request. Please try again.');error.status=response.status;throw error;}
  return data;
 }
 const validId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(v);
@@ -104,32 +104,76 @@ function importState(data){
  accountId=String(a?.id||'');me=a?.name||'You';
  canPost=!!a?.canPost;canVote=!!(a?.canVote??a?.canPost);canAttend=!!(a?.canAttend??a?.canPost);canReport=!!(a?.canReport??a?.canPost);
  isStaff=!!a?.isStaff&&window.jmcStaffView===true;verified=true;
- if(Number.isFinite(data.serverNow))serverOffset=data.serverNow-Date.now();
+ if(Number.isFinite(data.serverNow))clockAnchor={server:data.serverNow,mono:performance.now()};
  s={...data,events:data.events.filter(e=>validId(e.id)).map(e=>({...e,guests:e.guests||[],updates:e.updates||[],competition:normalCompetition(e.competition)})),rsvp:data.rsvp||{},reports:isStaff?(data.reports||[]):[],archive:data.archive||[],history:isStaff?(data.history||[]):[],competition:normalCompetition(data.competition)};
- if(was!==accountId){draft=[];draftKey='';pop.close()}
+ if(was!==accountId){draft=[];draftClean=[];draftRevision=0;draftKey='';pop.close()}
  loading=false;unavailable='';
 }
+function activeEdit(){
+ return pop.open||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
+}
+function clearPrivate(){
+ isStaff=false;s.reports=[];s.history=[];
+ for(const q of [s.competition,...s.events.map(e=>e.competition)].filter(Boolean))if(phase(q)!=='results'){q.points=null;q.ballotCount=null}
+}
+function stateSignature(data){
+ const {serverNow,...rest}=data;return JSON.stringify(rest)
+}
+let lastSignature='';
 async function refresh({quiet=false}={}){
- const token=++requestVersion;
+ if(saving){pendingRefresh=true;return}
+ if(quiet&&refreshing)return;
+ if(!quiet&&refreshing)++requestVersion;
+ const token=++requestVersion,startedAccount=accountId;
+ refreshing=true;lastFetch=Date.now();
  if(!quiet&&!loading){loading=true;render()}
  try{
   const data=await api('state');
   if(token!==requestVersion||saving)return;
-  importState(data);render()
- }catch(error){if(token!==requestVersion||saving)return;loading=false;unavailable=error.message;verified=false;canPost=canVote=canAttend=canReport=isStaff=false;s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]};draft=[];draftKey='';pop.close();render()}
+  const nextSignature=stateSignature(data),incoming=String(data.account?.id||'');
+  // Background polling should not reset a draft, remove a focused form, or replace an editor.
+  const newAccess=incoming!==startedAccount||!!data.account?.canPost!==canPost||!!data.account?.canVote!==canVote||!!data.account?.canAttend!==canAttend||!!data.account?.canReport!==canReport||!!(data.account?.isStaff&&window.jmcStaffView===true)!==isStaff;
+  if(quiet&&!loading&&!newAccess&&activeEdit()){return}
+  if(newAccess&&!loading)pop.close();
+  if(quiet&&!loading&&!newAccess&&nextSignature===lastSignature){
+    if(Number.isFinite(data.serverNow))clockAnchor={server:data.serverNow,mono:performance.now()};
+    return
+  }
+  importState(data);lastSignature=nextSignature;render();
+ }catch(error){
+  if(token!==requestVersion||saving)return;
+  if(error.status!==401&&error.status!==403&&quiet&&!loading&&activeEdit()){
+   // Don't lose unsaved work during a transient outage. The next write still rechecks permissions server-side.
+   notify('Could not refresh the Events service. Your unsaved changes are still here.');
+   return
+  }
+  loading=false;unavailable=error.message;verified=false;canPost=canVote=canAttend=canReport=isStaff=false;s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]};draft=[];draftClean=[];draftRevision=0;draftKey='';pop.close();render()
+ }finally{if(token===requestVersion)refreshing=false}
 }
 async function commit(action,payload={}){
  if(saving)throw Error('Another change is being saved.');
- saving=true;++requestVersion;
+ saving=true;refreshing=false;++requestVersion;
+ const staffAtStart=window.jmcStaffView===true;
  try{
   const data=await api('action',JSON.stringify({action,...payload}),'POST');
-  importState(data.state||data);return data;
- }finally{saving=false}
+  importState(data.state||data);lastSignature=stateSignature(data.state||data);
+  if(staffAtStart!==(window.jmcStaffView===true)){clearPrivate();pendingRefresh=true}
+  return data;
+ }finally{saving=false;if(pendingRefresh){pendingRefresh=false;setTimeout(()=>refresh(),0)}}
 }
 async function act(action,payload={},after=()=>{pop.close();render()}){
- try{await commit(action,payload);after()}catch(e){notify(e.message);refreshIfAccessChanged()}
+ const started=location.hash;
+ try{await commit(action,payload);if(location.hash===started)after();else render()}
+ catch(e){mutationError(e)}
 }
-function refreshIfAccessChanged(){/* Server is authoritative on every write. Leave any form draft open for correction. */}
+function mutationError(error,target){
+ const msg=error?.message||'Could not save your changes. Please retry.';
+ notify(msg,target);
+ if(error?.status===409||error?.status===403||error?.status===401){
+  const root=pop.open?pop:app,note=root.querySelector('.feedback');
+  if(note){const reload=document.createElement('button');reload.type='button';reload.textContent='Reload latest';reload.className='btn';reload.onclick=()=>{pop.close();draftKey='';refresh()};note.append(' ',reload)}
+ }
+}
 function compressed(file){
  if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>25*1024*1024)throw Error('Choose a JPG, PNG or WebP image up to 25 MB.');
  return (async()=>{
@@ -162,7 +206,7 @@ function notify(msg,target){
   at.after(note)
  }else root.prepend(note);
  if(note.getBoundingClientRect().top<76||note.getBoundingClientRect().bottom>innerHeight)note.scrollIntoView({block:'nearest'});
- clearTimeout(timer);timer=setTimeout(()=>note.remove(),5500)
+ clearTimeout(timer);timer=setTimeout(()=>{if(!note.querySelector('button'))note.remove()},8000)
 }
 function acknowledge(button,label){
  if(!button||!button.isConnected)return;
@@ -175,9 +219,9 @@ const jmcDay=t=>jmcZone?new Date(t).getDate():new Date(+t-18000000).getUTCDate()
 const fmt=(t,opt)=>jmcShow(t,opt||{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'},!opt);
 const local=t=>new Date(+t-(jmcZone?new Date(t).getTimezoneOffset():300)*60000).toISOString().slice(0,16);
 const parseInput=value=>Date.parse(value+(jmcZone?'':'-05:00'));
-const now=()=>Date.now()+serverOffset,past=e=>e.start+60000*e.duration<=now(),manage=e=>!!accountId&&(String(e.owner||'')===accountId),sorted=()=>s.events.slice().sort((a,b)=>a.start-b.start),up=()=>sorted().filter(e=>!past(e)&&!e.cancel);
+const now=()=>clockAnchor?clockAnchor.server+(performance.now()-clockAnchor.mono):Date.now(),past=e=>e.start+60000*e.duration<=now(),manage=e=>!!accountId&&(String(e.owner||'')===accountId),sorted=()=>s.events.slice().sort((a,b)=>a.start-b.start),up=()=>sorted().filter(e=>!past(e)&&!e.cancel);
 function btn(label,act,cls=''){return '<button type="button" class="'+cls+'" onclick="'+act+'">'+label+'</button>'}
-function link(label,path,cls='btn'){return '<a class="'+cls+'" href="#'+path+'">'+label+'</a>'}
+function link(label,path,cls='btn'){return '<a class="'+esc(cls)+'" href="#'+esc(path)+'" '+(cls==='on'?'aria-current="page"':'')+'>'+label+'</a>'}
 function go(path){pop.close();if(location.hash==='#'+path)render();else location.hash=path}
 function modal(title,body,showClose=true){pop.className="";pop.setAttribute("aria-label",title);pop.innerHTML='<div class="row spread"><h3>'+esc(title)+'</h3>'+(showClose?btn('Close','pop.close()'):'')+'</div><hr>'+body;if(!pop.open)pop.showModal();pop.scrollTop=0}
 function countdown(t){return '<b data-time="'+t+'"></b>'}
@@ -193,7 +237,7 @@ function src(p){
 function hero(){
  const q=s.competition;if(!q)return '<div class="panel"><h2>No active competition</h2><p>New competitions will appear here when announced.</p></div>';
  const p=phase(q);
- return '<div class="hero"><div class="tag">Season 7 · Official JMC Event</div><img src="'+art+'" alt="Road to the End"><h2>'+esc(q.title)+'</h2><p>Help choose the hub we’ll build together in Survival.</p>'+link(p==='results'?'See results':p==='scheduled'&&canPost?(q.entries.some(owns)?'My entry':'Submit entry'):p!=='open'?'View competition':q.votes.length?'View my ballot':'Vote now','voting','btn primary')+'</div>'
+ return '<div class="hero"><div class="tag">Season 7 · Official JMC Event</div>'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+(q.id==='nether-hub'?'Help choose the hub we’ll build together in Survival.':'Take part in an official JMC competition.')+'</p>'+link(p==='results'?'See results':p==='scheduled'&&canPost?(q.entries.some(owns)?'My entry':'Submit entry'):p!=='open'?'View competition':q.votes.length?'View my ballot':'Vote now','voting','btn primary')+'</div>'
 }
 function overview(){let a=up();return '<div class="layout"><section>'+hero()+'<div class="row spread"><h2>Upcoming events</h2>'+link('View all →','community','green')+'</div>'+rows(a.slice().sort((a,b)=>Number(b.featured)-Number(a.featured)).slice(0,3))+'</section><aside><div class="panel"><h3>My events</h3>'+link(a.filter(e=>s.rsvp[e.id]==='Going').length+' attending · '+a.filter(manage).length+' hosting →','mine','green')+'<hr><span class="tag">Up next</span>'+(a.length?link(esc(a[0].name),'event/'+a[0].id,'')+countdown(a[0].start):'No upcoming events')+'</div><div class="panel"><h3>Browse by category</h3>'+cats.map((c,i)=>link(c+' ('+a.filter(e=>categories(e).includes(c)).length+')','community/'+i,'')).join('')+'</div>'+'</aside></div>'}
 function opts(a,v){return a.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')}
@@ -232,14 +276,14 @@ function messageBox(reporting,button){
   try{
    await commit(reporting?'report.create':'event.update',reporting?{id:e.id,message:t,reason:form.elements.reason.value}:{id:e.id,message:t});
    pop.close();render();notify(reporting?'Report submitted':'Update posted');
-  }catch(error){notify(error.message,input);submit.disabled=false}
+  }catch(error){mutationError(error,input);submit.disabled=false}
  }
 }
 function ask(title,body,label,accepted){
  modal(title,'<p>'+esc(body)+'</p><div class="row end">'+btn('Go back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>',false);
- pop.className='compact';$('accept').onclick=()=>{pop.close();accepted()}
+ pop.className='compact';$('accept').onclick=()=>{const button=$('accept');if(button.disabled)return;button.disabled=true;pop.close();accepted()}
 }
-function cancelEvent(k){const e=eventBy(k);if(!canPost||!manage(e))return;ask('Cancel event?',e.name,'Cancel event',()=>act('event.cancel',{id:k}))}
+function cancelEvent(k){const e=eventBy(k);if(!e||!canPost||!manage(e))return;ask('Cancel event?',e.name,'Cancel event',()=>act('event.cancel',{id:k}))}
 function scheduleBlock(e){
  const finish=e.start+e.duration*60000;
  const item=(label,time)=>'<div class="when"><small>'+label+'</small><strong>'+fmt(time)+'</strong></div>';
@@ -248,7 +292,7 @@ function scheduleBlock(e){
  return '<div class="row spread"><h3>Event</h3><span class="rsvp">'+status+'</span></div>'+
  item('Start',e.start)+item('End',finish)+(voting?'<hr><h3>Voting</h3>'+item('Start',e.voteStart)+item('End',e.voteEnd):'')
 }
-function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>'<img class="face" src="https://mc-heads.net/avatar/'+encodeURIComponent(n)+'/32" alt=""> '+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View results':phase(e.competition)==='open'?'Vote now':'View submissions','voting/'+e.id,'btn primary'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row">'+btn('Copy link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)'):'')+'</div>':'')+'</div></aside></div>'}
+function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View results':phase(e.competition)==='open'?'Vote now':'View submissions','voting/'+e.id,'btn primary'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row">'+btn('Copy link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)'):'')+'</div>':'')+'</div></aside></div>'}
 function resultNames(value,guests=[]){
  return String(value).split(/(\s*(?:,|&|\+)\s*)/).map(part=>{
   const token=part.trim().replace(/^@/,'');
@@ -294,11 +338,11 @@ function openPicker(button){
   const start=+cursor-cursor.getUTCDay()*day;
   $('days').innerHTML=['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>'<small>'+x+'</small>').join('')+Array.from({length:42},(_,i)=>{
    const d=new Date(start+i*day),iso=d.toISOString().slice(0,10);
-   return '<button type="button" data-iso="'+iso+'" aria-label="'+iso+'" aria-pressed="'+(selected===iso)+'" class="'+(d.getUTCMonth()===cursor.getUTCMonth()?'':'muted ')+(iso===today?'today':'')+'">'+d.getUTCDate()+'</button>'
+   return '<button type="button" data-iso="'+iso+'" aria-label="'+esc(d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric',timeZone:'UTC'}))+'" aria-pressed="'+(selected===iso)+'" class="'+(d.getUTCMonth()===cursor.getUTCMonth()?'':'muted ')+(iso===today?'today':'')+'">'+d.getUTCDate()+'</button>'
   }).join('');
   summary()
  }
- function selectDay(iso){selected=iso;cursor=new Date(iso.slice(0,7)+'-01T00:00Z');paint();$('days').querySelector('[aria-pressed=true]').focus({preventScroll:true})}
+ function selectDay(iso){selected=iso;cursor=new Date(iso.slice(0,7)+'-01T00:00Z');paint();$('days').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
  $('days').onclick=ev=>{if(ev.target.dataset.iso)selectDay(ev.target.dataset.iso)};
  $('days').onkeydown=ev=>{
   const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
@@ -309,7 +353,7 @@ function openPicker(button){
  $('nextM').onclick=()=>{cursor.setUTCMonth(cursor.getUTCMonth()+1);paint()};
  pop.querySelector('.jumpToday').onclick=()=>selectDay(today);
  for(const el of pop.querySelectorAll('select'))el.onchange=summary;
- function apply(v){input.value=v;input.dispatchEvent(new Event('change',{bubbles:true}));syncDates(form);pop.close();button.focus({preventScroll:true})}
+ function apply(v){if(!form.isConnected){pop.close();return}input.value=v;input.dispatchEvent(new Event('change',{bubbles:true}));syncDates(form);pop.close();button.focus({preventScroll:true})}
  if(button.dataset.optional==='true')pop.querySelector('.resetTime').onclick=()=>apply('');
  $('applyTime').onclick=()=>apply(value());paint();
  $('days').querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -348,7 +392,7 @@ function staffFields(e){
  field(jmcZone?'Voting starts':'Voting starts (EST)','voteStart',e.voteStart==null?'':local(e.voteStart),'datetime-local')+
  field(jmcZone?'Voting ends':'Voting ends (EST)','voteEnd',e.voteEnd==null?'':local(e.voteEnd),'datetime-local')+'</div>'+
  '<h3>Competition results</h3><p>Shown on the event page once the event ends. Leave blank for events without results.</p>'+
- area('Final standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\n'))+
+ (!e.competition?area('Final standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\n')):'<p>Standings are calculated automatically from ballots. Manage publication in the Voting page.</p>')+
  area('Recap and awards','recap',e.recap||'')+
  '<label><input type="checkbox" name="clearCover"> Remove current cover</label></fieldset>'
 }
@@ -386,7 +430,7 @@ if(staffEdit){
  if(o.host.toLowerCase()!==old.host.toLowerCase()&&o.owner===old.owner)o.owner='';
 
  o.featured=data.has('featured');o.cancel=data.has('cancel');
- o.standings=lines(o.standingText);o.recap=o.recap.trim();
+ if(!old.competition&&typeof o.standingText==='string'&&o.standingText!==(old.standings||[]).join('\n'))o.standings=lines(o.standingText);if(o.recap.trim()===(old.recap||'').trim())delete o.recap;else o.recap=o.recap.trim();
  if(Boolean(o.voteStart)!==Boolean(o.voteEnd))return fail('Enter both voting dates or clear both.',o.voteStart?f.elements.voteEnd:f.elements.voteStart);
  if(o.voteStart){
   o.voteStart=parseInput(o.voteStart);o.voteEnd=parseInput(o.voteEnd);
@@ -403,11 +447,11 @@ try{
  const photo=o.image&&o.image.size?await upload(o.image):staffEdit&&o.clearCover?null:old?old.photo:null;
  delete o.image;delete o.clearCover;delete o.date;
  if(!f.isConnected)return;
- const event={...o,photo,start:+t,cap:+o.cap,duration:+o.duration};
- const response=await commit('event.save',{id:old?.id,event});
+ const event={...o,photo,start:+t,cap:+o.cap,duration:+o.duration,...(old&&Number.isInteger(old.revision)?{revision:old.revision}:{})};
+ const started=location.hash;const response=await commit('event.save',{id:old?.id,event});if(location.hash!==started){render();return}
  const created=response.savedEventId||response.eventId||response.createdId||s.events.find(e=>e.owner===accountId&&e.start===event.start&&e.name===event.name)?.id;
  if(old||created)go('event/'+(old?.id||created));else go('mine');
-}catch(error){fail(error.message||'Could not save the event. Please retry.')}
+}catch(error){mutationError(error,submit)}
 finally{submit.disabled=false;submit.textContent='Save event'}
 }
 const phases=['scheduled','open','closed','results'];
@@ -433,11 +477,11 @@ function phase(q=contest()){
  return ['scheduled','open','closed','results'].includes(q.effectivePhase)?q.effectivePhase:q.phase
 }
 const actionId=k=>JSON.stringify(k).replace(/"/g,'&quot;');
-function choose(k){if(!canVote||phase()!=='open'||!byEntry(contest(),k))return;if(draft.includes(k))draft.splice(draft.indexOf(k),1);else if(draft.length<3)draft.push(k);else return notify('Remove a choice before adding another');pop.close();render()}
+function choose(k){if(!canVote||phase()!=='open'||!byEntry(contest(),k))return;if(draft.includes(k))draft.splice(draft.indexOf(k),1);else if(draft.length<3)draft.push(k);else return notify('Remove a choice before adding another');pop.close();render();eventsRootNode.querySelector('[data-ballot-key="'+k+'"]')?.focus({preventScroll:true})}
 function pick(k){
  if(phase()!=='open'||!canVote)return '';
  let rank=draft.indexOf(k);if(rank<0&&draft.length===3)return '<small>Ballot full</small>';
- return btn(rank<0?'Rank #'+Math.min(3,draft.length+1):'✓ #'+(rank+1)+' · Remove','choose('+actionId(k)+')',rank>=0?'active':'')
+ return btn(rank<0?'Rank #'+Math.min(3,draft.length+1):'✓ #'+(rank+1)+' · Remove','choose('+actionId(k)+')',rank>=0?'active':'').replace('<button ','<button data-ballot-key="'+k+'" aria-pressed="'+(rank>=0)+'" ')
 }
 function photo(k,j=0){
  const q=contest(),e=byEntry(q,k);if(!e||!e.photos.length)return;
@@ -447,25 +491,25 @@ function photo(k,j=0){
 function review(){const q=contest();if(!q||!canVote)return;modal('Confirm your ballot',draft.map((k,i)=>'<p><b>#'+(i+1)+'</b> '+esc(byEntry(q,k)?.name)+' · '+(3-i)+' points</p>').join('')+btn('Confirm vote','confirmBallot()','primary'))}
 async function confirmBallot(){
  const q=contest();if(!q||!canVote||!draft.length||phase(q)!=='open'||draft.some(k=>!byEntry(q,k)))return;
- try{await commit('ballot.save',{competitionId:q.id,choices:draft.slice()});draft=contest()?.votes.slice()||[];pop.close();render();notify('Your private ballot was saved.')}
- catch(error){notify(error.message)}
+ try{const started=location.hash;await commit('ballot.save',{competitionId:q.id,choices:draft.slice(),expectedRevision:draftRevision});if(location.hash!==started){render();return}draft=contest()?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(contest()?.ballotRevision||0);pop.close();render();notify('Your private ballot was saved.')}
+ catch(error){mutationError(error)}
 }
-function swap(i){[draft[i-1],draft[i]]=[draft[i],draft[i-1]];render()}
+function swap(i){if(i<=0||i>=draft.length)return;const k=draft[i];[draft[i-1],draft[i]]=[draft[i],draft[i-1]];render();eventsRootNode.querySelector('[data-ballot-key="'+k+'"]')?.focus({preventScroll:true})}
 function points(q,k){return Number(q.points?.[k]||0)}
 function rankings(q){return q.order.slice().sort((a,b)=>points(q,b)-points(q,a)||a.localeCompare(b))}
 function standingsMarkup(q){
  if(!q.points)return '<p>No standings available.</p>';
  const order=rankings(q);
- return '<p>'+Number(q.ballotCount||0)+' ballots</p>'+(!order.length?'<p>No entries.</p>':order.map(k=>'<p>#'+(order.findIndex(n=>points(q,n)===points(q,k))+1)+' · '+esc(byEntry(q,k)?.name)+' · '+points(q,k)+' points</p>').join(''))
+ return '<p>'+Number(q.ballotCount||0)+' ballots</p>'+(!order.length?'<p>No entries.</p>':!q.ballotCount?'<p>No ballots were cast; no winner has been determined.</p>':order.map(k=>'<p>#'+(order.findIndex(n=>points(q,n)===points(q,k))+1)+' · '+esc(byEntry(q,k)?.name)+' · '+points(q,k)+' points</p>').join(''))
 }
 function vote(){
  const q=contest();if(!q)return '<p>Competition unavailable.</p>';
- const p=phase(q),result=p==='results'&&!!q.points,order=result?rankings(q):q.order.slice();app.dataset.phase=p;
- const card=k=>{const e=byEntry(q,k),rank=result?order.findIndex(n=>points(q,n)===points(q,k))+1:0;
- return '<article class="'+((result?rank===1:draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>'+(result?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b>'+points(q,k)+' points</b>':'<div class="row spread">'+pick(k)+'</div>')+(editable(k)?btn(owns(e)?'Edit my entry':'Edit entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw entry','withdraw('+actionId(k)+')'):'')+'</div></article>'};
+ const p=phase(q),result=p==='results'&&!!q.points,ranked=result&&Number(q.ballotCount)>0,order=result?rankings(q):q.order.slice();app.dataset.phase=p;
+ const card=k=>{const e=byEntry(q,k),rank=ranked?order.findIndex(n=>points(q,n)===points(q,k))+1:0;
+ return '<article class="'+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b>'+points(q,k)+' points</b>':'<div class="row spread">'+pick(k)+'</div>')+(editable(k)?btn(owns(e)?'Edit my entry':'Edit entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw entry','withdraw('+actionId(k)+')'):'')+'</div></article>'};
  const customManage=id&&isStaff?'<details class="panel customCompetitionSettings"><summary>Manage this competition</summary><form onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field('Opens','base',local(q.base),'datetime-local','required')+field('Closes','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button></form>'+(q.points&&p!=='results'?'<h3>Staff-only standings preview</h3>'+standingsMarkup(q):'')+'</details>':'';
- const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting submissions',open:'Choose up to three builds in order. First earns 3 points, second earns 2 and third earns 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:'Results published'};
- return '<div class="hero">'+(id?'':'<img src="'+art+'" alt="Road to the End">')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final standings':id?'Entries':'All designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?'<div class="ballot row spread"><b>'+(q.votes.length&&String(q.votes)===String(draft)?'✓ Saved':'Your ballot')+'</b>'+draft.map((k,i)=>'<span>'+(i+1)+'. '+esc(byEntry(q,k)?.name)+(i?btn('↑','swap('+i+')'):'')+'</span>').join('')+(draft.length?btn('Review vote','review()','primary'):'Select your favorite first')+'</div>':'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(id?'':'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>')
+ const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting submissions',open:'Choose up to three builds in order. First earns 3 points, second earns 2 and third earns 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:ranked?'Results published':!result?'Results temporarily unavailable.':'Results published. No ballots were cast; no winner has been determined.'};
+ return '<div class="hero">'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final standings':id?'Entries':'All designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?'<div class="ballot row spread"><b>'+(q.votes.length&&String(q.votes)===String(draft)?'✓ Saved':'Your ballot')+'</b>'+draft.map((k,i)=>'<span>'+(i+1)+'. '+esc(byEntry(q,k)?.name)+(i?btn('↑','swap('+i+')'):'')+'</span>').join('')+(draft.length?btn('Review vote','review()','primary'):'Select your favorite first')+'</div>':'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')
 }
 const votingModes={
  Auto:['Automatic Schedule','Voting opens and closes on the dates above. Results stay hidden until staff publish them.'],
@@ -485,16 +529,16 @@ function staff(){
  if(section==='history')return tabs+(s.history.map(r=>'<div class="panel"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
  if(section==='events')return tabs+(items.map(e=>'<div class="panel mgrEvent"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small></div><div class="row">'+link('Edit','edit/'+e.id)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="panel">No events</div>');
  if(!q)return tabs+'<div class="panel">No active competition. '+btn('New competition','newContest()')+'</div>';
- return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View competition','voting')+'</div><details><summary>Competition settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button> '+btn('New competition','newContest()')+' '+btn('Archive results','archive()')+'</form></details></div>'+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-only standings preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<p>No entries yet</p>')+'</div>'
+ return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View competition','voting')+'</div><details><summary>Competition settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button> '+(phase(q)==='results'?btn('Archive results','archive()'):'')+'</form></details></div>'+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-only standings preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<p>No entries yet</p>')+'</div>'
 }
 function resolveReport(k){if(isStaff)act('report.resolve',{id:k})}
 function archive(){if(!isStaff)return;const q=s.competition;if(q?.phase!=='results')return notify('Select Results Published and save before archiving.');act('competition.archive',{competitionId:q.id},()=>go('past'))}
-function newContest(){if(!isStaff)return;ask('Replace the active contest?','Archive published results first if you want to keep them.','Replace',()=>act('competition.new',{},()=>{draft=[];draftKey='';render()}))}
+function newContest(){if(!isStaff)return;if(s.competition)return notify('Archive the current published competition before creating another.');ask('Create a new competition?','The new competition will have its own submissions and votes.','Create',()=>act('competition.new',{},()=>{draft=[];draftKey='';render()}))}
 async function settings(ev){
  ev.preventDefault();if(!isStaff)return;
  let f=new FormData(ev.target),a=parseInput(f.get('base')),b=parseInput(f.get('end'));
  if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b)return notify('Closing time must follow opening time');
- await act('competition.settings',{competitionId:contest()?.id,base:a,end:b,phase:f.get('phase'),title:f.get('title')},()=>{render();const d=eventsRootNode.querySelector('.mgrTop details,.customCompetitionSettings');if(d){d.open=true;acknowledge(d.querySelector('.primary'),'Saved')}})
+ await act('competition.settings',{competitionId:contest()?.id,revision:contest()?.revision,base:a,end:b,phase:f.get('phase'),title:f.get('title')},()=>{render();const d=eventsRootNode.querySelector('.mgrTop details,.customCompetitionSettings');if(d){d.open=true;acknowledge(d.querySelector('.primary'),'Saved')}})
 }
 function entry(k){
  if(!editable(k))return;
@@ -515,15 +559,15 @@ async function saveEntry(ev,k){
  for(const f of files)photos.push(await upload(f));
  if(!pop.open||!pop.contains(form))return;
  if(contest()?.id!==q.id||!editable(k))return fail('Access or voting status changed. Reopen the entry.');
- await commit('entry.save',{competitionId:q.id,id:k||undefined,name,host,desc:f.get('desc').trim(),photos});
+ await commit('entry.save',{competitionId:q.id,id:k||undefined,revision:before?.revision,name,host,desc:f.get('desc').trim(),photos});
  pop.close();render()
- }catch(error){fail(error.message||'Could not save your entry. Please retry.')}
+ }catch(error){fail(error.message||'Could not save your entry. Please retry.');mutationError(error,button)}
  finally{button.textContent=before?'Save changes':'Submit entry'}
 }
-function withdraw(k){const q=contest(),e=byEntry(q,k);if(!e||!owns(e)||!canPost||phase(q)!=='scheduled')return;ask('Withdraw submission?',e.name,'Withdraw',()=>act('entry.withdraw',{competitionId:q.id,id:k}))}
+function withdraw(k){const q=contest(),e=byEntry(q,k);if(!e||!owns(e)||!canPost||phase(q)!=='scheduled')return;ask('Withdraw submission?',e.name,'Withdraw',()=>act('entry.withdraw',{competitionId:q.id,id:k,revision:e.revision}))}
 function feature(k){if(isStaff)act('event.feature',{id:k})}
-function removeEvent(k){if(!isStaff)return;ask('Remove event?',eventBy(k).name,'Remove',()=>act('event.remove',{id:k}))}
-document.addEventListener('jmc:staff-view',()=>{if(!saving){pop.close();refresh()}});
+function removeEvent(k){if(!isStaff||!eventBy(k))return;ask('Remove event?',eventBy(k).name,'Remove',()=>act('event.remove',{id:k}))}
+document.addEventListener('jmc:staff-view',()=>{if(window.jmcStaffView!==true){clearPrivate();if(verified)render()}if(saving){pendingRefresh=true;return}pop.close();refresh()});
 function archiveMarkup(a){
  const winners=Array.isArray(a.winners)?a.winners:[];
  if(winners.length)return '<div class="panel"><h3>'+esc(a.title)+'</h3><p>Announced winners (order and vote totals not available)</p>'+winners.map(w=>'<p>'+resultNames(typeof w==='string'?w:w.name||w.host||'')+'</p>').join('')+'</div>';
@@ -543,8 +587,8 @@ if(!canPost&&(route==='create'||route==='edit'&&!isStaff)){route='overview';hist
 if((route==='staff'&&!isStaff)||(route==='edit'&&(!eventBy(id)||(!isStaff&&!manage(eventBy(id)))))){route='overview';history.replaceState(null,'','#overview')}
 
 
-document.title=(route==='staff'?'Manage events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id){draft=q?.votes.slice()||[];draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
-if(route==='community'&&old!==route){filter=cats[id]||'';search='';selectedDay=''}
+document.title=(route==='staff'?'Manage events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
+if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
 app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?'<h2>Hosting</h2>'+rows(up().filter(manage))+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id])):route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?'<h2>Past events</h2>'+pastRows()+(s.archive&&s.archive.length?'<h2>Competition archive</h2>':'')+(s.archive||[]).map(archiveMarkup).join(''):overview();
 if(route==='community')listing();tick();if($('eventForm')){
@@ -557,9 +601,8 @@ if(route==='community')listing();tick();if($('eventForm')){
 }$('newEvent').hidden=!canPost||['create','edit'].includes(route)}
 
 window.onhashchange=()=>{pop.close();render();window.scrollTo(0,0);if(route==='voting'||route==='staff')refreshSoon()};
-let lastFetch=0;
-function refreshSoon(){if(!saving&&!pop.open&&!['create','edit'].includes(route)){lastFetch=Date.now();refresh({quiet:true})}}
-setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()){pop.close();render();refreshSoon()}else tick();if(!document.hidden&&!pop.open&&Date.now()-lastFetch>60000&&!['edit','create','staff','community'].includes(route))refreshSoon()},10000);
+function refreshSoon(){if(!saving&&!refreshing)refresh({quiet:true})}
+setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()&&!activeEdit()){render();refreshSoon()}else tick();if(!document.hidden&&Date.now()-lastFetch>60000)refreshSoon()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoon()});render();refresh({quiet:true})
 
 </script><script src="/assets/jmc-news-menu.js?v=f723b1f059ce"></script>

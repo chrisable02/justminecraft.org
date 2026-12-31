@@ -32,3 +32,7 @@ node --test tests/integration.mjs
 node frontend/test_frontend.cjs
 ```
 The original HTML is in baseline, updated HTML in frontend. The integration tests use actual baseline assets from tests/assets. No credentials or production data are in this bundle.
+
+A separate Miniflare/workerd test also passed using local Cloudflare D1 and R2 implementations (not the in-memory adapter). It exercised migration, the binding to a fixture auth Worker, upload/persistent object readback, submission, editable ballot, hidden closed results, staff preview, and publication. Run with Miniflare 4 installed: `node --test tests/runtime.test.cjs`. This still does not exercise the actual Cloudflare account or Discord guild.
+
+Git branch: `preview-events-backend-20261231` contains the exact prepared preview pages at their future deployment paths; the implementation and tests are under the preview's `events-dev` directory. The complete downloadable bundle also includes the exact baseline and shared assets, so it is the recommended source for rerunning the browser tests and comparing changes.

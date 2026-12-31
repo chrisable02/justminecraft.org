@@ -71,6 +71,7 @@ if(menu){
    #jmcNotificationsDialog .notificationTrack:after{content:'';width:14px;height:14px;background:#f1f5ef;position:absolute;left:3px;top:3px;border-radius:50%;transition:transform .15s}
    #jmcNotificationsDialog [aria-checked=true] .notificationTrack{background:#92e840}
    #jmcNotificationsDialog [aria-checked=true] .notificationTrack:after{transform:translateX(16px);background:#07100d}
+   #jmcNotificationsDialog .notificationSwitch+.notificationSwitch{margin-top:7px}
    #jmcNotificationsDialog .notificationDate{display:block;font-size:12px;color:#a8b9ad;margin:3px 4px 10px}
    #jmcNotificationsDialog .notificationAction{border:1px solid #63784d;background:#17251a;color:#b8f579;padding:9px 13px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
    #jmcNotificationsDialog button:focus-visible{outline:2px solid #a1ee57;outline-offset:3px}
@@ -99,15 +100,38 @@ if(menu){
    const on=targets.has(target),b=document.createElement('button');b.type='button';b.className='notificationSwitch';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));
    const name=document.createElement('span');name.textContent=label;const track=document.createElement('span');track.className='notificationTrack';track.setAttribute('aria-hidden','true');b.append(name,track);body.append(b);b.onclick=()=>saveNotification(target,!on,b);return b;
   }
-  append('p','Choose which private Discord reminders you receive. Nothing is enabled automatically.');
+  append('p','Choose which private Discord notifications you receive. Everything is optional.');
   if(!r.enabled||!r.configured)append('p','Delivery is paused. You can still save your preferences.','notificationError');
-  append('h3','Official JMC Events');append('p','Remind me '+durationLabel(r.votingMinutes)+' before scheduled official voting closes if I haven’t voted.');
-  toggle('official','Official Voting Reminders');
-  append('h3','My Event Reminders');append('p','Remind me '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events I choose.');
-  if(!events.length)append('p','No upcoming events you have RSVP’d to.');
-  for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
-  if(targets.size){const off=append('button','Turn Off All Reminders','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
-  append('p','You can turn reminders off at any time.','notificationDate');
+  if(r.categoriesVersion>=2){
+   append('h3','Server Updates');
+   toggle('major-updates','Major Server Updates');
+   toggle('changelogs','Server Changelogs');
+   append('p','Only published updates and changelogs marked for notification.');
+   append('h3','Official JMC Events');
+   toggle('official-announcements','Official Event Announcements');
+   toggle('official','Official Voting Reminders');
+   append('h3','Community Events');
+   toggle('community-announcements','Community Event Announcements');
+   toggle('community-voting','Community Voting Reminders');
+   append('p','Voting reminders arrive '+durationLabel(r.votingMinutes)+' before voting closes, only if you haven’t voted. Community announcements are limited to one every six hours.');
+   append('h3','My Events & Results');
+   toggle('my-events','My Event Reminders');
+   append('p','Reminders '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events you RSVP to.');
+   toggle('results','Competition Results');
+   append('p','Results for competitions you entered or voted in.');
+   if(!targets.has('my-events')&&events.length){
+    append('h3','Individual Event Reminders');append('p','Or choose just the events you want reminders for.');
+    for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
+   }
+  }else{
+   append('h3','Official JMC Events');append('p','Remind me '+durationLabel(r.votingMinutes)+' before scheduled official voting closes if I haven’t voted.');
+   toggle('official','Official Voting Reminders');
+   append('h3','My Event Reminders');append('p','Remind me '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events I choose.');
+   if(!events.length)append('p','No upcoming events you have RSVP’d to.');
+   for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
+  }
+  if(targets.size){const off=append('button','Turn Off All Notifications','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
+  append('p','You can turn notifications off at any time.','notificationDate');
  }
  async function loadNotifications(){
   const request=++notificationRequest,body=notificationDialog.querySelector('.notificationContent');
@@ -150,3 +174,4 @@ if(eligible&&menu){
 const name=u.nickname||u.global_name||u.username;for(const id of ['jmcUserAvatar','jmcMenuAvatar']){const el=document.getElementById(id);if(el&&u.avatar_url)el.src=u.avatar_url}document.getElementById('jmcUserName').textContent=name;document.getElementById('jmcMenuName').textContent=name;document.getElementById('jmcMenuUsername').textContent='@'+u.username;
 showView(readView());
 box.classList.add('logged-in')}).catch(()=>{const login=box.querySelector('.jmc-login');if(login){login.textContent='Account unavailable';login.title='Discord verification is temporarily unavailable. Refresh to try again.';login.setAttribute('aria-label','Discord account verification temporarily unavailable')}if(join)join.classList.add('jmc-join-ready')}).finally(()=>{box.classList.add('auth-ready');if(window.jmcStaffView===undefined){window.jmcStaffView=false;document.dispatchEvent(new CustomEvent('jmc:staff-view',{detail:{active:false}}))}});})();
+

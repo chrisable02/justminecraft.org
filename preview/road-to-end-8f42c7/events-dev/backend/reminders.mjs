@@ -1,3 +1,4 @@
+import {publicationCandidates,eligiblePublication,publicationDetails,publishedNews} from './notification-categories.mjs';
 // Discord delivery only. Never enumerate or message the guild membership list.
 const SITE='https://justminecraft.org';
 const DISCORD='https://discord.com/api/v10';
@@ -31,34 +32,49 @@ const dueSQL=`WITH slots(kind,slot,lead) AS (
  SELECT 'event','long',long_minutes FROM reminder_settings WHERE id=1 AND enabled=1
  UNION ALL SELECT 'event','short',short_minutes FROM reminder_settings WHERE id=1 AND enabled=1
  UNION ALL SELECT 'voting','close',voting_minutes FROM reminder_settings WHERE id=1 AND enabled=1
-), candidates AS (
- SELECT p.account_id,s.kind,e.id AS target,e.start AS deadline,s.slot,s.lead,e.name AS title
- FROM reminder_preferences p JOIN events e ON p.target=e.id JOIN rsvp r ON r.event_id=e.id AND r.account_id=p.account_id
- JOIN slots s ON s.kind='event' WHERE e.removed=0 AND e.cancel=0
+ UNION ALL SELECT 'community-voting','close',voting_minutes FROM reminder_settings WHERE id=1 AND enabled=1
+), timed AS (
+ SELECT DISTINCT p.account_id,s.kind,e.id AS target,e.start AS deadline,s.slot,s.lead,e.name AS title
+ FROM reminder_preferences p JOIN rsvp r ON r.account_id=p.account_id JOIN events e ON e.id=r.event_id
+ JOIN slots s ON s.kind='event' WHERE (p.target=e.id OR p.target='my-events') AND e.removed=0 AND e.cancel=0
  UNION ALL
  SELECT p.account_id,s.kind,c.id,c.end,s.slot,s.lead,c.title
- FROM reminder_preferences p JOIN competitions c ON p.target='official' AND c.event_id IS NULL AND c.archived=0
- JOIN slots s ON s.kind='voting' WHERE c.phase='Auto' AND c.base<=? AND NOT EXISTS(SELECT 1 FROM ballots b WHERE b.competition_id=c.id AND b.voter=p.account_id)
-) SELECT j.* FROM candidates j LEFT JOIN reminder_deliveries d ON d.account_id=j.account_id AND d.kind=j.kind AND d.target=j.target AND d.deadline=j.deadline AND d.slot=j.slot
- WHERE j.deadline>? AND j.deadline-j.lead*60000<=? AND j.deadline-j.lead*60000>=?-3600000
+ FROM reminder_preferences p JOIN competitions c ON c.archived=0 AND ((p.target='official' AND c.event_id IS NULL) OR (p.target='community-voting' AND c.event_id IS NOT NULL))
+ LEFT JOIN events e ON e.id=c.event_id
+ JOIN slots s ON s.kind=CASE WHEN c.event_id IS NULL THEN 'voting' ELSE 'community-voting' END
+ WHERE (c.event_id IS NULL OR (e.removed=0 AND e.cancel=0)) AND c.phase IN('Auto','open') AND c.base<=?
+ AND EXISTS(SELECT 1 FROM entries en WHERE en.competition_id=c.id AND en.withdrawn=0)
+ AND NOT EXISTS(SELECT 1 FROM ballots b WHERE b.competition_id=c.id AND b.voter=p.account_id)
+), candidates AS (
+ SELECT * FROM timed j WHERE j.deadline>? AND j.deadline-j.lead*60000<=? AND j.deadline-j.lead*60000>=?-3600000
  AND (j.slot<>'long' OR j.deadline-? > 3600000)
- AND (d.status IS NULL OR d.status='retry' AND d.next_attempt<=?) ORDER BY j.deadline,j.slot,j.account_id LIMIT 4`;
+ UNION ALL
+ ${publicationCandidates}
+) SELECT j.* FROM candidates j LEFT JOIN reminder_deliveries d ON d.account_id=j.account_id AND d.kind=j.kind AND d.target=j.target AND d.deadline=j.deadline AND d.slot=j.slot
+ WHERE (d.status IS NULL OR d.status='retry' AND d.next_attempt<=?)
+ ORDER BY CASE WHEN j.slot='publication' THEN 1 ELSE 0 END,j.deadline,j.slot,j.account_id LIMIT 4`;
 async function stillEligible(env,j,n){
  if(j.deadline<=n)return false;
+ if(j.slot==='publication')return eligiblePublication(env,j,n);
  const lead=j.slot==='long'?'s.long_minutes':'s.short_minutes';
- if(j.kind==='event')return !!await first(env,`SELECT 1 AS yes FROM events e JOIN rsvp r ON r.event_id=e.id AND r.account_id=? JOIN reminder_preferences p ON p.account_id=r.account_id AND p.target=e.id JOIN reminder_settings s ON s.id=1 AND s.enabled=1 WHERE e.id=? AND e.start=? AND e.removed=0 AND e.cancel=0 AND ? BETWEEN e.start-${lead}*60000 AND e.start-${lead}*60000+3600000 AND (?<>'long' OR e.start-?>3600000)`,j.account_id,j.target,j.deadline,n,j.slot,n);
- return !!await first(env,`SELECT 1 AS yes FROM competitions c JOIN reminder_preferences p ON p.target='official' AND p.account_id=? JOIN reminder_settings s ON s.id=1 AND s.enabled=1 WHERE c.id=? AND c.end=? AND c.event_id IS NULL AND c.archived=0 AND c.phase='Auto' AND c.base<=? AND ? BETWEEN c.end-s.voting_minutes*60000 AND c.end-s.voting_minutes*60000+3600000 AND NOT EXISTS(SELECT 1 FROM ballots b WHERE b.competition_id=c.id AND b.voter=p.account_id)`,j.account_id,j.target,j.deadline,n,n)
+ if(j.kind==='event')return !!await first(env,`SELECT 1 AS yes FROM events e JOIN rsvp r ON r.event_id=e.id AND r.account_id=? JOIN reminder_preferences p ON p.account_id=r.account_id AND (p.target=e.id OR p.target='my-events') JOIN reminder_settings s ON s.id=1 AND s.enabled=1 WHERE e.id=? AND e.start=? AND e.removed=0 AND e.cancel=0 AND ? BETWEEN e.start-${lead}*60000 AND e.start-${lead}*60000+3600000 AND (?<>'long' OR e.start-?>3600000)`,j.account_id,j.target,j.deadline,n,j.slot,n);
+ return !!await first(env,`SELECT 1 AS yes FROM competitions c LEFT JOIN events e ON e.id=c.event_id JOIN reminder_preferences p ON p.target=CASE WHEN c.event_id IS NULL THEN 'official' ELSE 'community-voting' END AND p.account_id=? JOIN reminder_settings s ON s.id=1 AND s.enabled=1 WHERE c.id=? AND c.end=? AND (c.event_id IS NULL OR (e.removed=0 AND e.cancel=0)) AND c.archived=0 AND c.phase IN('Auto','open') AND c.base<=? AND ? BETWEEN c.end-s.voting_minutes*60000 AND c.end-s.voting_minutes*60000+3600000 AND EXISTS(SELECT 1 FROM entries en WHERE en.competition_id=c.id AND en.withdrawn=0) AND NOT EXISTS(SELECT 1 FROM ballots b WHERE b.competition_id=c.id AND b.voter=p.account_id)`,j.account_id,j.target,j.deadline,n,n)
 }
-function message(j){
- const time=Math.floor(j.deadline/1000);
- return j.kind==='event'?'JMC event reminder: '+safeTitle(j.title)+' starts <t:'+time+':R> (<t:'+time+':f>).\n'+SITE+'/events/#event/'+j.target+'\nManage your reminders: '+SITE+'/events/#notifications':
- 'JMC voting reminder: '+safeTitle(j.title)+' closes <t:'+time+':R> (<t:'+time+':f>).\n'+SITE+'/events/#voting\nManage your reminders: '+SITE+'/events/#notifications'
+function message(j,publication){
+ const time=Math.floor(j.deadline/1000),footer='\nManage notifications: '+SITE+'/events/#notifications';
+ if(publication){
+  const labels={'major-updates':'Major JMC server update','changelogs':'JMC server changelog','official-announcements':'Official JMC event','community-announcements':'New JMC community event','results':'JMC competition results are published'};
+  const url=publication.source==='news'?SITE+'/news/':publication.source==='event'?SITE+'/events/#event/'+publication.target:publication.category==='results'?SITE+'/events/#past':SITE+'/events/#voting';
+  return labels[j.kind]+': '+safeTitle(j.title)+'\n'+url+footer
+ }
+ return (j.kind==='event'?'JMC event reminder: '+safeTitle(j.title)+' starts <t:'+time+':R> (<t:'+time+':f>).\n'+SITE+'/events/#event/'+j.target:
+ 'JMC voting reminder: '+safeTitle(j.title)+' closes <t:'+time+':R> (<t:'+time+':f>).\n'+SITE+'/events/#voting'+(j.kind==='community-voting'?'/'+j.target:''))+footer
 }
 export async function runReminders(env,now=Date.now()){
  if(!usable(env))return;
  const settings=await config(env);if(!settings.enabled)return;
  const runtime=await first(env,'SELECT * FROM reminder_runtime WHERE id=1');if(runtime.blocked_until>now)return;
- const jobs=await all(env,dueSQL,now,now,now,now,now,now);
+ const jobs=await all(env,dueSQL,...Array(11).fill(now));
  if(!jobs.length){await stamp(env,now,'Ready');return}
  let roleIds=new Set,allowedRoleIds=new Set,ownerRoleIds=new Set;
  try{
@@ -73,11 +89,25 @@ export async function runReminders(env,now=Date.now()){
  }catch(e){await pause(env,now+(e.retry||3600000),'Bot or guild verification failed');return}
  for(const j of jobs){
   if(!SNOW.test(j.account_id)||!await stillEligible(env,j,Date.now()))continue;
-  const claim=await run(env,`INSERT INTO reminder_deliveries(account_id,kind,target,deadline,slot,status,created) VALUES(?,?,?,?,?,'claimed',?)
-   ON CONFLICT(account_id,kind,target,deadline,slot) DO UPDATE SET status='claimed' WHERE status='retry' AND next_attempt<=?`,...keys(j),now,now);
+  const claim=await run(env,`INSERT INTO reminder_deliveries(account_id,kind,target,deadline,slot,status,created) SELECT ?,?,?,?,?,'claimed',? WHERE (?<>'community-announcements' OR NOT EXISTS(SELECT 1 FROM reminder_deliveries d WHERE d.account_id=? AND d.kind='community-announcements' AND d.target<>? AND d.status IN('claimed','sent') AND d.created>?))
+   ON CONFLICT(account_id,kind,target,deadline,slot) DO UPDATE SET status='claimed' WHERE status='retry' AND next_attempt<=?`,...keys(j),now,j.kind,j.account_id,j.target,now-21600000,now);
   if(claim.meta.changes!==1)continue;
   let stage='membership';
+  let publication=null;
   try{
+   if(j.slot==='publication'){
+    publication=await publicationDetails(env,j);
+    if(!publication){await update(env,j,'skipped');continue}
+    if(publication.source==='event'){
+     const e=await first(env,'SELECT name FROM events WHERE id=?',publication.target);if(e)j.title=e.name
+    }else if(publication.source==='competition'){
+     const c=await first(env,'SELECT title FROM competitions WHERE id=?',publication.target);if(c)j.title=c.title
+    }else if(publication.source==='news'){
+     const post=(await publishedNews(env)).find(p=>String(p.id)===publication.target);
+     if(!post){await update(env,j,'skipped');continue}
+     j.title=post.title;
+    }
+   }
    const member=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/members/'+j.account_id);
    if(member.user?.id!==j.account_id||member.user?.bot||member.pending||!Array.isArray(member.roles)||member.roles.some(r=>roleIds.has(r))||(!member.roles.some(r=>allowedRoleIds.has(r))&&!(j.account_id==='439974580665188363'&&member.roles.some(r=>ownerRoleIds.has(r))))||(member.communication_disabled_until&&Date.parse(member.communication_disabled_until)>Date.now())){await update(env,j,'skipped');continue}
    if(!await stillEligible(env,j,Date.now())){await update(env,j,'skipped');continue}
@@ -88,7 +118,7 @@ export async function runReminders(env,now=Date.now()){
    stage='message';
    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(keys(j).join(':'))));
    const nonce=Array.from(digest.slice(0,12),b=>b.toString(16).padStart(2,'0')).join('');
-   await discord(env,'/channels/'+dm.id+'/messages',{content:message(j),allowed_mentions:{parse:[]},flags:4,nonce,enforce_nonce:true});
+   await discord(env,'/channels/'+dm.id+'/messages',{content:message(j,publication),allowed_mentions:{parse:[]},flags:4,nonce,enforce_nonce:true});
    await update(env,j,'sent');
   }catch(e){
    if(e.status===429){await update(env,j,'retry',Date.now()+e.retry);await pause(env,Date.now()+e.retry,'Discord rate limited');return}
@@ -102,6 +132,7 @@ export async function runReminders(env,now=Date.now()){
  await stamp(env,now,'Ready');
  // Old delivery keys are irrelevant once their deadlines are long past.
  await run(env,'DELETE FROM reminder_deliveries WHERE deadline<?',now-90*86400000);
- await run(env,"DELETE FROM reminder_preferences WHERE target<>'official' AND EXISTS(SELECT 1 FROM events e WHERE e.id=reminder_preferences.target AND (e.removed=1 OR e.cancel=1 OR e.start+e.duration*60000<?))",now-86400000);
+ await run(env,"DELETE FROM reminder_preferences WHERE length(target)=36 AND EXISTS(SELECT 1 FROM events e WHERE e.id=reminder_preferences.target AND (e.removed=1 OR e.cancel=1 OR e.start+e.duration*60000<?))",now-86400000);
 }
 export {usable as remindersConfigured};
+

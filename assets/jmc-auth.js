@@ -36,6 +36,7 @@ function accountSwitch(id,label){
  return {control,track,knob};
 }
 if(menu){
+ const notifications=document.createElement('a');notifications.href='/events/#notifications';notifications.id='jmcNotificationsLink';notifications.textContent='Notifications';notifications.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 4px;border-top:1px solid #ffffff20;color:#eef6eb;font:inherit;font-weight:700;text-decoration:none';const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');notifications.appendChild(arrow);menu.insertBefore(notifications,menu.querySelector('.logout'));notifications.addEventListener('click',()=>{menu.classList.remove('open');btn?.setAttribute('aria-expanded','false')});
  const mini=accountSwitch('jmcMiniMeSwitch','Mini Me');
  const syncMini=()=>{
   let on=false;try{on=localStorage.getItem('jmc-mascot-visible')==='yes'}catch{}

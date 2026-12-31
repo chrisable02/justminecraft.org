@@ -739,6 +739,21 @@ function photo(k,j=0){
 }
 function galleryMove(delta){const g=galleryState;if(g&&pop.open&&pop.classList.contains('photoViewer'))photo(g.key,g.index+delta)}
 function galleryMoveBuild(delta){const g=galleryState;if(g&&g.order.length>1&&pop.open&&pop.classList.contains('photoViewer'))photo(g.order[(g.order.indexOf(g.key)+delta+g.order.length)%g.order.length])}
+// Close the photo viewer only when a click starts and ends on its backdrop.
+let photoBackdropPressed=false;
+function isPhotoBackdrop(ev){
+ if(!pop.open||!pop.classList.contains('photoViewer')||ev.target!==pop)return false;
+ const bounds=pop.getBoundingClientRect();
+ return ev.clientX<bounds.left||ev.clientX>=bounds.right||ev.clientY<bounds.top||ev.clientY>=bounds.bottom;
+}
+pop.addEventListener('pointerdown',ev=>{photoBackdropPressed=ev.isPrimary&&ev.button===0&&isPhotoBackdrop(ev)});
+pop.addEventListener('pointercancel',()=>{photoBackdropPressed=false});
+pop.addEventListener('click',ev=>{
+ const dismiss=photoBackdropPressed&&isPhotoBackdrop(ev);
+ photoBackdropPressed=false;
+ if(dismiss)pop.close();
+});
+pop.addEventListener('close',()=>{photoBackdropPressed=false});
 pop.addEventListener('keydown',ev=>{if(!pop.classList.contains('photoViewer')||ev.altKey||ev.ctrlKey||ev.metaKey)return;if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();if(ev.shiftKey)galleryMoveBuild(ev.key==='ArrowLeft'?-1:1);else galleryMove(ev.key==='ArrowLeft'?-1:1)}});
 pop.addEventListener('close',()=>{if(!pop.open&&pop.classList.contains('photoViewer')){galleryState=null;pop.className='';pop.replaceChildren()}});
 function ballotMarkup(q){

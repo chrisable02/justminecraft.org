@@ -34,7 +34,30 @@ null, // Retired Meditation; preserve all remaining pose IDs.
 {yaw:-20,head:[-15,0,12],arms:[[-30,0,-135],[-65,0,125]],legs:[[-45,0,-25],[35,0,25]]},
 {yaw:42,head:[-7,-12,-7],arms:[[-12,0,-52],[12,0,62]],legs:[[-82,0,-8],[8,0,5]]},
 {yaw:8,head:[3,0,-7],arms:[[0,0,-22],[0,0,22]],legs:[[0,0,-84],[0,0,84]]}
-];function skinFor(player){return window.jmcSkinTexture(player.name,player.uuid)}
+];const podiumRequests=new Map();
+async function skinFor(player){
+ const name=String(player.name||''),id=String(player.uuid||'').replace(/-/g,'');
+ const key=/^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$/i.test(id)?id:/^[a-z0-9_]{1,16}$/i.test(name)?name:'';
+ if(!key||/^(unknown|anonymous|mhf_steve)$/i.test(name))return null;
+ if(podiumRequests.has(key))return podiumRequests.get(key);
+ const task=(async()=>{
+  try{const skin=await window.jmcSkinTexture(name,player.uuid);if(skin)return skin}catch{}
+  // Use the head provider's full texture only for failed podium lookups.
+  return new Promise(resolve=>{
+   const im=new Image();
+   function finish(result){clearTimeout(timeout);im.onload=im.onerror=null;resolve(result)}
+   const timeout=setTimeout(()=>finish(null),6000);
+   im.crossOrigin='anonymous';im.referrerPolicy='no-referrer';
+   im.onload=()=>finish(im.naturalWidth===64&&[32,64].includes(im.naturalHeight)?im:null);
+   im.onerror=()=>finish(null);
+   im.src='https://crafthead.net/skin/'+encodeURIComponent(key);
+  })
+ })();
+ podiumRequests.set(key,task);
+ const result=await task;
+ if(!result)podiumRequests.delete(key);
+ return result;
+}
 const sampleCache=new Map(),slimCache=new WeakMap(),tileCache=new WeakMap();
 function sampleSkin(seed){
  if(sampleCache.has(seed))return sampleCache.get(seed);
@@ -107,7 +130,13 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false){
 window.jmcStatsSkin=function(canvas,player,position,choice=0){
  const seed=0;
  draw(canvas,sampleSkin(seed),position,choice);
- skinFor(player).then(skin=>{if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else canvas.setAttribute("aria-label","Skin unavailable; showing a placeholder")});
+ const request=Symbol();canvas.jmcRequest=request;
+ async function paint(retry){
+ const skin=await skinFor(player);
+ if(canvas.jmcRequest!==request)return;
+ if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else{canvas.setAttribute('aria-label','Skin unavailable; showing a placeholder');if(retry)setTimeout(()=>{if(canvas.isConnected&&canvas.jmcRequest===request)paint(false)},12500)}
+ }
+ paint(true);
 };
 window.jmcStatsSkinGallery=async function(figures,player,position,isCurrent){
  const skin=await skinFor(player);

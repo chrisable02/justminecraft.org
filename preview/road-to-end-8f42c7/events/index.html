@@ -105,6 +105,29 @@ dialog.picker{position:fixed;top:50%!important;left:50%;right:auto;bottom:auto;m
 #app .competitionOptionStatus{font-size:12px;color:#acdf83}
 #app .competitionOptionStatus.closed{color:#b1bdb5}
 #app .competitionOptionStatus.results{color:#edcb81}
+
+/* Stable, responsive competition photo lightbox. */
+dialog.photoViewer{width:min(1200px,95vw);height:min(900px,92vh);height:min(900px,92dvh);max-height:none;padding:0;overflow:hidden;scrollbar-gutter:auto;background:#0c1914;border-color:#34483a}
+dialog.photoViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+dialog.photoViewer::backdrop{background:#020705df}
+.photoHead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);min-width:0}
+.photoHead h3{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0 0}.photoHead small{display:block;color:#a9bbae;font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+.photoHead>div{min-width:0}.photoHead button{flex:none;width:44px;height:44px;font-size:23px;padding:0;border-radius:50%;font-weight:500}
+.photoStage{position:relative;display:grid;place-items:center;min-height:0;background:#060b08;overflow:hidden;touch-action:pan-y}
+dialog.photoViewer .photoStage img{position:absolute;width:100%;height:100%;max-height:none;object-fit:contain;inset:0;opacity:1;transition:opacity .16s ease}
+dialog.photoViewer .photoStage img.photoLoading{opacity:.45}
+.photoStage .photoArrow{position:absolute;z-index:2;top:50%;transform:translateY(-50%);width:46px;height:46px;padding:0;border-radius:50%;background:#102016e8;border-color:#668264;color:white;font-size:29px;line-height:1;box-shadow:0 2px 12px #0008}
+.photoStage .photoArrow:hover{border-color:var(--g);color:var(--g)}.photoArrow[hidden]{display:none}.photoPrev{left:12px}.photoNext{right:12px}
+.photoPosition{position:absolute;bottom:12px;right:14px;z-index:2;background:#07100de8;padding:5px 12px;border:1px solid #354b3a;border-radius:99px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.photoStatus{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:2;padding:5px 12px;background:#07100deb;border-radius:8px;color:#e7f4e9;font-size:13px;text-align:center;max-width:70%}.photoStatus:empty{display:none}
+.photoFilmstrip{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;min-height:75px;background:#0e1b14;border-top:1px solid var(--line);overflow:auto}
+.photoFilmstrip button{flex:0 1 90px;min-width:38px;min-height:0;height:54px;padding:2px;background:#07100b;border:2px solid #33483a;border-radius:7px;overflow:hidden;opacity:.7}
+dialog.photoViewer .photoFilmstrip img{width:100%;height:100%;max-height:none;object-fit:cover;border-radius:3px}.photoFilmstrip button[aria-pressed=true]{opacity:1;border-color:var(--g)}.photoFilmstrip button:hover{opacity:1;border-color:#a1ee57}
+.photoFooter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 20px;border-top:1px solid var(--line);min-width:0}
+.photoFooter p{margin:0;max-height:4.6em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere;line-height:1.45;color:#c5d3c9}
+.photoBuildActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.photoBuildActions button{min-height:42px;padding:8px 12px;white-space:nowrap}.photoBuildActions>span:empty{display:none}.photoBuildActions small{padding:0 3px}
+@media(max-width:760px){dialog.photoViewer{width:96vw;height:92vh;height:92dvh;border-radius:11px}.photoHead{padding:8px 12px}.photoHead h3{font-size:17px}.photoHead button{width:40px;height:40px;min-height:40px}.photoStage .photoArrow{width:40px;height:40px;font-size:24px}.photoPrev{left:7px}.photoNext{right:7px}.photoFilmstrip{gap:5px;padding:8px;min-height:60px}.photoFilmstrip button{height:44px;min-width:0}.photoFooter{grid-template-columns:1fr;padding:9px 12px;gap:8px}.photoFooter p{font-size:13px;max-height:3em}.photoBuildActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.photoBuildActions button{width:100%;font-size:12px;white-space:normal}.photoBuildActions>span:not(:empty){grid-column:1/-1;grid-row:2;text-align:center}.photoPosition{bottom:7px;right:8px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){dialog.photoViewer .photoStage img{transition:none}}
 </style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
@@ -519,11 +542,55 @@ function pick(k){
  let rank=draft.indexOf(k);if(rank<0&&draft.length===3)return '<small>Ballot full</small>';
  return btn(rank<0?'Rank #'+Math.min(3,draft.length+1):'✓ #'+(rank+1)+' · Remove','choose('+actionId(k)+')',rank>=0?'active':'').replace('<button ','<button data-ballot-key="'+k+'" aria-pressed="'+(rank>=0)+'" ')
 }
+
+let galleryState=null;
 function photo(k,j=0){
  const q=contest(),e=byEntry(q,k);if(!e||!e.photos.length)return;
- const a=e.photos,prev=q.order[(q.order.indexOf(k)+q.order.length-1)%q.order.length],next=q.order[(q.order.indexOf(k)+1)%q.order.length];
- modal(e.name,'<img alt="Build photo" src="'+src(a[j])+'"><p>'+esc(e.desc)+'</p><div class="row spread">'+(a.length>1?btn('Previous photo','photo('+actionId(k)+','+((j+a.length-1)%a.length)+')')+(j+1)+' / '+a.length+btn('Next photo','photo('+actionId(k)+','+((j+1)%a.length)+')'):'')+btn('Previous build','photo('+actionId(prev)+')')+pick(k)+btn('Next build','photo('+actionId(next)+')')+'</div>')
+ const order=(phase(q)==='results'&&q.points?rankings(q):q.order).filter(n=>byEntry(q,n)?.photos.length);
+ if(!order.includes(k))return;
+ const opening=!pop.open||!pop.classList.contains('photoViewer')||!galleryState;
+ if(opening){
+  galleryState={key:null,index:0,order,token:0,images:new Map(),touch:null};
+  pop.className='photoViewer';pop.innerHTML='<div class="photoHead"><div><small id="photoBuildCount"></small><h3 id="photoTitle"></h3></div><button type="button" id="photoClose" aria-label="Close photo viewer">×</button></div><div class="photoStage" id="photoStage"><img id="photoMain" alt="" draggable="false"><button type="button" class="photoArrow photoPrev" aria-label="Previous photo">‹</button><button type="button" class="photoArrow photoNext" aria-label="Next photo">›</button><span class="photoPosition" id="photoPosition" aria-live="polite"></span><span class="photoStatus" id="photoStatus" role="status"></span></div><div class="photoFilmstrip" id="photoFilmstrip" aria-label="Photo thumbnails"></div><div class="photoFooter"><p id="photoDescription"></p><div class="photoBuildActions"><button type="button" id="photoPrevBuild">‹ Previous build</button><span id="photoVote"></span><button type="button" id="photoNextBuild">Next build ›</button></div></div>';
+  $('photoClose').onclick=()=>pop.close();
+  pop.querySelector('.photoPrev').onclick=()=>galleryMove(-1);
+  pop.querySelector('.photoNext').onclick=()=>galleryMove(1);
+  $('photoPrevBuild').onclick=()=>galleryMoveBuild(-1);
+  $('photoNextBuild').onclick=()=>galleryMoveBuild(1);
+  const stage=$('photoStage');
+  stage.addEventListener('touchstart',ev=>{galleryState.touch=ev.touches.length===1?[ev.touches[0].clientX,ev.touches[0].clientY]:null},{passive:true});
+  stage.addEventListener('touchend',ev=>{const start=galleryState?.touch; if(!start||!ev.changedTouches.length)return; galleryState.touch=null;const dx=ev.changedTouches[0].clientX-start[0],dy=ev.changedTouches[0].clientY-start[1];if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.4)galleryMove(dx<0?1:-1)},{passive:true});
+  stage.addEventListener('touchcancel',()=>{if(galleryState)galleryState.touch=null},{passive:true});
+ }
+ const g=galleryState,changed=g.key!==k;g.order=order;g.index=((j%e.photos.length)+e.photos.length)%e.photos.length;g.key=k;
+ if(changed){
+  g.images=new Map();
+  $('photoTitle').textContent=e.name;pop.setAttribute('aria-label',e.name+' photos');
+  $('photoDescription').textContent=e.desc||'';$('photoDescription').hidden=!e.desc;
+  $('photoBuildCount').textContent='Build '+(order.indexOf(k)+1)+' of '+order.length;
+  $('photoVote').innerHTML=pick(k);
+  $('photoPrevBuild').disabled=$('photoNextBuild').disabled=order.length<2;
+  const strip=$('photoFilmstrip');strip.replaceChildren();
+  e.photos.forEach((url,i)=>{const button=document.createElement('button');button.type='button';button.setAttribute('aria-label','View photo '+(i+1));const thumb=new Image();thumb.src=src(url);thumb.alt='';button.appendChild(thumb);button.onclick=()=>photo(k,i);strip.appendChild(button)});
+  pop.querySelector('.photoPrev').hidden=pop.querySelector('.photoNext').hidden=e.photos.length<2;
+  $('photoMain').removeAttribute('src');$('photoMain').alt='';
+ }
+ [...$('photoFilmstrip').children].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===g.index)));
+ $('photoPosition').textContent=(g.index+1)+' / '+e.photos.length;
+ if(opening){if(!pop.open)pop.showModal();$('photoClose').focus({preventScroll:true})}
+ const token=++g.token,main=$('photoMain'),status=$('photoStatus'),url=src(e.photos[g.index]);
+ const getImage=u=>{if(!g.images.has(u)){const image=new Image();image.src=u;g.images.set(u,image)}return g.images.get(u)};
+ const target=getImage(url);
+ const apply=()=>{if(galleryState!==g||g.token!==token||!pop.open||!pop.classList.contains('photoViewer'))return;main.src=url;main.alt=e.name+' — photo '+(g.index+1);main.classList.remove('photoLoading');status.textContent=''};
+ const fail=()=>{if(galleryState!==g||g.token!==token||!pop.open||!pop.classList.contains('photoViewer'))return;main.removeAttribute('src');main.alt='';main.classList.remove('photoLoading');status.textContent='Could not load this photo.'};
+ if(target.complete&&target.naturalWidth)apply();else{main.classList.add('photoLoading');status.textContent='Loading photo…';target.decode().then(apply,fail)}
+ // Warm only this build’s remaining photos, not every entry in the competition.
+ for(const p of e.photos)getImage(src(p));
 }
+function galleryMove(delta){const g=galleryState;if(g&&pop.open&&pop.classList.contains('photoViewer'))photo(g.key,g.index+delta)}
+function galleryMoveBuild(delta){const g=galleryState;if(g&&g.order.length>1&&pop.open&&pop.classList.contains('photoViewer'))photo(g.order[(g.order.indexOf(g.key)+delta+g.order.length)%g.order.length])}
+pop.addEventListener('keydown',ev=>{if(!pop.classList.contains('photoViewer')||ev.altKey||ev.ctrlKey||ev.metaKey)return;if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();if(ev.shiftKey)galleryMoveBuild(ev.key==='ArrowLeft'?-1:1);else galleryMove(ev.key==='ArrowLeft'?-1:1)}});
+pop.addEventListener('close',()=>{if(!pop.open&&pop.classList.contains('photoViewer')){galleryState=null;pop.className='';pop.replaceChildren()}});
 function review(){const q=contest();if(!q||!canVote)return;modal('Confirm your ballot',draft.map((k,i)=>'<p><b>#'+(i+1)+'</b> '+esc(byEntry(q,k)?.name)+' · '+(3-i)+' points</p>').join('')+btn('Confirm vote','confirmBallot()','primary'))}
 async function confirmBallot(){
  const q=contest();if(!q||!canVote||!draft.length||phase(q)!=='open'||draft.some(k=>!byEntry(q,k)))return;

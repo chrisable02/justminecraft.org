@@ -27,6 +27,7 @@ CREATE TABLE events (
 );
 CREATE INDEX events_upcoming ON events(removed,cancel,start);
 CREATE INDEX events_owner ON events(owner,removed,cancel,start);
+CREATE INDEX events_owner_created ON events(owner,created);
 CREATE TABLE competitions(
  id TEXT PRIMARY KEY,
  event_id TEXT REFERENCES events(id),
@@ -60,6 +61,7 @@ CREATE TABLE ballots(
  competition_id TEXT NOT NULL REFERENCES competitions(id),
  voter TEXT NOT NULL,
  choices TEXT NOT NULL CHECK(json_valid(choices) AND json_type(choices)='array' AND json_array_length(choices) BETWEEN 1 AND 3),
+ revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
  updated INTEGER NOT NULL,
  PRIMARY KEY(competition_id,voter)
 );
@@ -78,6 +80,7 @@ CREATE TABLE updates(
  message TEXT NOT NULL,
  created INTEGER NOT NULL
 );
+CREATE INDEX updates_event_created ON updates(event_id,created);
 CREATE TABLE reports(
  id TEXT PRIMARY KEY,
  event_id TEXT NOT NULL REFERENCES events(id),
@@ -90,6 +93,7 @@ CREATE TABLE reports(
  resolved_by TEXT
 );
 CREATE INDEX reports_pending ON reports(resolved,created);
+CREATE INDEX reports_actor_created ON reports(actor,created);
 CREATE TABLE history(
  id TEXT PRIMARY KEY,
  actor TEXT NOT NULL,
@@ -105,8 +109,10 @@ CREATE TABLE media(
  owner TEXT NOT NULL,
  mime TEXT NOT NULL CHECK(mime IN('image/png','image/jpeg','image/webp')),
  size INTEGER NOT NULL CHECK(size BETWEEN 1 AND 1000000),
+ ready INTEGER NOT NULL DEFAULT 0 CHECK(ready IN(0,1)),
  created INTEGER NOT NULL
 );
+CREATE INDEX media_owner_created ON media(owner,created);
 CREATE TABLE historical_results(
  id TEXT PRIMARY KEY,
  title TEXT NOT NULL,

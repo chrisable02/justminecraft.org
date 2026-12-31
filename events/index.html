@@ -193,7 +193,7 @@ fieldset legend,.dateField{color:#c3cdc5;font-size:13px;font-weight:750}
 .event.panel{padding:14px;gap:16px;border-radius:var(--cardRadius);margin:0;background:#ffffff06}
 .event:hover{border-color:var(--controlBorder);background:#ffffff09}
 .event .date{padding:6px 0;border-right:1px solid var(--line);min-width:48px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center}.date strong{font-weight:850}
-.event img{border-radius:10px}.event h3{font-weight:850;font-size:19px;line-height:1.25;margin:6px 0}.event small{line-height:1.55}
+.event img{border-radius:10px}.event img.eventLogo{object-fit:contain;object-position:center}.event h3{font-weight:850;font-size:19px;line-height:1.25;margin:6px 0}.event small{line-height:1.55}
 .event .rsvp{color:var(--greenText)}
 .eventDetail>section{min-width:0}.eventDetail .wide{border-radius:var(--cardRadius)}
 .eventDetail>section>h2{font-size:clamp(26px,4vw,36px);margin:20px 0 10px}.eventDetail>section>p.lines{margin:14px 0 24px}
@@ -435,7 +435,7 @@ function countdown(t){return '<b data-time="'+t+'"></b>'}
 function tick(){eventsRootNode.querySelectorAll('[data-time]').forEach(el=>{let mins=Math.ceil((+el.dataset.time-now())/60000);el.textContent=mins<=0?'Started':Math.floor(mins/1440)+'d '+Math.floor(mins%1440/60)+'h '+mins%60+'m'})}
 const eventBy=k=>s.events.find(e=>e.id===k),status=e=>e.cancel?'Cancelled':past(e)?'Ended':s.rsvp[e.id]||'';
 function badge(e){const value=status(e);if(!value)return '';return '<span class="rsvp'+(past(e)||e.cancel?' closed':'')+'">'+(value==='Going'?'✓ ':value==='Interested'?'☆ ':'')+esc(value)+'</span>'}
-function rows(arr){return '<div class="list">'+(arr.map(e=>'<a class="event panel" style="margin:0" href="#event/'+e.id+'"><span class="date"><b class="tag">'+fmt(e.start,{month:'short'})+'</b><strong>'+jmcDay(e.start)+'</strong></span><img src="'+(e.photo===null?asset+'logo.png':src(e.photo))+'" alt=""><div><div class="event-top"><span class="tag">'+esc([...categories(e),e.server,dimension(e)].filter(Boolean).join(' · '))+(e.featured?' · Featured':'')+'</span>'+badge(e)+'</div><h3>'+esc(e.name)+'</h3><small>'+fmt(e.start)+' · '+esc(e.host)+(past(e)||e.cancel?'':' · '+e.guests.length+' attending')+'</small></div>›</a>').join('')||'<div class="emptyState">No events here yet.</div>')+'</div>'}
+function rows(arr){return '<div class="list">'+(arr.map(e=>'<a class="event panel" style="margin:0" href="#event/'+e.id+'"><span class="date"><b class="tag">'+fmt(e.start,{month:'short'})+'</b><strong>'+jmcDay(e.start)+'</strong></span><img '+(e.photo===null?'class="eventLogo" ':'')+'src="'+(e.photo===null?asset+'logo.png':src(e.photo))+'" alt=""><div><div class="event-top"><span class="tag">'+esc([...categories(e),e.server,dimension(e)].filter(Boolean).join(' · '))+(e.featured?' · Featured':'')+'</span>'+badge(e)+'</div><h3>'+esc(e.name)+'</h3><small>'+fmt(e.start)+' · '+esc(e.host)+(past(e)||e.cancel?'':' · '+e.guests.length+' attending')+'</small></div>›</a>').join('')||'<div class="emptyState">No events here yet.</div>')+'</div>'}
 function src(p){
  try{const u=new URL(p,API);const origin=new URL(API);if(u.origin===origin.origin&&!u.search&&!u.hash&&u.pathname.startsWith(origin.pathname+'media/')&&/^[A-Za-z0-9_./-]+$/.test(u.pathname))return esc(u.href)}catch{}
  return asset+'logo.png'
@@ -905,7 +905,7 @@ function pastOfficial(a,active=false){
  const when=officialPastDate(a),destination=active?'voting':historicalPoll(a)?'past/'+a.id:'',tag='Competitions · Official JMC event';
  const subtitle=when?fmt(when,{month:'short',day:'numeric'})+' · '+'Results published':'Results published';
  const date=when?'<span class="date"><b class="tag">'+esc(fmt(when,{month:'short'}))+'</b><strong>'+jmcDay(when)+'</strong></span>':'<span class="date"><b class="tag">Date</b><strong>–</strong></span>';
- const header=date+'<img src="'+asset+'logo.png" alt=""><div><div class="event-top"><span class="tag">'+tag+'</span><span class="rsvp closed">Ended</span></div><h3>'+esc(a.title)+'</h3><small>'+esc(subtitle)+'</small></div>'+(destination?'›':'');
+ const header=date+'<img class="eventLogo" src="'+asset+'logo.png" alt=""><div><div class="event-top"><span class="tag">'+tag+'</span><span class="rsvp closed">Ended</span></div><h3>'+esc(a.title)+'</h3><small>'+esc(subtitle)+'</small></div>'+(destination?'›':'');
  return '<article class="pastEvent"><div class="list">'+(destination?'<a class="event panel" style="margin:0" href="#'+esc(destination)+'">'+header+'</a>':'<div class="event panel" style="margin:0">'+header+'</div>')+'</div><div class="panel pastResultPanel">'+archiveMarkup(a)+(destination?link('View entries',destination,'btn'):'')+'</div></article>'
 }
 function pastRows(){

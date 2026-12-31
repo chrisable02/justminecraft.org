@@ -14,7 +14,7 @@ export function makeTestEnv(accounts={}){
  const bindings={
  EVENTS_DB:{
   prepare:q=>new Statement(conn,q),
-  async batch(stmts){conn.exec('BEGIN IMMEDIATE');try{const result=stmts.map(s=>s.run());conn.exec('COMMIT');return result}catch(err){conn.exec('ROLLBACK');throw err}}
+  async batch(stmts){conn.exec('BEGIN IMMEDIATE');try{const result=stmts.map(s=>/^\s*SELECT\b/i.test(s.query)?s.all():s.run());conn.exec('COMMIT');return result}catch(err){conn.exec('ROLLBACK');throw err}}
  },
  EVENT_IMAGES:{
   async put(key,data){images.set(key,new Uint8Array(data))},

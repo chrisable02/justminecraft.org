@@ -651,10 +651,11 @@ finally{submit.disabled=false;submit.textContent='Save event'}
 const phases=['scheduled','open','closed','results'];
 
 function hasVote(e){return e&&!e.cancel&&!!e.competition}
-function contest(){return route==='voting'&&id?eventBy(id)?.competition||null:s.competition}
+function contest(){return route==='past'&&id?historicalCompetition(id):route==='voting'&&id?eventBy(id)?.competition||null:s.competition}
 function owns(e){return !!accountId&&(e?.mine===true||String(e?.owner||'')===accountId)}
 function byEntry(q,k){return q?.entries.find(e=>e.id===k)}
 function editable(k){
+ if(route==='past'&&id)return !!(s.historicalEntryEditing&&isStaff&&k&&byEntry(contest(),k));
  const q=contest();if(!q||!accountId)return false;
  const entry=byEntry(q,k);if(entry&&isStaff)return true;
  if(!canPost||phase(q)!=='scheduled')return false;
@@ -828,7 +829,7 @@ async function saveEntry(ev,k){
  const f=new FormData(form),queue=(entryPhotoQueues.get(form)||[]).slice(),files=queue.filter(x=>x.file).map(x=>x.file),name=f.get('name').trim(),host=f.get('host').trim();
  const fail=t=>{form.querySelector('[role=alert]').textContent=t;button.disabled=false};
  if(!name||!host)return fail('Enter a name and at least one builder.');
- if(!queue.length)return fail('Add a cover photo.');
+ if(!queue.length&&!(route==='past'&&id))return fail('Add a cover photo.');
  if(queue.length>6||files.some(x=>!/^image\/(jpeg|png|webp)$/.test(x.type)||x.size>25*1024*1024))return fail('Choose up to 6 JPG, PNG or WebP images of up to 25 MB each.');
  button.disabled=true;button.textContent='Saving…';
  try{
@@ -836,7 +837,8 @@ async function saveEntry(ev,k){
  for(const item of queue)photos.push(item.url||await upload(item.file));
  if(!pop.open||!pop.contains(form))return;
  if(contest()?.id!==q.id||!editable(k))return fail('Access or voting status changed. Reopen the entry.');
- await commit('entry.save',{competitionId:q.id,id:k||undefined,revision:before?.revision,name,host,desc:f.get('desc').trim(),photos});
+ if(route==='past'&&id)await commit('historical.entry.save',{archiveId:q.id,key:before.key,revision:before.revision,name,host,desc:f.get('desc').trim(),photos});
+ else await commit('entry.save',{competitionId:q.id,id:k||undefined,revision:before?.revision,name,host,desc:f.get('desc').trim(),photos});
  pop.close();render()
  }catch(error){fail(error.message||'Could not save your entry. Please retry.');mutationError(error,button)}
  finally{button.textContent=before?'Save changes':'Submit entry'}
@@ -856,6 +858,19 @@ function resultRows(items,total,unit){
  return '<div class="archivePollRow'+(r.rank<=3?' winnerRow':'')+'"><strong class="archiveRank rank'+r.rank+'">#'+r.rank+'</strong><div class="archivePollName"><strong>'+r.name+'</strong>'+(r.builders?'<div class="resultBuilders">'+r.builders+'</div>':'')+'<div class="archivePollTrack"><span style="width:'+percent+'%"></span></div></div><div class="archiveVoteCount"><strong>'+r.value+' '+unit+(r.value===1?'':'s')+'</strong><small>'+percent+'%</small></div></div>'
  }).join('')+'</div>'
 }
+function historicalPoll(a){
+ try{const p=JSON.parse(a?.note);return p?.type==='discord-poll'&&Array.isArray(p.results)&&p.results.length&&p.results.every(r=>typeof r.name==='string'&&Number.isInteger(r.votes)&&r.votes>=0)?p:null}catch{return null}
+}
+function historicalCompetition(key){
+ const a=s.archive.find(x=>x.id===key),p=historicalPoll(a);if(!p)return null;
+ const entries=p.results.map((r,i)=>{const e=(p.entries||[]).find(e=>e.key===r.name);return {id:'historic-'+i,key:r.name,name:e?.name||r.name,host:e?.host||r.name,desc:e?.desc||'',photos:Array.isArray(e?.photos)?e.photos:[],revision:e?.revision||0,votes:r.votes}});
+ return {id:a.id,title:a.title,phase:'results',effectivePhase:'results',entries,order:entries.map(e=>e.id),votes:[],points:Object.fromEntries(entries.map(e=>[e.id,e.votes])),ballotCount:entries.reduce((n,e)=>n+e.votes,0)};
+}
+function historicalDetail(){
+ const a=s.archive.find(x=>x.id===id),q=historicalCompetition(id);if(!q)return '<div class="panel">Historical event unavailable. '+link('Back to past events','past')+'</div>';
+ const order=rankings(q);
+ return '<div class="row spread">'+link('← Past events','past')+'<span class="tag">Results published</span></div><h2>'+esc(q.title)+'</h2>'+archiveMarkup(a)+'<h2>Entries</h2><div class="grid">'+order.map(k=>{const e=byEntry(q,k),rank=order.findIndex(n=>points(q,n)===points(q,k))+1;return '<article class="entryCard"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>#'+rank+' · '+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div><b class="entryPoints">'+e.votes+' '+(e.votes===1?'vote':'votes')+'</b>'+(isStaff&&s.historicalEntryEditing?'<div class="entryActions">'+btn('Edit entry','entry('+actionId(k)+')')+'</div>':'')+'</div></article>'}).join('')+'</div>'
+}
 function archiveMarkup(a){
  const winners=Array.isArray(a.winners)?a.winners:[];
  let poll=null;try{const data=JSON.parse(a.note);if(data?.type==='discord-poll'&&Array.isArray(data.results)&&data.results.length&&data.results.every(r=>typeof r.name==='string'&&Number.isInteger(r.votes)&&r.votes>=0))poll=data.results.slice().sort((x,y)=>y.votes-x.votes)}catch{}
@@ -867,7 +882,7 @@ function archiveMarkup(a){
  return resultTable(normalCompetition(a))||'<div class="publishedResults"><p>Detailed standings unavailable.</p></div>'
 }
 function pastOfficial(a,active=false){
- return '<article class="panel pastEvent"><div class="event pastEventHeader"><span class="date"><b class="tag">JMC</b><strong>✓</strong></span><img src="'+asset+'logo.png" alt=""><div><div class="event-top"><span class="tag">Competitions · Official JMC event</span><span class="rsvp closed">Ended</span></div><h3>'+esc(a.title)+'</h3><small>Results published</small></div>'+(active?link('View entries','voting','btn'):'')+'</div>'+archiveMarkup(a)+'</article>'
+ return '<article class="panel pastEvent"><div class="event pastEventHeader"><span class="date"><b class="tag">JMC</b><strong>✓</strong></span><img src="'+asset+'logo.png" alt=""><div><div class="event-top"><span class="tag">Competitions · Official JMC event</span><span class="rsvp closed">Ended</span></div><h3>'+esc(a.title)+'</h3><small>Results published</small></div>'+(active?link('View entries','voting','btn'):historicalPoll(a)?link('View entries','past/'+a.id,'btn'):'')+'</div>'+archiveMarkup(a)+'</article>'
 }
 function pastRows(){
  const events=sorted().reverse().filter(e=>past(e)||e.cancel||e.competition&&phase(e.competition)==='results'),linked=new Set(s.events.map(e=>e.competition?.id).filter(Boolean)),items=events.map(e=>({when:e.start,html:'<article class="pastEvent">'+rows([e])+(hasVote(e)&&phase(e.competition)==='results'&&e.competition.points?'<div class="panel pastResultPanel">'+resultTable(e.competition)+link('View entries','voting/'+e.id,'btn')+'</div>':'')+'</article>'}));
@@ -892,7 +907,7 @@ if((route==='staff'&&!isStaff)||(route==='edit'&&(!eventBy(id)||(!isStaff&&!mana
 document.title=(route==='staff'?'Manage events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
 if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
-app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?'<h2>Hosting</h2>'+rows(up().filter(manage))+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id])):route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?'<h2>Past events</h2>'+pastRows():overview();
+app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?'<h2>Hosting</h2>'+rows(up().filter(manage))+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id])):route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past events</h2>'+pastRows()):overview();
 if(route==='community')listing();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
  let span=parseInput(fields.finish.value)-parseInput(fields.date.value);

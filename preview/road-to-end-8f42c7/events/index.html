@@ -93,6 +93,18 @@ dialog.picker{position:fixed;top:50%!important;left:50%;right:auto;bottom:auto;m
 #app .schedule .editActions .editEvent{grid-column:1/-1}
 #app .schedule .editActions .eventCancel{border-color:#77534f;color:#e8b8b0}
 #app .schedule hr{margin:15px 0}
+
+#app .competitionPicker{margin:0 0 18px}
+#app .competitionPicker h3{margin:0 0 10px;font-size:16px}
+#app .competitionPickerList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+#app .competitionOption{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px 14px;background:#101c17;border:1px solid var(--line);border-radius:10px;color:#f6fbf7;text-decoration:none;overflow-wrap:anywhere}
+#app .competitionOption.selected{border-color:var(--g);background:#192a1c}
+#app .competitionOption:hover,#app .competitionOption:focus-visible{border-color:var(--g)}
+#app .competitionOptionType{font-size:11px;color:#a9b7ad;font-weight:700}
+#app .competitionOption strong{font-size:15px}
+#app .competitionOptionStatus{font-size:12px;color:#acdf83}
+#app .competitionOptionStatus.closed{color:#b1bdb5}
+#app .competitionOptionStatus.results{color:#edcb81}
 </style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
@@ -526,14 +538,23 @@ function standingsMarkup(q){
  const order=rankings(q);
  return '<p>'+Number(q.ballotCount||0)+' ballots</p>'+(!order.length?'<p>No entries.</p>':!q.ballotCount?'<p>No ballots were cast; no winner has been determined.</p>':order.map(k=>'<p>#'+(order.findIndex(n=>points(q,n)===points(q,k))+1)+' · '+esc(byEntry(q,k)?.name)+' · '+points(q,k)+' points</p>').join(''))
 }
+function competitionSelector(){
+ const list=[...(s.competition?[{key:'',q:s.competition,official:true}]:[]),...s.events.filter(hasVote).map(e=>({key:e.id,q:e.competition,official:false}))];
+ if(!list.length)return '';
+ const labels={scheduled:'Accepting submissions',open:'Voting open',closed:'Voting closed',results:'Results published'};
+ return '<section class="competitionPicker" aria-label="Choose competition"><h3>Competitions</h3><div class="competitionPickerList">'+list.map(({key,q,official})=>{
+  const selected=(id||'')===key,p=phase(q),path=key?'voting/'+key:'voting';
+  return '<a href="#'+esc(path)+'" class="competitionOption'+(selected?' selected':'')+'" '+(selected?'aria-current="page"':'')+'><span class="competitionOptionType">'+(official?'Official JMC contest':'Community competition')+'</span><strong>'+esc(q.title)+'</strong><span class="competitionOptionStatus '+p+'">'+labels[p]+'</span></a>'
+ }).join('')+'</div></section>'
+}
 function vote(){
- const q=contest();if(!q)return '<p>Competition unavailable.</p>';
+ const q=contest();if(!q)return competitionSelector()+'<p>Choose a competition to view submissions and voting.</p>';
  const p=phase(q),result=p==='results'&&!!q.points,ranked=result&&Number(q.ballotCount)>0,order=result?rankings(q):q.order.slice();app.dataset.phase=p;
  const card=k=>{const e=byEntry(q,k),rank=ranked?order.findIndex(n=>points(q,n)===points(q,k))+1:0;
  return '<article class="entryCard '+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b class="entryPoints">'+points(q,k)+' points</b>':pick(k)?'<div class="entryVoteAction">'+pick(k)+'</div>':'')+((editable(k)||owns(e)&&canPost&&p==='scheduled')?'<div class="entryActions">'+(editable(k)?btn(owns(e)?'Edit my entry':'Edit entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw entry','withdraw('+actionId(k)+')','entryWithdraw'):'')+'</div>':'')+'</div></article>'};
  const customManage=id&&isStaff?'<details class="panel customCompetitionSettings"><summary>Manage this competition</summary><form onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field('Opens','base',local(q.base),'datetime-local','required')+field('Closes','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button></form>'+(q.points&&p!=='results'?'<h3>Staff-only standings preview</h3>'+standingsMarkup(q):'')+'</details>':'';
  const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting submissions',open:'Choose up to three builds in order. First earns 3 points, second earns 2 and third earns 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:ranked?'Results published':!result?'Results temporarily unavailable.':'Results published. No ballots were cast; no winner has been determined.'};
- return '<div class="hero">'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final standings':id?'Entries':'All designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?'<div class="ballot row spread"><b>'+(q.votes.length&&String(q.votes)===String(draft)?'✓ Saved':'Your ballot')+'</b>'+draft.map((k,i)=>'<span>'+(i+1)+'. '+esc(byEntry(q,k)?.name)+(i?btn('↑','swap('+i+')'):'')+'</span>').join('')+(draft.length?btn('Review vote','review()','primary'):'Select your favorite first')+'</div>':'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')
+ return competitionSelector()+'<div class="hero">'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final standings':id?'Entries':'All designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?'<div class="ballot row spread"><b>'+(q.votes.length&&String(q.votes)===String(draft)?'✓ Saved':'Your ballot')+'</b>'+draft.map((k,i)=>'<span>'+(i+1)+'. '+esc(byEntry(q,k)?.name)+(i?btn('↑','swap('+i+')'):'')+'</span>').join('')+(draft.length?btn('Review vote','review()','primary'):'Select your favorite first')+'</div>':'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')
 }
 const votingModes={
  Auto:['Automatic Schedule','Voting opens and closes on the dates above. Results stay hidden until staff publish them.'],

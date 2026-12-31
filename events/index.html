@@ -310,7 +310,7 @@ function importState(data){
  const was=accountId,a=data.account;
  accountId=String(a?.id||'');me=a?.name||'You';
  canPost=!!a?.canPost;canVote=!!(a?.canVote??a?.canPost);canAttend=!!(a?.canAttend??a?.canPost);canReport=!!(a?.canReport??a?.canPost);
- isStaff=!!a?.isStaff&&window.jmcStaffView===true;verified=true;
+ isStaff=!!a?.isStaff&&accountId==='439974580665188363'&&window.jmcStaffView===true;verified=true;
  if(Number.isFinite(data.serverNow))clockAnchor={server:data.serverNow,mono:performance.now()};
  s={...data,events:data.events.filter(e=>validId(e.id)).map(e=>({...e,guests:e.guests||[],updates:e.updates||[],competition:normalCompetition(e.competition)})),rsvp:data.rsvp||{},reports:isStaff?(data.reports||[]):[],archive:data.archive||[],history:isStaff?(data.history||[]):[],competition:normalCompetition(data.competition)};
  if(was!==accountId){draft=[];draftClean=[];draftRevision=0;draftKey='';pop.close()}
@@ -339,7 +339,7 @@ async function refresh({quiet=false}={}){
   if(token!==requestVersion||saving)return;
   const nextSignature=stateSignature(data),incoming=String(data.account?.id||'');
   // Background polling should not reset a draft, remove a focused form, or replace an editor.
-  const newAccess=incoming!==startedAccount||!!data.account?.canPost!==canPost||!!data.account?.canVote!==canVote||!!data.account?.canAttend!==canAttend||!!data.account?.canReport!==canReport||!!(data.account?.isStaff&&window.jmcStaffView===true)!==isStaff;
+  const newAccess=incoming!==startedAccount||!!data.account?.canPost!==canPost||!!data.account?.canVote!==canVote||!!data.account?.canAttend!==canAttend||!!data.account?.canReport!==canReport||!!(data.account?.isStaff&&incoming==='439974580665188363'&&window.jmcStaffView===true)!==isStaff;
   if(quiet&&!loading&&!newAccess&&activeEdit()){return}
   if(newAccess&&!loading)pop.close();
   if(quiet&&!loading&&!newAccess&&nextSignature===lastSignature){

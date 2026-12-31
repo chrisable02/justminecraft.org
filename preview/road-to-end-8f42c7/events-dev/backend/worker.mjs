@@ -76,7 +76,7 @@ async function state(env,a,staff){
   db(env,`SELECT b.competition_id,b.choices,b.revision FROM ballots b JOIN competitions c ON c.id=b.competition_id LEFT JOIN events e ON e.id=c.event_id WHERE b.voter=? AND c.archived=0 AND (c.event_id IS NULL OR (e.removed=0 AND e.cancel=0))`,a?.id||''),
   db(env,`SELECT b.competition_id,j.value AS entry_id,sum(3-cast(j.key AS integer)) AS points FROM ballots b JOIN competitions c ON c.id=b.competition_id,json_each(b.choices) j JOIN entries en ON en.id=j.value AND en.competition_id=b.competition_id AND en.withdrawn=0 WHERE ${visiblePhaseSql} GROUP BY b.competition_id,j.value`,+staff,now),
   db(env,`SELECT b.competition_id,count(*) AS n FROM ballots b JOIN competitions c ON c.id=b.competition_id WHERE ${visiblePhaseSql} GROUP BY b.competition_id`,+staff,now),
-  db(env,'SELECT id,title,winners,note FROM historical_results ORDER BY created DESC')
+  db(env,'SELECT id,title,winners,note,created FROM historical_results ORDER BY created DESC')
  ];
  if(staff)queries.push(
   db(env,'SELECT id,event_id AS eventId,event_id AS target,reason,message,message AS t,name AS by,created AS at FROM reports WHERE resolved IS NULL ORDER BY created DESC'),
@@ -113,7 +113,7 @@ async function state(env,a,staff){
    standings:e.legacy_standings==='[]'||hasComp.has(e.id)?[]:staff||ended?parse(e.legacy_standings):[],
    legacy_standings:undefined,recap:staff||ended&&(!hasComp.has(e.id)||competition?.effectivePhase==='results')?e.recap:''};
  });
- return {account:a,events,rsvp,competition:official?buildComp(official):null,archive,reports,history:history.map(h=>({...h,detail:parse(h.detail)})),serverNow:now};
+ return {historicalEntryEditing:true,account:a,events,rsvp,competition:official?buildComp(official):null,archive,reports,history:history.map(h=>({...h,detail:parse(h.detail)})),serverNow:now};
 }
 async function roadmap(env,a){
  const c=await official(env);
@@ -215,12 +215,26 @@ async function upload(request,env,a){
 async function serveMedia(env,id){
  identifier(id);check(UUID.test(id),'Image unavailable.',404);
  const url=API+'media/'+id;
- const ref=await first(env,`SELECT 1 AS ok FROM events WHERE removed=0 AND photo=? UNION ALL SELECT 1 FROM entries en JOIN competitions c ON c.id=en.competition_id LEFT JOIN events e ON e.id=c.event_id WHERE en.withdrawn=0 AND (c.event_id IS NULL OR e.removed=0 AND e.cancel=0) AND EXISTS(SELECT 1 FROM json_each(en.photos) WHERE value=?) LIMIT 1`,url,url);
+ const ref=await first(env,`SELECT 1 AS ok FROM events WHERE removed=0 AND photo=? UNION ALL SELECT 1 FROM entries en JOIN competitions c ON c.id=en.competition_id LEFT JOIN events e ON e.id=c.event_id WHERE en.withdrawn=0 AND (c.event_id IS NULL OR e.removed=0 AND e.cancel=0) AND EXISTS(SELECT 1 FROM json_each(en.photos) WHERE value=?) UNION ALL SELECT 1 FROM historical_results h,json_each(CASE WHEN json_valid(h.note) THEN h.note ELSE '{}' END,'$.entries') e,json_each(e.value,'$.photos') p WHERE p.value=? LIMIT 1`,url,url,url);
  check(ref,'Image unavailable.',404);
  const m=await first(env,'SELECT mime,size FROM media WHERE id=? AND ready=1',id);
  check(m,'Image unavailable.',404);
  const o=await env.EVENT_IMAGES.get(id);check(o,'Image unavailable.',404);
  return new Response(o.body,{headers:{...headers(),'Content-Type':m.mime,'Content-Length':String(m.size),'Content-Disposition':'inline','Cache-Control':'private,no-store','Cross-Origin-Resource-Policy':'same-site','Content-Security-Policy':"default-src 'none'; sandbox"}});
+}
+async function saveHistoricalEntry(env,a,b){
+ requireStaff(a);check(typeof b.archiveId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(b.archiveId),'Invalid archive.');
+ const row=await first(env,'SELECT note FROM historical_results WHERE id=?',b.archiveId);check(row,'Historical event unavailable.',404);
+ let poll;try{poll=parse(row.note)}catch{fail(409,'Historical entries unavailable.')}
+ check(poll?.type==='discord-poll'&&Array.isArray(poll.results),'Historical entries unavailable.',409);
+ const key=txt(b.key,100,1);check(poll.results.some(r=>r.name===key),'Unknown historical entry.',404);
+ const entries=Array.isArray(poll.entries)?poll.entries:[],old=entries.find(e=>e.key===key);
+ check(expectedRevision(b,old?.revision||0)===(old?.revision||0),'Entry changed. Refresh and try again.',409);
+ const name=txt(b.name,90,1),host=txt(b.host,240,1),desc=txt(b.desc,1000),photos=await mediaIds(env,a,b.photos,old?.photos||[]);
+ const entry={key,name,host,desc,photos,revision:(old?.revision||0)+1};
+ const note=JSON.stringify({...poll,entries:[...entries.filter(e=>e.key!==key),entry]});
+ const out=await env.EVENTS_DB.batch([db(env,'UPDATE historical_results SET note=? WHERE id=? AND note=?',note,b.archiveId,row.note),audit(env,a,'historical.entry.edit',b.archiveId,{entry:key},true)]);
+ ensureChanged(out[0]);
 }
 async function saveEntry(env,a,b){
  requireAccount(a);const c=await comp(env,b.competitionId);
@@ -439,6 +453,7 @@ async function action(request,env,a,url){
   case 'event.cancel':case 'event.feature':case 'event.remove':case 'event.update':case 'rsvp':case 'report.create':await eventAction(env,a,b);break;
   case 'report.resolve':await reportResolve(env,a,b);break;
   case 'entry.save':await saveEntry(env,a,b);break;
+  case 'historical.entry.save':await saveHistoricalEntry(env,a,b);break;
   case 'entry.withdraw':await withdrawEntry(env,a,b);break;
   case 'ballot.save':await ballot(env,a,b);break;
   case 'competition.settings':await settings(env,a,b);break;

@@ -896,12 +896,12 @@ function archiveMarkup(a){
  return resultTable(normalCompetition(a))||'<div class="publishedResults"><p>Detailed standings unavailable.</p></div>'
 }
 function officialPastDate(a){
- // The Starter Base results announcement was posted December 30, 2026; no exact event start time is recorded.
- return a.id==='starter-base'?Date.UTC(2026,11,30,17):Number(a.end||a.created||0)
+ // Starter Base began December 19, 2026 (confirmed by Chris).
+ return a.id==='starter-base'?Date.UTC(2026,11,19,17):Number(a.start||a.base||a.end||a.created||0)
 }
 function pastOfficial(a,active=false){
  const when=officialPastDate(a),destination=active?'voting':historicalPoll(a)?'past/'+a.id:'',tag='Competitions · Official JMC event';
- const subtitle=when?fmt(when,{month:'short',day:'numeric'})+' · '+(a.id==='starter-base'?'Results announced':'Results published'):'Results published';
+ const subtitle=when?fmt(when,{month:'short',day:'numeric'})+' · '+'Results published':'Results published';
  const date=when?'<span class="date"><b class="tag">'+esc(fmt(when,{month:'short'}))+'</b><strong>'+jmcDay(when)+'</strong></span>':'<span class="date"><b class="tag">Date</b><strong>–</strong></span>';
  const header=date+'<img src="'+asset+'logo.png" alt=""><div><div class="event-top"><span class="tag">'+tag+'</span><span class="rsvp closed">Ended</span></div><h3>'+esc(a.title)+'</h3><small>'+esc(subtitle)+'</small></div>'+(destination?'›':'');
  return '<article class="pastEvent"><div class="list">'+(destination?'<a class="event panel" style="margin:0" href="#'+esc(destination)+'">'+header+'</a>':'<div class="event panel" style="margin:0">'+header+'</div>')+'</div><div class="panel pastResultPanel">'+archiveMarkup(a)+(destination?link('View entries',destination,'btn'):'')+'</div></article>'
@@ -909,7 +909,7 @@ function pastOfficial(a,active=false){
 function pastRows(){
  const events=sorted().reverse().filter(e=>past(e)||e.cancel||e.competition&&phase(e.competition)==='results'),linked=new Set(s.events.map(e=>e.competition?.id).filter(Boolean)),items=events.map(e=>({when:e.start,html:'<article class="pastEvent">'+rows([e])+(hasVote(e)&&phase(e.competition)==='results'&&e.competition.points?'<div class="panel pastResultPanel">'+resultTable(e.competition)+link('View entries','voting/'+e.id,'btn')+'</div>':'')+'</article>'}));
  const active=s.competition;
- if(active&&phase(active)==='results'&&active.points){linked.add(active.id);items.push({when:active.end||0,html:pastOfficial(active,true)})}
+ if(active&&phase(active)==='results'&&active.points){linked.add(active.id);items.push({when:officialPastDate(active),html:pastOfficial(active,true)})}
  for(const a of s.archive||[]){if(linked.has(a.id))continue;linked.add(a.id);items.push({when:officialPastDate(a),html:pastOfficial(a)})}
  return items.length?'<div class="pastEventList">'+items.sort((a,b)=>b.when-a.when).map(x=>x.html).join('')+'</div>':'<div class="emptyState">No past events yet.</div>'
 }

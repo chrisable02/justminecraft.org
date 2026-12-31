@@ -1,5 +1,5 @@
 import {queueNews,notificationNewsState} from './notification-categories.mjs';
-import {runReminders} from './reminders.mjs';
+import {runReminders,sendTestReminder} from './reminders.mjs';
 import {reminderState,changeReminder,changeReminderSettings} from './reminders-api.mjs';
 // JMC Events API. Discord delivery uses a separately provisioned Worker secret; never return it to clients.
 const PREFIX='/preview/road-to-end-8f42c7/events-api/';
@@ -471,6 +471,7 @@ async function action(request,env,a,url){
    case 'competition.featured':await featured(env,a,b);break;
    case 'reminder.preference':await changeReminder(env,a,b,check);break;
    case 'reminder.settings':await changeReminderSettings(env,a,b,check);break;
+   case 'reminder.test':await sendTestReminder(env,a,check);return json({ok:true});
    case 'reminder.news':await queueNews(env,a,b,check);break;
   case 'competition.archive':await archiveCompetition(env,a,b);break;
   case 'competition.new':await newCompetition(env,a,b);break;
@@ -498,5 +499,6 @@ export default {
   }catch(e){if(e instanceof Failure)return json({error:e.message},e.code);console.error('Events preview:',e?.name||'Error',e?.message||'Unknown error');return json({error:'Events service unavailable.'},503)}
  }
 };
+
 
 

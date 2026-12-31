@@ -69,7 +69,31 @@ dialog.picker{position:fixed;top:50%!important;left:50%;right:auto;bottom:auto;m
 .mgrTile span{padding:10px;font-size:15px}
 .mgrTile b{margin-right:12px}
 }
-.mgrTop button.primary.done:disabled{color:#10200c!important;background:#a4ed57!important;opacity:1}#modeExplanation{color:#bdcec5;font-size:14px;line-height:1.5;margin:-4px 0 12px}.mgrTop form.panel{max-width:none;width:100%}#tabs a{min-height:44px;display:inline-flex;align-items:center}.row.rsvps button,.ballot button,.pickerActions button,.pickTime{min-height:44px}.body{overflow-wrap:anywhere}.event h3{overflow-wrap:anywhere}.feedback button{margin-top:6px}.calendar button:focus-visible,#tabs a:focus-visible{outline:2px solid var(--g);outline-offset:2px}@media(pointer:coarse){.days button{min-height:40px}.mgrNav a{min-height:44px;padding:12px 0}}</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
+.mgrTop button.primary.done:disabled{color:#10200c!important;background:#a4ed57!important;opacity:1}#modeExplanation{color:#bdcec5;font-size:14px;line-height:1.5;margin:-4px 0 12px}.mgrTop form.panel{max-width:none;width:100%}#tabs a{min-height:44px;display:inline-flex;align-items:center}.row.rsvps button,.ballot button,.pickerActions button,.pickTime{min-height:44px}.body{overflow-wrap:anywhere}.event h3{overflow-wrap:anywhere}.feedback button{margin-top:6px}.calendar button:focus-visible,#tabs a:focus-visible{outline:2px solid var(--g);outline-offset:2px}@media(pointer:coarse){.days button{min-height:40px}.mgrNav a{min-height:44px;padding:12px 0}}
+/* Competition entry cards: consistent body spacing and footer actions. */
+#app article.entryCard{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+#app article.entryCard>.body{display:flex;flex-direction:column;flex:1;gap:10px;padding:16px 18px 18px;min-width:0}
+#app article.entryCard>.body h3,#app article.entryCard>.body p{margin:0}
+#app article.entryCard>.body>p{flex:1;overflow-wrap:anywhere}
+#app .entryActions,#app .entryVoteAction{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:9px}
+#app .entryActions{border-top:1px solid var(--line)}
+#app .entryActions button{font-size:13px;min-height:42px;padding:8px 12px}
+#app .entryActions .entryWithdraw{color:#d7e0d8;border-color:#46584f}
+#app .entryPoints{margin-top:auto;padding-top:8px}
+@media(max-width:620px){#app article.entryCard>.body{padding:14px}#app .entryActions button{flex:1;min-width:0;white-space:normal}}
+.entryPhotoList{display:grid;gap:8px;margin-top:12px}.entryPhotoRow{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:8px}.entryPhotoRow img{width:64px;height:48px;object-fit:cover;border-radius:5px}.entryPhotoRow span{flex:1;min-width:0;overflow-wrap:anywhere}.entryPhotoRow button{min-height:38px;font-size:13px;padding:6px 10px;flex:none}
+
+/* Event action panel: same aligned grid for guests, members and staff. */
+#app .schedule .eventVoteButton{display:flex;width:100%;justify-content:center;margin:14px 0 16px;min-height:44px}
+#app .schedule .rsvps,#app .schedule .eventUtilityActions,#app .schedule .editActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;width:100%}
+#app .schedule .rsvps:empty{display:none}
+#app .schedule .rsvps button,#app .schedule .eventUtilityActions button,#app .schedule .editActions button,#app .schedule .editActions a{display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;min-height:44px;height:100%;padding:9px 6px;white-space:normal;margin:0}
+#app .schedule .eventUtilityActions>button:only-child{grid-column:1/-1}
+#app .schedule .editActions{border-top:1px solid var(--line);padding-top:13px;margin-top:13px}
+#app .schedule .editActions .editEvent{grid-column:1/-1}
+#app .schedule .editActions .eventCancel{border-color:#77534f;color:#e8b8b0}
+#app .schedule hr{margin:15px 0}
+</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC" width="900" height="401"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot.js?v=1fd68dd2973a"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
 const eventsRootNode=document.getElementById('eventsRoot').attachShadow({mode:'open'});
@@ -292,7 +316,7 @@ function scheduleBlock(e){
  return '<div class="row spread"><h3>Event</h3><span class="rsvp">'+status+'</span></div>'+
  item('Start',e.start)+item('End',finish)+(voting?'<hr><h3>Voting</h3>'+item('Start',e.voteStart)+item('End',e.voteEnd):'')
 }
-function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View results':phase(e.competition)==='open'?'Vote now':'View submissions','voting/'+e.id,'btn primary'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row">'+btn('Copy link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)'):'')+'</div>':'')+'</div></aside></div>'}
+function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View results':phase(e.competition)==='open'?'Vote now':'View submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row eventUtilityActions">'+btn('Copy link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
 function resultNames(value,guests=[]){
  return String(value).split(/(\s*(?:,|&|\+)\s*)/).map(part=>{
   const token=part.trim().replace(/^@/,'');
@@ -506,7 +530,7 @@ function vote(){
  const q=contest();if(!q)return '<p>Competition unavailable.</p>';
  const p=phase(q),result=p==='results'&&!!q.points,ranked=result&&Number(q.ballotCount)>0,order=result?rankings(q):q.order.slice();app.dataset.phase=p;
  const card=k=>{const e=byEntry(q,k),rank=ranked?order.findIndex(n=>points(q,n)===points(q,k))+1:0;
- return '<article class="'+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b>'+points(q,k)+' points</b>':'<div class="row spread">'+pick(k)+'</div>')+(editable(k)?btn(owns(e)?'Edit my entry':'Edit entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw entry','withdraw('+actionId(k)+')'):'')+'</div></article>'};
+ return '<article class="entryCard '+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b class="entryPoints">'+points(q,k)+' points</b>':pick(k)?'<div class="entryVoteAction">'+pick(k)+'</div>':'')+((editable(k)||owns(e)&&canPost&&p==='scheduled')?'<div class="entryActions">'+(editable(k)?btn(owns(e)?'Edit my entry':'Edit entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw entry','withdraw('+actionId(k)+')','entryWithdraw'):'')+'</div>':'')+'</div></article>'};
  const customManage=id&&isStaff?'<details class="panel customCompetitionSettings"><summary>Manage this competition</summary><form onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field('Opens','base',local(q.base),'datetime-local','required')+field('Closes','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button></form>'+(q.points&&p!=='results'?'<h3>Staff-only standings preview</h3>'+standingsMarkup(q):'')+'</details>':'';
  const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting submissions',open:'Choose up to three builds in order. First earns 3 points, second earns 2 and third earns 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:ranked?'Results published':!result?'Results temporarily unavailable.':'Results published. No ballots were cast; no winner has been determined.'};
  return '<div class="hero">'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final standings':id?'Entries':'All designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?'<div class="ballot row spread"><b>'+(q.votes.length&&String(q.votes)===String(draft)?'✓ Saved':'Your ballot')+'</b>'+draft.map((k,i)=>'<span>'+(i+1)+'. '+esc(byEntry(q,k)?.name)+(i?btn('↑','swap('+i+')'):'')+'</span>').join('')+(draft.length?btn('Review vote','review()','primary'):'Select your favorite first')+'</div>':'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')
@@ -540,23 +564,47 @@ async function settings(ev){
  if(!Number.isFinite(a)||!Number.isFinite(b)||a>=b)return notify('Closing time must follow opening time');
  await act('competition.settings',{competitionId:contest()?.id,revision:contest()?.revision,base:a,end:b,phase:f.get('phase'),title:f.get('title')},()=>{render();const d=eventsRootNode.querySelector('.mgrTop details,.customCompetitionSettings');if(d){d.open=true;acknowledge(d.querySelector('.primary'),'Saved')}})
 }
+const entryPhotoQueues=new WeakMap();
+function showEntryPhotos(form){
+ const queue=entryPhotoQueues.get(form)||[],box=form.querySelector('[data-entry-photos]'),input=form.elements.images;
+ box.replaceChildren();
+ queue.forEach((item,i)=>{
+  const row=document.createElement('div');row.className='entryPhotoRow';
+  const label=document.createElement('span');label.textContent=(i===0?'Cover · ':'Photo '+(i+1)+' · ')+(item.file?item.file.name:'Existing photo');
+  if(item.url){const img=document.createElement('img');img.src=src(item.url);img.alt='';row.append(img)}
+  const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove photo '+(i+1));remove.addEventListener('click',()=>{queue.splice(i,1);showEntryPhotos(form)});
+  row.append(label,remove);box.append(row)
+ });
+ form.querySelector('[data-photo-count]').textContent=queue.length+' / 6 photos';
+ input.disabled=queue.length>=6;
+}
 function entry(k){
  if(!editable(k))return;
  const e=byEntry(contest(),k);
- modal(e?'Edit entry':'Submit entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+(e?'<div class="row">'+e.photos.map(p=>'<img alt="" style="width:64px;height:48px;object-fit:cover" src="'+src(p)+'">').join('')+'</div>':'')+field(e?'Replace photos (leave empty to keep current photos)':'Photos','images','','file','multiple accept="image/png,image/jpeg,image/webp" '+(e?'':'required'))+'<small>Up to 6 photos, each automatically compressed to 1 MB or less. First photo is the cover.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save changes':'Submit entry')+'</button></div></form>',false)
+ modal(e?'Edit entry':'Submit entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+'<div data-entry-photos class="entryPhotoList"></div>'+field('Add photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. First photo is the cover.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save changes':'Submit entry')+'</button></div></form>',false);
+ const form=pop.querySelector('form'),input=form.elements.images,queue=(e?.photos||[]).map(url=>({url}));
+ entryPhotoQueues.set(form,queue);
+ input.addEventListener('change',()=>{
+  const picked=[...input.files],alert=form.querySelector('[role=alert]');alert.textContent='';
+  if(picked.some(x=>!/^image\/(jpeg|png|webp)$/.test(x.type)||x.size>25*1024*1024||!x.size)){alert.textContent='Choose JPG, PNG or WebP images up to 25 MB each.';input.value='';return}
+  if(queue.length+picked.length>6){alert.textContent='Choose no more than '+(6-queue.length)+' additional photos.';input.value='';return}
+  for(const file of picked)queue.push({file});
+  input.value='';showEntryPhotos(form)
+ });
+ showEntryPhotos(form)
 }
 async function saveEntry(ev,k){
  ev.preventDefault();const form=ev.target,q=contest(),before=byEntry(q,k),button=form.querySelector('.primary');
  if(button.disabled||!editable(k))return;
- const f=new FormData(form),files=f.getAll('images').filter(x=>x.size),name=f.get('name').trim(),host=f.get('host').trim();
+ const f=new FormData(form),queue=(entryPhotoQueues.get(form)||[]).slice(),files=queue.filter(x=>x.file).map(x=>x.file),name=f.get('name').trim(),host=f.get('host').trim();
  const fail=t=>{form.querySelector('[role=alert]').textContent=t;button.disabled=false};
  if(!name||!host)return fail('Enter a name and at least one builder.');
- if(!files.length&&!before)return fail('Add a cover photo.');
- if(files.length>6||files.some(x=>!/^image\/(jpeg|png|webp)$/.test(x.type)||x.size>25*1024*1024))return fail('Choose up to 6 JPG, PNG or WebP images of up to 25 MB each.');
+ if(!queue.length)return fail('Add a cover photo.');
+ if(queue.length>6||files.some(x=>!/^image\/(jpeg|png|webp)$/.test(x.type)||x.size>25*1024*1024))return fail('Choose up to 6 JPG, PNG or WebP images of up to 25 MB each.');
  button.disabled=true;button.textContent='Saving…';
  try{
- const photos=files.length?[]:before.photos;
- for(const f of files)photos.push(await upload(f));
+ const photos=[];
+ for(const item of queue)photos.push(item.url||await upload(item.file));
  if(!pop.open||!pop.contains(form))return;
  if(contest()?.id!==q.id||!editable(k))return fail('Access or voting status changed. Reopen the entry.');
  await commit('entry.save',{competitionId:q.id,id:k||undefined,revision:before?.revision,name,host,desc:f.get('desc').trim(),photos});

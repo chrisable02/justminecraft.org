@@ -209,10 +209,10 @@
 .hero .pixel-particle:nth-child(3n){background:rgba(var(--road-particle-edge),.6)}
 .jmc-hero-test .hero .hero-test-embers i,.jmc-hero-test .hero .hero-test-embers i.gold{background:rgb(var(--road-particle));box-shadow:0 0 8px rgba(var(--road-particle),.7)}
 .jmc-hero-test .hero .hero-test-embers i:nth-child(3n){background:rgb(var(--road-particle-edge))}
-</style></head>
+</style><style>@media(min-width:1191px) and (max-width:1340px){html body header.nav .nav-links{gap:12px!important;padding-inline:4px!important}html body header.nav .nav-links>a{font-size:14px!important}}</style></head>
 <body>
 <div class="root">
-<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Log In with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
+<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/" aria-current="page">Home</a><a href="/events/">Events</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Log In with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
 <main id="top">
 <section class="hero">
   <div class="hero-grid"></div><div class="particle-field" id="particleField"></div><div class="hero-art"><div class="cube c1"></div><div class="cube c2"></div><div class="cube c3"></div></div>
@@ -233,7 +233,7 @@
 <div class="road-detail" id="road-event-detail">
   <div class="road-detail-head"><strong class="road-detail-title" aria-live="polite">Nether Hub Design Contest</strong><span class="road-next"><span class="road-next-label">Voting opens in </span><strong class="road-next-value">--d --h --m</strong></span></div>
   <p class="road-detail-copy">Use <code>/plot world nether</code> on Creative to claim a plot and enter the Nether Hub design contest.</p><p class="road-detail-time">Ends Jan 9, 12 PM EST</p>
-</div>
+</div><a id="testVoteLink" hidden class="btn btn-primary" style="display:none;margin:12px auto" href="/events/#voting">View competition</a>
 </div>
 
 <script>
@@ -245,7 +245,8 @@
  const starts=data.map(d=>Date.parse(d.start));
  const ends=data.map(d=>d.end?Date.parse(d.end):Number.POSITIVE_INFINITY);
  const last=starts.length-1,dayAfter=Date.parse('2027-01-17T00:00:00-05:00');
- let selected=null,previewIndex=null,displayIndex=0;
+ let selected=null,previewIndex=null,displayIndex=0,votingState=null;const baselineVoting=[ends[0],starts[1],ends[1]];
+ document.addEventListener('jmc:road-voting',e=>{votingState=e.detail;if(votingState&&Number.isFinite(votingState.base)&&Number.isFinite(votingState.end)){ends[0]=starts[1]=votingState.base;ends[1]=votingState.end;}else{ends[0]=baselineVoting[0];starts[1]=baselineVoting[1];ends[1]=baselineVoting[2];}refresh()});
  const clamp=x=>Math.max(0,Math.min(1,x));
  // The absolute event timestamps above are Eastern time. Only the display is localized.
  const jmcZone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
@@ -268,9 +269,15 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
  }
  function state(now){
    const done=starts.map((t,i)=>i!==last&&now>=ends[i]);
-   const active=starts.findIndex((t,i)=>now>=t&&now<ends[i]&&(i!==last||now<dayAfter));
-   const upcoming=starts.findIndex(t=>now<t);
+   let active=starts.findIndex((t,i)=>now>=t&&now<ends[i]&&(i!==last||now<dayAfter));
+   let upcoming=starts.findIndex(t=>now<t);
    const seg=starts.map((t,i)=>i===last?0:100*clamp((now-t)/(ends[i]-t||1)));
+   
+   if(votingState){
+    if(votingState.phase==='scheduled'){done[0]=false;done[1]=false;active=0;upcoming=1;}
+    else if(votingState.phase==='open'){done[0]=true;done[1]=false;active=1;upcoming=2;}
+    else if(votingState.phase==='closed'||votingState.phase==='results'){done[0]=true;done[1]=true;if(active===0||active===1)active=-1;if(upcoming===0||upcoming===1)upcoming=2;}
+   }
    return {done,active,upcoming,seg};
  }
  function remaining(ms){
@@ -301,7 +308,7 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
      const current=i===active;
      n.classList.toggle('done',done[i]);n.classList.toggle('active',current);n.classList.toggle('tracking',i<last&&now>=starts[i]&&now<ends[i]);
      const status=n.querySelector('.road-status'),label=n.querySelector('.road-label small'),tip=n.querySelector('.road-tooltip-time');
-     const statusText=i===last?'FIGHT DAY':'IN PROGRESS',dateText=shortDate(i,now),tipText=schedule(i,now);
+     const statusText=i===1&&votingState?'VOTING '+({'scheduled':'SCHEDULED','open':'OPEN','closed':'CLOSED','results':'RESULTS PUBLISHED'}[votingState.phase]||'STATUS'):i===last?'FIGHT DAY':'IN PROGRESS',dateText=shortDate(i,now),tipText=schedule(i,now);
      if(status.textContent!==statusText)status.textContent=statusText;
      if(label.textContent!==dateText)label.textContent=dateText;
      if(tip.textContent!==tipText)tip.textContent=tipText;
@@ -325,6 +332,13 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
    }else{
      value=now<dayAfter?'Scheduled start reached':'Scheduled date passed';
    }
+   
+   if(viewed===1&&votingState){
+    if(votingState.phase==='closed'){next='';value='Staff reviewing results'}
+    else if(votingState.phase==='results'){next='';value='Results published'}
+    else if(votingState.phase==='open'&&votingState.mode!=='Auto'){next='';value='Voting is open'}
+    else if(votingState.phase==='scheduled'&&votingState.mode!=='Auto'){next='';value='Accepting submissions'}
+   }else if(viewed<=1&&!votingState){next='';value='Voting status unavailable'}
    if(nextLabel.textContent!==next)nextLabel.textContent=next;
    if(nextValue.textContent!==value)nextValue.textContent=value;
    show(viewed,now,done,active);
@@ -391,6 +405,40 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
   <div class="stat-pill"><strong>Coventry, UK</strong><span>Hosted</span></div>
   <button class="mini-copy" data-copy="play.justminecraft.org">Copy IP</button>
 </div></section>
+<section class="news-section container"><div class="news-toolbar"><h2>Upcoming community events</h2><a style="color:#a1ee57;font-weight:800" href="/events/">All events →</a></div><div id="eventDemoCards" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))"></div></section>
+<script>
+(()=>{
+const jmcZone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
+const jmcShow=(t,options,clock=false)=>new Date(+t-(jmcZone?0:18000000)).toLocaleString('en-US',{...options,timeZone:jmcZone||'UTC'})+(!jmcZone&&clock?' EST':'');
+const jmcDay=t=>jmcZone?new Date(t).getDate():new Date(+t-18000000).getUTCDate();
+
+const api='https://auth.justminecraft.org/preview/road-to-end-8f42c7/events-api/roadmap';
+let busy=false;
+async function previewEvents(){
+ if(busy||document.hidden)return;busy=true;
+ const link=document.getElementById('testVoteLink'),box=document.getElementById('eventDemoCards');
+ try{
+  const response=await fetch(api,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw Error();
+  const s=await response.json();if(!Array.isArray(s.events))throw Error();const q=s.competition;
+  box.textContent='';
+  s.events.filter(e=>!e.cancel&&e.start+60000*e.duration>(s.serverNow||Date.now())).sort((a,b)=>a.start-b.start).slice(0,3).forEach(e=>{
+   if(!/^[A-Za-z0-9_-]{1,100}$/.test(e.id))return;
+   const a=document.createElement('a'),b=document.createElement('strong'),t=document.createElement('small');a.href='/events/#event/'+encodeURIComponent(e.id);a.style.cssText='display:grid;gap:6px;border:1px solid #314639;padding:20px;border-radius:14px;background:#0c1914;color:white;overflow-wrap:anywhere';b.textContent=e.name;t.style.color='#a1ee57';t.textContent=jmcShow(e.start,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'},true);a.append(b,t);box.append(a)
+  });
+  if(!box.children.length)box.textContent='No upcoming community events.';
+  const official=q&&q.id==='nether-hub';
+  const phase=official?(q.effectivePhase||(q.phase==='Auto'?(s.serverNow||Date.now())<q.base?'scheduled':(s.serverNow||Date.now())<q.end?'open':'closed':q.phase)):null;
+  document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:official?{phase,base:q.base,end:q.end,mode:q.phase}:null}));
+  link.hidden=!official;link.style.display=official?'inline-flex':'none';
+  if(official)link.textContent=phase==='open'?(q.hasBallot?'✓ View my ballot':'Vote now'):phase==='results'?'View results':phase==='scheduled'?'View competition':'Voting closed · View competition';
+ }catch{box.textContent='Community events are temporarily unavailable.';document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:null}));link.hidden=true;link.style.display='none'}
+ finally{busy=false}
+}
+previewEvents();window.addEventListener('pageshow',previewEvents);document.addEventListener('visibilitychange',previewEvents);setInterval(previewEvents,60000);
+
+})();
+</script>
 <section class="news-section container" aria-labelledby="homeNewsTitle"><div class="news-toolbar"><h2 id="homeNewsTitle">Latest JMC News</h2><a href="/news/" style="color:#8bea35;font-weight:800">All Announcements →</a></div><div id="jmcNewsPreview" class="news-grid" aria-live="polite"><p class="news-empty">Loading announcements…</p></div></section>
 <section class="section" id="about"><div class="container">
   <div class="about-head"><div><div class="kicker">What Is JMC?</div><h2>Just Play Minecraft</h2></div><p class="section-lead">JMC is about giving players a world where they can build, explore, trade, form factions, start businesses, create stories, and actually leave their mark.</p></div>

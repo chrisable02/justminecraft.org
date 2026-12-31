@@ -36,7 +36,93 @@ function accountSwitch(id,label){
  return {control,track,knob};
 }
 if(menu){
- const notifications=document.createElement('a');notifications.href='/events/#notifications';notifications.id='jmcNotificationsLink';notifications.textContent='Notifications';notifications.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 4px;border-top:1px solid #ffffff20;color:#eef6eb;font:inherit;font-weight:700;text-decoration:none';const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');notifications.appendChild(arrow);menu.insertBefore(notifications,menu.querySelector('.logout'));notifications.addEventListener('click',()=>{menu.classList.remove('open');btn?.setAttribute('aria-expanded','false')});
+ const notifications=document.createElement('button');
+ notifications.type='button';notifications.id='jmcNotificationsLink';notifications.textContent='Notifications';notifications.setAttribute('aria-haspopup','dialog');
+ notifications.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 4px;border:0;border-top:1px solid #ffffff20;background:none;color:#eef6eb;font:inherit;font-weight:700;cursor:pointer;text-align:left';
+ const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');notifications.appendChild(arrow);menu.insertBefore(notifications,menu.querySelector('.logout'));
+ let notificationDialog,notificationBusy=false,notificationRequest=0;
+ const reminderAPI=AUTH+'/preview/road-to-end-8f42c7/events-api/';
+ const durationLabel=n=>n%1440===0?n/1440+' day'+(n===1440?'':'s'):n%60===0?n/60+' hour'+(n===60?'':'s'):n+' minutes';
+ async function reminderRequest(action){
+  const res=await fetch(reminderAPI+(action?'action':'state'),{credentials:'include',cache:'no-store',method:action?'POST':'GET',...(action?{headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reminder.preference',...action})}:{ }),signal:AbortSignal.timeout(20000)});
+  const data=await res.json();if(!res.ok)throw Error(typeof data.error==='string'?data.error:'Could not update notification preferences.');
+  const state=data.state||data;
+  if(String(state.account?.id||'')!==String(u.id)||!state.reminders)throw Error('Sign in again to manage your notifications.');
+  return state
+ }
+ function openNotifications(){
+  menu.classList.remove('open');btn?.setAttribute('aria-expanded','false');
+  if(!notificationDialog){
+   notificationDialog=document.createElement('dialog');notificationDialog.id='jmcNotificationsDialog';notificationDialog.setAttribute('aria-labelledby','jmcNotificationsTitle');
+   notificationDialog.innerHTML='<div class="notificationHeader"><h2 id="jmcNotificationsTitle">Notifications</h2><button type="button" class="notificationClose" aria-label="Close notifications"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><div class="notificationContent" aria-live="polite"></div>';
+   const css=document.createElement('style');css.textContent=`
+   #jmcNotificationsDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 32px);padding:22px;background:#101a15;color:#f1f6f0;border:1px solid #ffffff29;border-radius:17px;box-shadow:0 18px 70px #0009;font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712;z-index:100000;color-scheme:dark}
+   #jmcNotificationsDialog::backdrop{background:#000a}
+   #jmcNotificationsDialog *{box-sizing:border-box}
+   #jmcNotificationsDialog .notificationHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+   #jmcNotificationsDialog h2{margin:0;font-size:23px;line-height:1.2;color:#f5f7f1;letter-spacing:-.02em;text-transform:none}
+   #jmcNotificationsDialog h3{font-size:16px;line-height:1.3;margin:20px 0 6px;color:#f5f7f1;text-transform:none}
+   #jmcNotificationsDialog p{margin:6px 0 11px;color:#b7c6bc;font-size:14px;line-height:1.5}
+   #jmcNotificationsDialog .notificationClose{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff25;padding:0;line-height:1;background:#1b2920;color:#eff6eb;cursor:pointer;flex:none}
+   #jmcNotificationsDialog .notificationClose svg{display:block;pointer-events:none}
+   #jmcNotificationsDialog .notificationSwitch{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;padding:11px 12px;background:#12231a;color:#f1f6f0;border:1px solid #354a38;border-radius:9px;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+   #jmcNotificationsDialog .notificationSwitch>span:first-child{overflow-wrap:anywhere;min-width:0}
+   #jmcNotificationsDialog .notificationTrack{width:36px;height:20px;background:#43554c;border-radius:12px;position:relative;flex:none}
+   #jmcNotificationsDialog .notificationTrack:after{content:'';width:14px;height:14px;background:#f1f5ef;position:absolute;left:3px;top:3px;border-radius:50%;transition:transform .15s}
+   #jmcNotificationsDialog [aria-checked=true] .notificationTrack{background:#92e840}
+   #jmcNotificationsDialog [aria-checked=true] .notificationTrack:after{transform:translateX(16px);background:#07100d}
+   #jmcNotificationsDialog .notificationDate{display:block;font-size:12px;color:#a8b9ad;margin:3px 4px 10px}
+   #jmcNotificationsDialog .notificationAction{border:1px solid #63784d;background:#17251a;color:#b8f579;padding:9px 13px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
+   #jmcNotificationsDialog button:focus-visible{outline:2px solid #a1ee57;outline-offset:3px}
+   #jmcNotificationsDialog button:disabled{cursor:wait;opacity:.7}
+   #jmcNotificationsDialog .notificationError{color:#f5c9a9}
+   @media(max-width:480px){#jmcNotificationsDialog{padding:16px}}
+   `;document.head.append(css);document.body.append(notificationDialog);
+   notificationDialog.querySelector('.notificationClose').onclick=()=>notificationDialog.close();
+   let outside=false;
+   const isOutside=e=>{const r=notificationDialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+   notificationDialog.addEventListener('pointerdown',e=>{outside=e.isPrimary&&e.button===0&&e.target===notificationDialog&&isOutside(e)});
+   notificationDialog.addEventListener('pointercancel',()=>{outside=false});
+   notificationDialog.addEventListener('click',e=>{if(outside&&e.target===notificationDialog&&isOutside(e))notificationDialog.close();outside=false});
+   notificationDialog.addEventListener('close',()=>{notificationRequest++;btn?.focus()});
+   window.addEventListener('pagehide',()=>{if(notificationDialog.open)notificationDialog.close()});
+  }
+  if(!notificationDialog.open)notificationDialog.showModal();
+  loadNotifications();
+ }
+ function renderNotifications(state){
+  const body=notificationDialog.querySelector('.notificationContent'),r=state.reminders,targets=new Set(r.targets||[]);
+  body.replaceChildren();
+  function append(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;body.append(n);return n}
+  const events=(state.events||[]).filter(e=>!e.cancel&&e.start>(state.serverNow||Date.now())&&(state.rsvp?.[e.id]||targets.has(e.id))).sort((a,b)=>a.start-b.start);
+  function toggle(target,label){
+   const on=targets.has(target),b=document.createElement('button');b.type='button';b.className='notificationSwitch';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));
+   const name=document.createElement('span');name.textContent=label;const track=document.createElement('span');track.className='notificationTrack';track.setAttribute('aria-hidden','true');b.append(name,track);body.append(b);b.onclick=()=>saveNotification(target,!on,b);return b;
+  }
+  append('p','Choose which private Discord reminders you receive. Nothing is enabled automatically.');
+  if(!r.enabled||!r.configured)append('p','Delivery is paused. You can still save your preferences.','notificationError');
+  append('h3','Official JMC Events');append('p','Remind me '+durationLabel(r.votingMinutes)+' before scheduled official voting closes if I haven’t voted.');
+  toggle('official','Official Voting Reminders');
+  append('h3','My Event Reminders');append('p','Remind me '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events I choose.');
+  if(!events.length)append('p','No upcoming events you have RSVP’d to.');
+  for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
+  if(targets.size){const off=append('button','Turn Off All Reminders','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
+  append('p','You can turn reminders off at any time.','notificationDate');
+ }
+ async function loadNotifications(){
+  const request=++notificationRequest,body=notificationDialog.querySelector('.notificationContent');
+  body.textContent='Loading preferences…';
+  try{const state=await reminderRequest();if(notificationDialog.open&&request===notificationRequest)renderNotifications(state)}
+  catch(e){if(notificationDialog.open&&request===notificationRequest){body.textContent=e.message||'Could not load notification preferences.';const retry=document.createElement('button');retry.type='button';retry.className='notificationAction';retry.textContent='Retry';retry.onclick=loadNotifications;body.append(document.createElement('br'),retry)}}
+ }
+ async function saveNotification(target,enabled,button){
+  if(notificationBusy)return;notificationBusy=true;const request=++notificationRequest,body=notificationDialog.querySelector('.notificationContent');
+  body.querySelectorAll('button').forEach(b=>b.disabled=true);
+  try{const state=await reminderRequest({target,enabled});document.dispatchEvent(new Event('jmc:reminder-change'));if(notificationDialog.open&&request===notificationRequest){renderNotifications(state);const next=[...body.querySelectorAll('button')].find(b=>b.textContent===button.textContent);next?.focus()}}
+  catch(e){if(notificationDialog.open&&request===notificationRequest){const message=document.createElement('p');message.className='notificationError';message.setAttribute('role','alert');message.textContent=e.message||'Could not save preference.';body.querySelector('.notificationError[role="alert"]')?.remove();button.after(message)}}
+  finally{notificationBusy=false;body.querySelectorAll('button').forEach(b=>b.disabled=false);if(notificationDialog.open&&request!==notificationRequest)loadNotifications()}
+ }
+ notifications.addEventListener('click',openNotifications);
  const mini=accountSwitch('jmcMiniMeSwitch','Mini Me');
  const syncMini=()=>{
   let on=false;try{on=localStorage.getItem('jmc-mascot-visible')==='yes'}catch{}

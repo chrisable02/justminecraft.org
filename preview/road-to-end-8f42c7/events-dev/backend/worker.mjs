@@ -1,3 +1,4 @@
+import {queueNews,notificationNewsState} from './notification-categories.mjs';
 import {runReminders} from './reminders.mjs';
 import {reminderState,changeReminder,changeReminderSettings} from './reminders-api.mjs';
 // JMC Events API. Discord delivery uses a separately provisioned Worker secret; never return it to clients.
@@ -470,6 +471,7 @@ async function action(request,env,a,url){
    case 'competition.featured':await featured(env,a,b);break;
    case 'reminder.preference':await changeReminder(env,a,b,check);break;
    case 'reminder.settings':await changeReminderSettings(env,a,b,check);break;
+   case 'reminder.news':await queueNews(env,a,b,check);break;
   case 'competition.archive':await archiveCompetition(env,a,b);break;
   case 'competition.new':await newCompetition(env,a,b);break;
   default:fail(400,'Unknown action.')
@@ -489,10 +491,12 @@ export default {
    if(request.method==='POST'){check(origin===SITE,'Forbidden origin.',403);check(route==='action'||route==='media','Not found.',404);const a=await account(request,env);return route==='action'?await action(request,env,a,url):await upload(request,env,a)}
    check(request.method==='GET','Method not allowed.',405);
    if(route.startsWith('media/'))return await serveMedia(env,route.slice(6));
-   check(route==='state'||route==='roadmap','Not found.',404);
+   check(route==='state'||route==='roadmap'||route==='notification-news','Not found.',404);
    const a=await account(request,env);
+   if(route==='notification-news')return json(await notificationNewsState(env,a,check));
    return json(route==='roadmap'?await roadmap(env,a):await state(env,a,url.searchParams.get('staff')==='1'));
   }catch(e){if(e instanceof Failure)return json({error:e.message},e.code);console.error('Events preview:',e?.name||'Error',e?.message||'Unknown error');return json({error:'Events service unavailable.'},503)}
  }
 };
+
 

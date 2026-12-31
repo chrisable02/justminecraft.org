@@ -1,0 +1,27 @@
+# TEMPLATE only. Do not deploy until Chris confirms isolated route and resource ownership.
+# Copy to wrangler.toml and replace placeholder UUID; verify jmc-auth Worker actual name.
+name = "jmc-events-preview"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[[d1_databases]]
+binding = "EVENTS_DB"
+database_name = "jmc-events-preview"
+database_id = "REPLACE_WITH_NEW_PREVIEW_D1_UUID"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "EVENT_IMAGES"
+bucket_name = "jmc-events-preview-images"
+
+[[services]]
+binding = "AUTH"
+service = "jmc-auth"
+
+# Deployment route deliberately NOT active in template. After checking exact
+# existing routes and no path collision, add:
+# [[routes]]
+# pattern = "auth.justminecraft.org/preview/road-to-end-8f42c7/events-api/*"
+# zone_name = "justminecraft.org"

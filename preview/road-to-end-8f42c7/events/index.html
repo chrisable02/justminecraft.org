@@ -22,7 +22,7 @@ footer{margin:0 auto 20px;max-width:1160px;border-top:1px solid var(--line);disp
 @media(max-width:740px){header{gap:7px}header>a:first-child{font-size:14px}#account,#menu{font-size:12px;padding:7px 9px;min-height:36px}.hero,#app>form{padding:17px}.hero h2{font-size:24px}.event.panel{gap:11px;padding:10px}.event h3{font-size:16px}h1{font-size:30px}nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}nav a{grid-column:span 2;font-size:12px;padding:10px 0}nav a:nth-last-child(2):nth-child(4),nav a:last-child:nth-child(5){grid-column:span 3}.ballot{position:static}.pair{gap:0}.layout{gap:14px}}
 </style>
 
-<main class="eventsMain"><section class="eventsIntro"><div class="eventsContainer"><span class="eventsKicker">JMC Community</span><h1>Events.</h1><p>Discover community events, host your own, and take part in what’s happening across JMC.</p></div></section><section class="eventsContent eventsContainer"><div class="eventsToolbar"><nav id="tabs" aria-label="Events sections"></nav><a id="newEvent" hidden class="btn primary" href="#create">＋ Create event</a></div><div id="app"></div></section></main><dialog id="pop"></dialog>
+<main class="eventsMain"><section class="eventsIntro"><div class="eventsContainer"><span class="eventsKicker">JMC Community</span><h1>Events</h1><p>Discover community events, host your own, and take part in what’s happening across JMC.</p></div></section><section class="eventsContent eventsContainer"><div class="eventsToolbar"><nav id="tabs" aria-label="Events sections"></nav><a id="newEvent" hidden class="btn primary" href="#create">＋ Create event</a></div><div id="app"></div></section></main><dialog id="pop"></dialog>
 <style>input:focus,select:focus,textarea:focus{border-color:var(--g);outline:2px solid var(--g);outline-offset:2px;box-shadow:0 0 0 4px #99ea4824}dialog{scrollbar-gutter:stable}#tabs{scrollbar-width:thin}#app,.grid,article,.body,.panel,.row>*{min-width:0}.ballot{font-variant-numeric:tabular-nums}</style><style>
 .event .event-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
 .event .rsvp{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:750;color:#acf46a;padding:2px 9px;background:#96ea4614;border:1px solid #98e9574a;border-radius:99px;line-height:1.5}
@@ -913,6 +913,10 @@ function pastRows(){
  for(const a of s.archive||[]){if(linked.has(a.id))continue;linked.add(a.id);items.push({when:officialPastDate(a),html:pastOfficial(a)})}
  return items.length?'<div class="pastEventList">'+items.sort((a,b)=>b.when-a.when).map(x=>x.html).join('')+'</div>':'<div class="emptyState">No past events yet.</div>'
 }
+function myEvents(){
+ const upcoming=up().filter(manage),hosted=sorted().filter(e=>manage(e)&&(past(e)||e.cancel)).reverse();
+ return '<h2>Hosting</h2>'+rows(upcoming)+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id]))+'<h2>Past hosted events</h2>'+rows(hosted);
+}
 function renderTabs(){const voting=phases.includes(route)||route==='voting';
 $('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past events',mine:'My events',...(isStaff?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit'].includes(route)?'mine':route)?'on':'')).join('');
 }
@@ -929,7 +933,7 @@ if((route==='staff'&&!isStaff)||(route==='edit'&&(!eventBy(id)||(!isStaff&&!mana
 document.title=(route==='staff'?'Manage events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
 if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
-app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?'<h2>Hosting</h2>'+rows(up().filter(manage))+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id])):route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past events</h2>'+pastRows()):overview();
+app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past events</h2>'+pastRows()):overview();
 if(route==='community')listing();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
  let span=parseInput(fields.finish.value)-parseInput(fields.date.value);

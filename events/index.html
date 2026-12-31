@@ -319,7 +319,7 @@ function importState(data){
  loading=false;unavailable='';
 }
 function activeEdit(){
- return pop.open||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open],.featuredSettings[open],.reminderAdmin[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
+ return pop.open||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open],.featuredSettings[open],.reminderAdmin[open],.notificationNewsAdmin[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
 }
 function clearPrivate(){
  isStaff=false;s.reports=[];s.history=[];
@@ -959,18 +959,41 @@ async function toggleReminder(target,enabled,button){
  try{await commit('reminder.preference',{target,enabled});render()}catch(e){mutationError(e,button)}finally{button.disabled=false}
 }
 function notifications(){
- if(!accountId)return '<div class="panel"><h2>Notifications</h2><p>Log in with Discord to manage your reminders.</p><a class="btn primary" href="https://auth.justminecraft.org/login">Log In with Discord</a></div>';
- if(!s.reminders)return '<div class="panel"><h2>Notifications</h2><p>Reminder settings are temporarily unavailable.</p></div>';
+ if(!accountId)return '<div class="panel"><h2>Notifications</h2><p>Log in with Discord to manage your notifications.</p><a class="btn primary" href="https://auth.justminecraft.org/login">Log In with Discord</a></div>';
+ if(!s.reminders)return '<div class="panel"><h2>Notifications</h2><p>Notification settings are temporarily unavailable.</p></div>';
  const r=s.reminders,events=up().filter(e=>e.start>now()&&(s.rsvp[e.id]||r.targets.includes(e.id)));
- return '<div class="panel notificationPanel"><div class="row spread"><h2>Notifications</h2>'+link('Back to My Events','mine')+'</div><p>Choose which reminders JustMineCraft sends you in Discord. Nothing is enabled automatically.</p>'+(!r.enabled||!r.configured?'<p class="reminderNotice">Delivery is currently paused. You can still manage your preferences.</p>':'')+'<h3>Official JMC Events</h3><p>Get a reminder '+reminderLabel(r.votingMinutes)+' before scheduled official voting closes if you haven\'t voted.</p>'+reminderToggle('official','Official Voting Reminders')+'<h3>My Event Reminders</h3><p>Choose events you have RSVP’d to. Reminders arrive '+reminderLabel(r.longMinutes)+' and '+reminderLabel(r.shortMinutes)+' before they start.</p>'+ (events.length?events.map(e=>'<div class="reminderRow">'+reminderToggle(e.id,e.name)+'<small>'+fmt(e.start)+'</small></div>').join(''):'<p>No upcoming events you have RSVP’d to.</p>')+(r.targets.length?'<div class="row formActions">'+btn('Turn Off All Reminders',"toggleReminder('all',false,this)")+'</div>':'')+'<p class="reminderFoot">You can turn reminders off here at any time. The bot will only send private Discord messages.</p></div>'
+ const row=(target,label)=>'<div class="reminderRow">'+reminderToggle(target,label)+'</div>';
+ let html='<div class="panel notificationPanel"><div class="row spread"><h2>Notifications</h2>'+link('Back to My Events','mine')+'</div><p>Choose which private Discord notifications you receive. Everything is optional.</p>'+(!r.enabled||!r.configured?'<p class="reminderNotice">Delivery is currently paused. You can still manage your preferences.</p>':'');
+ if(r.categoriesVersion>=2){
+  html+='<h3>Server Updates</h3>'+row('major-updates','Major Server Updates')+row('changelogs','Server Changelogs')+'<p>Only published updates and changelogs marked for notification.</p><h3>Official JMC Events</h3>'+row('official-announcements','Official Event Announcements')+row('official','Official Voting Reminders')+'<h3>Community Events</h3>'+row('community-announcements','Community Event Announcements')+row('community-voting','Community Voting Reminders')+'<p>Voting reminders arrive '+reminderLabel(r.votingMinutes)+' before voting closes, only if you haven’t voted. Community announcements are limited to one every six hours.</p><h3>My Events &amp; Results</h3>'+row('my-events','My Event Reminders')+'<p>Reminders '+reminderLabel(r.longMinutes)+' and '+reminderLabel(r.shortMinutes)+' before events you RSVP to.</p>'+row('results','Competition Results')+'<p>Results for competitions you entered or voted in.</p>';
+  if(!r.targets.includes('my-events')&&events.length)html+='<h3>Individual Event Reminders</h3>'+events.map(e=>'<div class="reminderRow">'+reminderToggle(e.id,e.name)+'<small>'+fmt(e.start)+'</small></div>').join('');
+ }else html+='<h3>Official JMC Events</h3><p>Get a reminder '+reminderLabel(r.votingMinutes)+' before scheduled official voting closes if you haven’t voted.</p>'+row('official','Official Voting Reminders')+'<h3>My Event Reminders</h3><p>Choose individual events you have RSVP’d to.</p>'+(events.length?events.map(e=>'<div class="reminderRow">'+reminderToggle(e.id,e.name)+'<small>'+fmt(e.start)+'</small></div>').join(''):'<p>No upcoming events you have RSVP’d to.</p>');
+ return html+(r.targets.length?'<div class="row formActions">'+btn('Turn Off All Notifications',"toggleReminder('all',false,this)")+'</div>':'')+'<p class="reminderFoot">The bot only sends private Discord messages. You can turn notifications off at any time.</p></div>'
 }
 function eventReminder(e){
  if(!s.reminders||!accountId||e.cancel||e.start<=now()||!s.rsvp[e.id])return '';
+ if(s.reminders.targets.includes('my-events'))return '<div class="eventReminder"><small>Reminders enabled for events you RSVP to. '+link('Notification Preferences','notifications')+'</small></div>';
  return '<div class="eventReminder">'+reminderToggle(e.id,'Discord Reminders')+'<small>Optional private messages before this event.</small></div>'
 }
 function reminderAdmin(){
  const r=s.reminders;if(!r?.admin)return '';
- return '<details class="panel reminderAdmin"><summary>Discord Reminders</summary><form class="featuredForm" onsubmit="saveReminderSettings(event)"><p>Only players who explicitly subscribe will receive DMs.</p><label class="reminderCheck"><input name="enabled" type="checkbox" '+(r.enabled?'checked':'')+(!r.configured?' disabled':'')+'> Enable Discord Delivery</label><p>'+(r.configured?'Bot connection configured.':'Bot connection not configured. Delivery is disabled.')+'</p><div class="pair">'+field('First Event Reminder (minutes)','long',r.longMinutes,'number','required min="60" max="10080"')+field('Second Event Reminder (minutes)','short',r.shortMinutes,'number','required min="5" max="60"')+'</div>'+field('Official Voting Deadline Reminder (minutes)','vote',r.votingMinutes,'number','required min="5" max="1440"')+'<small>60 minutes = 1 hour; 1440 minutes = 1 day.</small><small>Last check: '+(r.admin.lastRun?fmt(r.admin.lastRun):'Not run')+' · '+esc(r.admin.lastStatus)+'</small><button class="primary" type="submit">Save Reminder Settings</button></form></details>'
+ return '<details class="panel reminderAdmin"><summary>Discord Reminders</summary><form class="featuredForm" onsubmit="saveReminderSettings(event)"><p>Only players who explicitly subscribe will receive DMs.</p><label class="reminderCheck"><input name="enabled" type="checkbox" '+(r.enabled?'checked':'')+(!r.configured?' disabled':'')+'> Enable Discord Delivery</label><p>'+(r.configured?'Bot connection configured.':'Bot connection not configured. Delivery is disabled.')+'</p><div class="pair">'+field('First Event Reminder (minutes)','long',r.longMinutes,'number','required min="60" max="10080"')+field('Second Event Reminder (minutes)','short',r.shortMinutes,'number','required min="5" max="60"')+'</div>'+field('Voting Deadline Reminder (minutes)','vote',r.votingMinutes,'number','required min="5" max="1440"')+'<small>60 minutes = 1 hour; 1440 minutes = 1 day.</small><small>Last check: '+(r.admin.lastRun?fmt(r.admin.lastRun):'Not run')+' · '+esc(r.admin.lastStatus)+'</small><button class="primary" type="submit">Save Reminder Settings</button></form></details>'+ (r.categoriesVersion>=2?'<details class="panel notificationNewsAdmin"><summary>Server News Notifications</summary><p>Choose a published news post and one category. Only players who already opted in will receive a private DM. A post can only be queued once.</p><button type="button" onclick="loadNotificationNews(this)">Load Published News</button><div class="notificationNewsList"></div></details>':'')
+}
+async function loadNotificationNews(button){
+ if(!isStaff)return;
+ const box=button.parentElement.querySelector('.notificationNewsList');button.disabled=true;box.textContent='Loading published posts…';
+ try{
+  const res=await fetch(API+'notification-news',{credentials:'include',cache:'no-store'}),data=await res.json();
+  if(!res.ok)throw Error(data.error||'Unable to load news');
+  box.innerHTML=data.posts.length?data.posts.map(p=>'<div class="panel"><strong>'+esc(p.title)+'</strong><small> · '+esc(p.category)+'</small>'+(p.queued?'<p>Notification already queued.</p>':'<div class="row"><select aria-label="Notification category"><option value="major-updates">Major Server Updates</option><option value="changelogs">Server Changelogs</option><option value="official-announcements">Official Event Announcements</option></select><button type="button" onclick="queueNotificationNews('+Number(p.id)+',this)">Queue Notification</button></div>')+'</div>').join(''):'No published news posts.';
+ }catch(e){box.textContent=e.message||'Unable to load news'}finally{button.disabled=false}
+}
+async function queueNotificationNews(id,button){
+ if(!isStaff||saving)return;
+ const category=button.parentElement.querySelector('select').value;
+ if(!confirm('Send this published news notification to players who have already opted in to the selected category? The post can only be queued once.'))return;
+ button.disabled=true;
+ try{await commit('reminder.news',{id,category});button.parentElement.textContent='Notification queued.'}catch(e){mutationError(e,button)}finally{button.disabled=false}
 }
 async function saveReminderSettings(ev){
  ev.preventDefault();if(!isStaff||!s.reminders?.admin||saving)return;
@@ -1017,3 +1040,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoo
 </script><script src="/assets/jmc-news-menu.js?v=f723b1f059ce"></script>
 <script src="/assets/jmc-auth.js?v=2c6e511c6576"></script>
 <script src="/assets/jmc-presence.js?v=0da6bc4f5ff1"></script><script>(()=>{const nav=document.querySelector('header.nav .nav-links');function checkSpacing(){if(!nav.offsetWidth)return;const a=nav.querySelectorAll('a');if(a[1].getBoundingClientRect().left-a[0].getBoundingClientRect().right<2){nav.style.setProperty('gap','0','important');for(const link of a)link.style.setProperty('margin','0 7px','important')}window.removeEventListener('resize',checkSpacing)}checkSpacing();window.addEventListener('resize',checkSpacing)})();</script></body></html>
+

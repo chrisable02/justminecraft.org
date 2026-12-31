@@ -141,5 +141,5 @@ app.innerHTML=voting?vote():route==='community'?community():route==='event'?deta
 if(route==='community')listing();tick();$('newEvent').hidden=['create','edit'].includes(route)}
 window.onhashchange=()=>{pop.close();render();window.scrollTo(0,0)};setInterval(()=>{if(route==='voting'&&s.phase==='Auto'&&app.dataset.phase!==phase()){pop.close();render()}else tick()},10000);render()
 </script><script src="/assets/jmc-news-menu.js?v=f723b1f059ce"></script>
-<script src="/assets/jmc-auth.js?v=8bf80ce11ede"></script>
+<script src="/assets/jmc-auth.js?v=4888de147250"></script>
 <script src="/assets/jmc-presence.js?v=0da6bc4f5ff1"></script><script>(()=>{const nav=document.querySelector('header.nav .nav-links');function checkSpacing(){if(!nav.offsetWidth)return;const a=nav.querySelectorAll('a');if(a[1].getBoundingClientRect().left-a[0].getBoundingClientRect().right<2){nav.style.setProperty('gap','0','important');for(const link of a)link.style.setProperty('margin','0 7px','important')}window.removeEventListener('resize',checkSpacing)}checkSpacing();window.addEventListener('resize',checkSpacing)})();</script></body></html>

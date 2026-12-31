@@ -9,7 +9,7 @@ export async function reminderState(env,a,staff){
  const settings=await first(env,'SELECT * FROM reminder_settings WHERE id=1');
  const rows=await all(env,'SELECT target FROM reminder_preferences WHERE account_id=?',a.id);
  const r={categoriesVersion:2,enabled:!!settings.enabled,configured:remindersConfigured(env),targets:rows.map(r=>r.target),longMinutes:settings.long_minutes,shortMinutes:settings.short_minutes,votingMinutes:settings.voting_minutes};
- if(staff&&a.isStaff){const runtime=await first(env,'SELECT last_run,last_status FROM reminder_runtime WHERE id=1');r.admin={revision:settings.revision,lastRun:runtime.last_run,lastStatus:runtime.last_status}}
+ if(staff&&a.isStaff){const runtime=await first(env,'SELECT last_run,last_status FROM reminder_runtime WHERE id=1');r.admin={canTest:true,revision:settings.revision,lastRun:runtime.last_run,lastStatus:runtime.last_status}}
  return r
 }
 export async function changeReminder(env,a,b,check){
@@ -40,4 +40,5 @@ export async function changeReminderSettings(env,a,b,check){
  const r=await run(env,'UPDATE reminder_settings SET enabled=?,long_minutes=?,short_minutes=?,voting_minutes=?,revision=revision+1 WHERE id=1 AND revision=?',+b.enabled,b.longMinutes,b.shortMinutes,b.votingMinutes,b.revision);
  check(r.meta.changes===1,'Reminder settings changed. Refresh and try again.',409)
 }
+
 

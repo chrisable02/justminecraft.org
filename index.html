@@ -248,11 +248,14 @@
  let selected=null,previewIndex=null,displayIndex=0;
  const clamp=x=>Math.max(0,Math.min(1,x));
  // The absolute event timestamps above are Eastern time. Only the display is localized.
- const dateFormatter=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'});
- const timeFormatter=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
- const clockFormatter=new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'});
+ const jmcZone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
+const jmcShow=(t,options,clock=false)=>new Date(+t-(jmcZone?0:18000000)).toLocaleString('en-US',{...options,timeZone:jmcZone||'UTC'})+(!jmcZone&&clock?' EST':'');
+const jmcDay=t=>jmcZone?new Date(t).getDate():new Date(+t-18000000).getUTCDate();
+const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
+ const timeFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'},true)};
+ const clockFormatter={format:t=>jmcShow(t,{hour:'numeric',minute:'2-digit'},true)};
  function shortDate(i,now){
-   if(Number.isFinite(ends[i])&&(i===0||now>=starts[i])){const d=new Date(ends[i]),day=d.getDate(),suffix=day%100>=11&&day%100<=13?'th':({1:'st',2:'nd',3:'rd'}[day%10]||'th');return 'Ends '+dateFormatter.format(d)+suffix;}
+   if(Number.isFinite(ends[i])&&(i===0||now>=starts[i])){const d=new Date(ends[i]),day=jmcDay(d),suffix=day%100>=11&&day%100<=13?'th':({1:'st',2:'nd',3:'rd'}[day%10]||'th');return 'Ends '+dateFormatter.format(d)+suffix;}
    const first=dateFormatter.format(starts[i]);
    if(!Number.isFinite(ends[i]))return first+' · '+clockFormatter.format(starts[i]);
    const second=dateFormatter.format(ends[i]);
@@ -278,7 +281,7 @@
  function show(i,now,done,active){
    if(title.textContent!==data[i].title)title.textContent=data[i].title;
    title.dataset.state=i===last?'end':done[i]?'done':i===active?'current':'upcoming';
-   const local=schedule(i,now)+' (your local time)';
+   const local=schedule(i,now);
    if(timing.textContent!==local)timing.textContent=local;
    if(detail.dataset.milestone!==String(i)){
      detail.dataset.milestone=String(i);
@@ -298,7 +301,7 @@
      const current=i===active;
      n.classList.toggle('done',done[i]);n.classList.toggle('active',current);n.classList.toggle('tracking',i<last&&now>=starts[i]&&now<ends[i]);
      const status=n.querySelector('.road-status'),label=n.querySelector('.road-label small'),tip=n.querySelector('.road-tooltip-time');
-     const statusText=i===last?'FIGHT DAY':'IN PROGRESS',dateText=shortDate(i,now),tipText=schedule(i,now)+' (your local time)';
+     const statusText=i===last?'FIGHT DAY':'IN PROGRESS',dateText=shortDate(i,now),tipText=schedule(i,now);
      if(status.textContent!==statusText)status.textContent=statusText;
      if(label.textContent!==dateText)label.textContent=dateText;
      if(tip.textContent!==tipText)tip.textContent=tipText;
@@ -476,7 +479,7 @@
      if(!toggle){button.disabled=false;return}
      const focus=document.activeElement===button;
      button.remove();
-     if(toggle.getAttribute('aria-pressed')==='false')toggle.click();
+     try{if(toggle.getAttribute('aria-pressed')==='false'&&localStorage.getItem('jmc-mascot-visible')==='yes')toggle.click()}catch{}
      if(focus)toggle.focus({preventScroll:true});
    };
    script.onerror=()=>{button.disabled=false;script.remove()};
@@ -486,7 +489,8 @@
    try{localStorage.setItem('jmc-mascot-visible','yes')}catch{}
    loadCharacter();
  });
- try{if(localStorage.getItem('jmc-mascot-visible')==='yes')loadCharacter()}catch{}
+ function syncCharacter(){try{if(button.isConnected&&localStorage.getItem('jmc-mascot-visible')==='yes')loadCharacter()}catch{}}
+window.addEventListener('storage',syncCharacter);window.addEventListener('pageshow',syncCharacter);syncCharacter();
 })();
 </script><script defer src="/assets/jmc-votes.js?v=cb24f485e543"></script><script id="jmc-support-anchor-fix">
 (()=>{let timers=[];const cancel=()=>{timers.forEach(clearTimeout);timers=[]};const align=()=>{if(location.hash!=='#support')return;const heading=document.querySelector('#info .kicker'),nav=document.querySelector('header.nav');if(!heading)return;const top=heading.getBoundingClientRect().top+window.scrollY-(nav?nav.getBoundingClientRect().height:0)-24;window.scrollTo({top:Math.max(0,top),behavior:'instant'})};const schedule=()=>{cancel();if(location.hash!=='#support')return;align();timers=[150,500,1200,2500].map(ms=>setTimeout(align,ms))};window.addEventListener('hashchange',schedule);window.addEventListener('load',schedule,{once:true});for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,cancel,{passive:true});if(document.readyState==='complete')schedule();})();

@@ -24,7 +24,7 @@ footer{margin:0 auto 20px;max-width:1160px;border-top:1px solid var(--line);disp
 @media(max-width:740px){header{gap:7px}header>a:first-child{font-size:14px}#account,#menu{font-size:12px;padding:7px 9px;min-height:36px}.hero,#app>form{padding:17px}.hero h2{font-size:24px}.event.panel{gap:11px;padding:10px}.event h3{font-size:16px}h1{font-size:30px}nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}nav a{grid-column:span 2;font-size:12px;padding:10px 0}nav a:nth-last-child(2):nth-child(4),nav a:last-child:nth-child(5){grid-column:span 3}.ballot{position:static}.pair{gap:0}.layout{gap:14px}}
 </style>
 
-<main class="eventsMain"><section class="eventsIntro"><div class="eventsContainer"><span class="eventsKicker">JMC Community</span><h1>Events</h1><p>Discover community events, host your own, and take part in what’s happening across JMC.</p></div></section><section class="eventsContent eventsContainer"><div class="eventsToolbar"><nav id="tabs" aria-label="Events sections"></nav><a id="newEvent" hidden class="btn primary" href="#create">＋ Create event</a></div><div id="app"></div></section></main><dialog id="pop"></dialog>
+<main class="eventsMain"><section class="eventsIntro"><div class="eventsContainer"><span class="eventsKicker">JMC Community</span><h1>Events</h1><p>Discover community events, host your own, and take part in what’s happening across JMC.</p></div></section><section class="eventsContent eventsContainer"><div class="eventsToolbar"><nav id="tabs" aria-label="Events sections"></nav><a id="newEvent" hidden class="btn primary" href="#create">＋ Create Event</a></div><div id="app"></div></section></main><dialog id="pop"></dialog>
 <style>input:focus,select:focus,textarea:focus{border-color:var(--g);outline:2px solid var(--g);outline-offset:2px;box-shadow:0 0 0 4px #99ea4824}dialog{scrollbar-gutter:stable}#tabs{scrollbar-width:thin}#app,.grid,article,.body,.panel,.row>*{min-width:0}.ballot{font-variant-numeric:tabular-nums}</style><style>
 .event .event-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
 .event .rsvp{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:750;color:#acf46a;padding:2px 9px;background:#96ea4614;border:1px solid #98e9574a;border-radius:99px;line-height:1.5}
@@ -378,7 +378,7 @@ function mutationError(error,target){
  notify(msg,target);
  if(error?.status===409||error?.status===403||error?.status===401){
   const root=pop.open?pop:app,note=root.querySelector('.feedback');
-  if(note){const reload=document.createElement('button');reload.type='button';reload.textContent='Reload latest';reload.className='btn';reload.onclick=()=>{pop.close();draftKey='';refresh()};note.append(' ',reload)}
+  if(note){const reload=document.createElement('button');reload.type='button';reload.textContent='Reload Latest';reload.className='btn';reload.onclick=()=>{pop.close();draftKey='';refresh()};note.append(' ',reload)}
  }
 }
 function compressed(file){
@@ -442,13 +442,13 @@ function src(p){
 }
 
 function hero(){
- const q=s.competition;if(!q)return '<div class="panel"><h2>No active competition</h2><p>New competitions will appear here when announced.</p></div>';
+ const q=s.competition;if(!q)return '<div class="panel"><h2>No Active Competition</h2><p>New competitions will appear here when announced.</p></div>';
  const p=phase(q);
- return '<div class="hero"><div class="tag">Season 7 · Official JMC Event</div>'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+(q.id==='nether-hub'?'Help choose the hub we’ll build together in Survival.':'Take part in an official JMC competition.')+'</p>'+link(p==='results'?'See results':p==='scheduled'&&canPost?(q.entries.some(owns)?'My entry':'Submit entry'):p!=='open'?'View competition':q.votes.length?'View my ballot':'Vote now','voting','btn primary')+'</div>'
+ return '<div class="hero"><div class="tag">Season 7 · Official JMC Event</div>'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+(q.id==='nether-hub'?'Help choose the hub we’ll build together in Survival.':'Take part in an official JMC competition.')+'</p>'+link(p==='results'?'View Results':p==='scheduled'&&canPost?(q.entries.some(owns)?'My Entry':'Submit Entry'):p!=='open'?'View Competition':q.votes.length?'View My Ballot':'Vote Now','voting','btn primary')+'</div>'
 }
-function overview(){let a=up();return '<div class="layout"><section>'+hero()+'<div class="row spread"><h2>Upcoming events</h2>'+link('View all →','community','green')+'</div>'+rows(a.slice().sort((a,b)=>Number(b.featured)-Number(a.featured)).slice(0,3))+'</section><aside><div class="panel"><h3>My events</h3>'+link(a.filter(e=>s.rsvp[e.id]==='Going').length+' attending · '+a.filter(manage).length+' hosting →','mine','green')+'<hr><div class="upNext"><span class="tag">Up next</span>'+(a.length?link(esc(a[0].name),'event/'+a[0].id,'')+countdown(a[0].start):'<p>No upcoming events</p>')+'</div>'+'</div><div class="panel"><h3>Browse by category</h3>'+cats.map((c,i)=>link(c+' ('+a.filter(e=>categories(e).includes(c)).length+')','community/'+i,'')).join('')+'</div>'+'</aside></div>'}
+function overview(){let a=up();return '<div class="layout"><section>'+hero()+'<div class="row spread"><h2>Upcoming Events</h2>'+link('View All →','community','green')+'</div>'+rows(a.slice().sort((a,b)=>Number(b.featured)-Number(a.featured)).slice(0,3))+'</section><aside><div class="panel"><h3>My Events</h3>'+link(a.filter(e=>s.rsvp[e.id]==='Going').length+' attending · '+a.filter(manage).length+' hosting →','mine','green')+'<hr><div class="upNext"><span class="tag">Up Next</span>'+(a.length?link(esc(a[0].name),'event/'+a[0].id,'')+countdown(a[0].start):'<p>No upcoming events</p>')+'</div>'+'</div><div class="panel"><h3>Browse by Category</h3>'+cats.map((c,i)=>link(c+' ('+a.filter(e=>categories(e).includes(c)).length+')','community/'+i,'')).join('')+'</div>'+'</aside></div>'}
 function opts(a,v){return a.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')}
-function community(){return '<div class="row communityFilters"><input placeholder="Search events or hosts" aria-label="Search" value="'+esc(search)+'" oninput="search=this.value;listing()"><select aria-label="Category" onchange="filter=this.selectedIndex?this.value:filter.slice(0,0);listing()">'+opts(['All categories',...cats],filter)+'</select>'+btn(view==='List'?'Calendar':'List','toggleView()')+'</div><div id="listing"></div>'}
+function community(){return '<div class="row communityFilters"><input placeholder="Search events or hosts" aria-label="Search" value="'+esc(search)+'" oninput="search=this.value;listing()"><select aria-label="Category" onchange="filter=this.selectedIndex?this.value:filter.slice(0,0);listing()">'+opts(['All Categories',...cats],filter)+'</select>'+btn(view==='List'?'Calendar':'List','toggleView()')+'</div><div id="listing"></div>'}
 function toggleView(){view=view==='List'?'Calendar':'List';selectedDay='';render()}
 function shift(n){month.setMonth(month.getMonth()+n);selectedDay='';listing()}
 function listing(){let arr=up().filter(e=>(!filter||categories(e).includes(filter))&&(e.name+' '+e.host).toLowerCase().includes(search.toLowerCase())),html='';
@@ -465,12 +465,12 @@ async function rsvp(k){
 }
 async function copy(t,button){
  try{await navigator.clipboard.writeText(t);acknowledge(button,'Copied')}
- catch{modal('Copy manually','<label>Select and copy<input readonly id="copyText" value="'+esc(t)+'"></label>');$('copyText').select()}
+ catch{modal('Copy Manually','<label>Select and copy<input readonly id="copyText" value="'+esc(t)+'"></label>');$('copyText').select()}
 }
 function messageBox(reporting,button){
  const e=eventBy(id);if(!e||(reporting?!canReport:!canPost||!manage(e)))return;
- const action=reporting?'Submit report':'Post update';
- modal(reporting?'Report event':'Post update','<form id="messageForm"><b>'+esc(e.name)+'</b>'+
+ const action=reporting?'Submit Report':'Post Update';
+ modal(reporting?'Report Event':'Post Update','<form id="messageForm"><b>'+esc(e.name)+'</b>'+
  (reporting?select('Reason','reason',['Misleading information','Inappropriate content','Spam','Other']):'')+
  '<label>'+(reporting?'What should staff review?':'Message to attendees')+'<textarea name="message" required maxlength="1500" rows="5"></textarea></label>'+
  '<div class="row end">'+btn('Cancel','pop.close()')+'<button class="primary">'+action+'</button></div></form>',false);
@@ -487,10 +487,10 @@ function messageBox(reporting,button){
  }
 }
 function ask(title,body,label,accepted){
- modal(title,'<p>'+esc(body)+'</p><div class="row end">'+btn('Go back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>',false);
+ modal(title,'<p>'+esc(body)+'</p><div class="row end">'+btn('Go Back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>',false);
  pop.className='compact';$('accept').onclick=()=>{const button=$('accept');if(button.disabled)return;button.disabled=true;pop.close();accepted()}
 }
-function cancelEvent(k){const e=eventBy(k);if(!e||!canPost||!manage(e))return;ask('Cancel event?',e.name,'Cancel event',()=>act('event.cancel',{id:k}))}
+function cancelEvent(k){const e=eventBy(k);if(!e||!canPost||!manage(e))return;ask('Cancel Event?',e.name,'Cancel Event',()=>act('event.cancel',{id:k}))}
 function scheduleBlock(e){
  const finish=e.start+e.duration*60000;
  const item=(label,time)=>'<div class="when"><small>'+label+'</small><strong>'+fmt(time)+'</strong></div>';
@@ -499,7 +499,7 @@ function scheduleBlock(e){
  return '<div class="row spread"><h3>Event</h3><span class="rsvp">'+status+'</span></div>'+
  item('Start',e.start)+item('End',finish)+(voting?'<hr><h3>Voting</h3>'+item('Start',e.voteStart)+item('End',e.voteEnd):'')
 }
-function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout eventDetail"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View results':phase(e.competition)==='open'?'Vote now':'View submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave waitlist':e.cap&&e.guests.length>=e.cap?'Join waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row eventUtilityActions">'+btn('Copy link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post update','messageBox(false,this)')+btn('Cancel event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
+function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout eventDetail"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View Results':phase(e.competition)==='open'?'Vote Now':'View Submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave Waitlist':e.cap&&e.guests.length>=e.cap?'Join Waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div><hr><div class="row eventUtilityActions">'+btn('Copy Link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit Event','edit/'+id,'btn editEvent')+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post Update','messageBox(false,this)')+btn('Cancel Event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
 function resultNames(value,guests=[]){
  return String(value).split(/(\s*(?:,|&|\+)\s*)/).map(part=>{
   const token=part.trim().replace(/^@/,'');
@@ -588,27 +588,27 @@ function allowedUser(data){
 }
 function area(label,key,value='',max=4000){return '<label>'+label+'<textarea name="'+key+'" maxlength="'+max+'">'+esc(value)+'</textarea></label>'}
 function staffFields(e){
- return '<fieldset class="adminfields"><legend>Event management</legend><div class="pair">'+
+ return '<fieldset class="adminfields"><legend>Event Management</legend><div class="pair">'+
  field('Owner (Minecraft name)','host',e.host,'text','required maxlength="40"')+
  field('Owner Discord ID (optional)','owner',e.owner||'','text','inputmode="numeric" pattern="[0-9]{15,22}"')+
  '</div><small>Changing the name clears the old account ID. Enter the new ID to bind ownership to that account.</small>'+
  '<div class="row"><label><input type="checkbox" name="featured" '+(e.featured?'checked':'')+'> Featured</label><label><input type="checkbox" name="cancel" '+(e.cancel?'checked':'')+'> Cancelled</label></div>'+
  '<label>Participants (verified RSVPs)<input readonly value="'+esc(e.guests.join(', '))+'"></label>'+
- '<label>Host updates (read only)<textarea readonly>'+esc(e.updates.join('\n'))+'</textarea></label>'+
- '<h3>Voting dates</h3><small>Optional. These dates appear on this event only.</small><div class="pair">'+
- field(jmcZone?'Voting starts':'Voting starts (EST)','voteStart',e.voteStart==null?'':local(e.voteStart),'datetime-local')+
- field(jmcZone?'Voting ends':'Voting ends (EST)','voteEnd',e.voteEnd==null?'':local(e.voteEnd),'datetime-local')+'</div>'+
- '<h3>Competition results</h3><p>Shown on the event page once the event ends. Leave blank for events without results.</p>'+
- (!e.competition?area('Final standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\n')):'<p>Standings are calculated automatically from ballots. Manage publication in the Voting page.</p>')+
- area('Recap and awards','recap',e.recap||'')+
- '<label><input type="checkbox" name="clearCover"> Remove current cover</label></fieldset>'
+ '<label>Host Updates (read only)<textarea readonly>'+esc(e.updates.join('\n'))+'</textarea></label>'+
+ '<h3>Voting Dates</h3><small>Optional. These dates appear on this event only.</small><div class="pair">'+
+ field(jmcZone?'Voting Starts':'Voting Starts (EST)','voteStart',e.voteStart==null?'':local(e.voteStart),'datetime-local')+
+ field(jmcZone?'Voting Ends':'Voting Ends (EST)','voteEnd',e.voteEnd==null?'':local(e.voteEnd),'datetime-local')+'</div>'+
+ '<h3>Competition Results</h3><p>Shown on the event page once the event ends. Leave blank for events without results.</p>'+
+ (!e.competition?area('Final Standings (one entry per line, in finishing order)','standingText',(e.standings||[]).join('\n')):'<p>Standings are calculated automatically from ballots. Manage publication in the Voting page.</p>')+
+ area('Recap and Awards','recap',e.recap||'')+
+ '<label><input type="checkbox" name="clearCover"> Remove Current Cover</label></fieldset>'
 }
 function resultsFor(e){
  if(e.competition){return !e.cancel&&phase(e.competition)==='results'?'<section class="panel results">'+resultTable(e.competition)+'</section>':''}
  if(!past(e)||(e.voteEnd!=null&&now()<e.voteEnd)||e.cancel||(!(e.standings||[]).length&&!e.recap))return '';
- return '<section class="panel results"><h3>Competition results</h3>'+(e.standings||[]).map((line,i)=>'<div class="placing"><strong>#'+(i+1)+'</strong> '+resultNames(line,e.guests)+'</div>').join('')+(e.recap?'<p class="lines">'+esc(e.recap)+'</p>':'')+'</section>'
+ return '<section class="panel results"><h3>Competition Results</h3>'+(e.standings||[]).map((line,i)=>'<div class="placing"><strong>#'+(i+1)+'</strong> '+resultNames(line,e.guests)+'</div>').join('')+(e.recap?'<p class="lines">'+esc(e.recap)+'</p>':'')+'</section>'
 }
-function form(e={}){return '<form class="panel" id="eventForm"><h3>'+(e.id?'Edit':'Create')+' event</h3>'+(e.id?'':'<small>You can host up to three upcoming events.</small>')+field('Event name','name',e.name,'text','required maxlength="70"')+'<label>Description<textarea name="desc" required maxlength="1500">'+esc(e.desc||'')+'</textarea></label>'+categoryPicker(e)+'<div class="pair">'+select('Server','server',['Survival','Creative'],e.server)+field(jmcZone?'Starts':'Starts (EST)','date',local(e.start||now()+day),'datetime-local','required')+field(jmcZone?'Ends':'Ends (EST)','finish',local((e.start||now()+day)+(e.duration||60)*60000),'datetime-local','required')+select('Dimension (optional)','dim',['Any','Overworld','Nether','End'],e.dim||'Any')+coordinates(e)+field('Player limit (0 for unlimited)','cap',e.cap||0,'number','required min="0"')+field('Co-hosts (display names only, comma separated)','co',e.co)+area('Rules','rules',e.rules)+area('Prizes','prize',e.prize)+'</div>'+(!e.id?select('Repeat','repeat',['Once','Weekly (3 dates)','Monthly (3 dates)']):'')+(isStaff&&e.id?staffFields(e):'')+field('Cover image (optional, auto-compressed)','image','','file','accept="image/png,image/webp,image/jpeg"')+'<div class="row formActions"><button type="submit" class="primary">Save event</button>'+link('Cancel',e.id?'event/'+e.id:'mine')+'</div></form>'}
+function form(e={}){return '<form class="panel" id="eventForm"><h3>'+(e.id?'Edit':'Create')+' Event</h3>'+(e.id?'':'<small>You can host up to three upcoming events.</small>')+field('Event Name','name',e.name,'text','required maxlength="70"')+'<label>Description<textarea name="desc" required maxlength="1500">'+esc(e.desc||'')+'</textarea></label>'+categoryPicker(e)+'<div class="pair">'+select('Server','server',['Survival','Creative'],e.server)+field(jmcZone?'Starts':'Starts (EST)','date',local(e.start||now()+day),'datetime-local','required')+field(jmcZone?'Ends':'Ends (EST)','finish',local((e.start||now()+day)+(e.duration||60)*60000),'datetime-local','required')+select('Dimension (optional)','dim',['Any','Overworld','Nether','End'],e.dim||'Any')+coordinates(e)+field('Player Limit (0 for unlimited)','cap',e.cap||0,'number','required min="0"')+field('Co-hosts (display names only, comma separated)','co',e.co)+area('Rules','rules',e.rules)+area('Prizes','prize',e.prize)+'</div>'+(!e.id?select('Repeat','repeat',['Once','Weekly (3 dates)','Monthly (3 dates)']):'')+(isStaff&&e.id?staffFields(e):'')+field('Cover Image (optional, auto-compressed)','image','','file','accept="image/png,image/webp,image/jpeg"')+'<div class="row formActions"><button type="submit" class="primary">Save Event</button>'+link('Cancel',e.id?'event/'+e.id:'mine')+'</div></form>'}
 async function savePost(ev){
 ev.preventDefault();
 const f=ev.target,submit=f.querySelector('[type="submit"]');
@@ -660,7 +660,7 @@ try{
  const created=response.savedEventId||response.eventId||response.createdId||s.events.find(e=>e.owner===accountId&&e.start===event.start&&e.name===event.name)?.id;
  if(old||created)go('event/'+(old?.id||created));else go('mine');
 }catch(error){mutationError(error,submit)}
-finally{submit.disabled=false;submit.textContent='Save event'}
+finally{submit.disabled=false;submit.textContent='Save Event'}
 }
 const phases=['scheduled','open','closed','results'];
 
@@ -678,7 +678,7 @@ function editable(k){
 function submissionActions(){
  const q=contest();if(!q||phase(q)!=='scheduled')return '';
  if(q.entries.some(owns))return '<b>✓ Entry submitted</b>';
- return editable(null)?btn('Submit entry','entry(null)','primary'):'<small>'+(accountId?'Submissions require Whitelisted status and no timeout.':'Sign in to submit an entry.')+'</small>'
+ return editable(null)?btn('Submit Entry','entry(null)','primary'):'<small>'+(accountId?'Submissions require Whitelisted status and no timeout.':'Sign in to submit an entry.')+'</small>'
 }
 function phase(q=contest()){
  if(!q)return 'closed';
@@ -743,16 +743,16 @@ pop.addEventListener('keydown',ev=>{if(!pop.classList.contains('photoViewer')||e
 pop.addEventListener('close',()=>{if(!pop.open&&pop.classList.contains('photoViewer')){galleryState=null;pop.className='';pop.replaceChildren()}});
 function ballotMarkup(q){
  const dirty=String(draft)!==String(q.votes),saved=q.votes.length>0&&!dirty;
- const status=saved?'<span class="ballotState saved">✓ Vote saved</span>':dirty?'<span class="ballotState unsaved">Unsaved changes</span>':'<span class="ballotState">Choose your favorites</span>';
- const slots=Array.from({length:Math.min(3,q.entries.length)},(_,i)=>{const e=byEntry(q,draft[i]);return '<div class="ballotSlot'+(e?' filled':'')+'"><span class="ballotRank">'+(i+1)+'</span><div><strong>'+(e?esc(e.name):'Choose an entry')+'</strong><small>'+(3-i)+' '+(i===2?'point':'points')+'</small></div></div>'}).join('');
- return '<section class="ballot ballotSummary" aria-label="Your ballot"><div class="ballotHeader"><div><h3>Your ballot</h3><small>Rank up to three entries. You can change your vote until voting closes.</small></div>'+status+'</div><div class="ballotSlots">'+(slots||'<small>No entries available yet.</small>')+'</div>'+(dirty?'<div class="ballotFooter">'+(!draft.length?'<small>Select at least one entry to save your vote.</small>':'<small>Save to update your private ballot.</small>')+'<div class="ballotButtons">'+(q.votes.length?btn('Restore saved vote','restoreBallot()'):'')+(draft.length?'<button type="button" class="primary" id="saveBallotButton" onclick="confirmBallot()">Save vote</button>':'')+'</div></div>':'')+'</section>'
+ const status=saved?'<span class="ballotState saved">✓ Vote Saved</span>':dirty?'<span class="ballotState unsaved">Unsaved Changes</span>':'<span class="ballotState">Choose Your Favorites</span>';
+ const slots=Array.from({length:Math.min(3,q.entries.length)},(_,i)=>{const e=byEntry(q,draft[i]);return '<div class="ballotSlot'+(e?' filled':'')+'"><span class="ballotRank">'+(i+1)+'</span><div><strong>'+(e?esc(e.name):'Choose an Entry')+'</strong><small>'+(3-i)+' '+(i===2?'point':'points')+'</small></div></div>'}).join('');
+ return '<section class="ballot ballotSummary" aria-label="Your Ballot"><div class="ballotHeader"><div><h3>Your Ballot</h3><small>Rank up to three entries. You can change your vote until voting closes.</small></div>'+status+'</div><div class="ballotSlots">'+(slots||'<small>No entries available yet.</small>')+'</div>'+(dirty?'<div class="ballotFooter">'+(!draft.length?'<small>Select at least one entry to save your vote.</small>':'<small>Save to update your private ballot.</small>')+'<div class="ballotButtons">'+(q.votes.length?btn('Restore Saved Vote','restoreBallot()'):'')+(draft.length?'<button type="button" class="primary" id="saveBallotButton" onclick="confirmBallot()">Save Vote</button>':'')+'</div></div>':'')+'</section>'
 }
 function restoreBallot(){const q=contest();if(!q||saving||phase(q)!=='open')return;draft=q.votes.slice();draftClean=q.votes.slice();draftRevision=Number(q.ballotRevision||0);render()}
 async function confirmBallot(){
  const q=contest(),choices=draft.slice();if(saving||!q||!canVote||!choices.length||phase(q)!=='open'||choices.some(k=>!byEntry(q,k)))return;
  const save=$('saveBallotButton');if(save){save.disabled=true;save.textContent='Saving…'}
  try{const started=location.hash;await commit('ballot.save',{competitionId:q.id,choices,expectedRevision:draftRevision});if(location.hash!==started){render();return}draft=contest()?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(contest()?.ballotRevision||0);render();notify('Your private ballot was saved.')}
- catch(error){mutationError(error,$('saveBallotButton'));if($('saveBallotButton')===save&&save){save.textContent='Save vote';save.disabled=false}}
+ catch(error){mutationError(error,$('saveBallotButton'));if($('saveBallotButton')===save&&save){save.textContent='Save Vote';save.disabled=false}}
 }
 function points(q,k){return Number(q.points?.[k]||0)}
 function rankings(q){return q.order.slice().sort((a,b)=>points(q,b)-points(q,a)||a.localeCompare(b))}
@@ -764,20 +764,20 @@ function standingsMarkup(q){
 function competitionSelector(){
  const list=[...(s.competition?[{key:'',q:s.competition,official:true}]:[]),...s.events.filter(hasVote).map(e=>({key:e.id,q:e.competition,official:false}))];
  if(!list.length)return '';
- const labels={scheduled:'Accepting submissions',open:'Voting open',closed:'Voting closed',results:'Results published'};
+ const labels={scheduled:'Accepting Submissions',open:'Voting Open',closed:'Voting Closed',results:'Results Published'};
  return '<section class="competitionPicker" aria-label="Choose competition"><h3>Competitions</h3><div class="competitionPickerList">'+list.map(({key,q,official})=>{
   const selected=(id||'')===key,p=phase(q),path=key?'voting/'+key:'voting';
-  return '<a href="#'+esc(path)+'" class="competitionOption'+(selected?' selected':'')+'" '+(selected?'aria-current="page"':'')+'><span class="competitionOptionType">'+(official?'Official JMC contest':'Community competition')+'</span><strong>'+esc(q.title)+'</strong><span class="competitionOptionStatus '+p+'">'+labels[p]+'</span></a>'
+  return '<a href="#'+esc(path)+'" class="competitionOption'+(selected?' selected':'')+'" '+(selected?'aria-current="page"':'')+'><span class="competitionOptionType">'+(official?'Official JMC Event':'Community Competition')+'</span><strong>'+esc(q.title)+'</strong><span class="competitionOptionStatus '+p+'">'+labels[p]+'</span></a>'
  }).join('')+'</div></section>'
 }
 function vote(){
  const q=contest();if(!q)return competitionSelector()+'<p>Choose a competition to view submissions and voting.</p>';
  const p=phase(q),result=p==='results'&&!!q.points,ranked=result&&Number(q.ballotCount)>0,order=result?rankings(q):q.order.slice();app.dataset.phase=p;
  const card=k=>{const e=byEntry(q,k),rank=ranked?order.findIndex(n=>points(q,n)===points(q,k))+1:0;
- return '<article class="entryCard '+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b class="entryPoints">'+points(q,k)+' points</b>':pick(k)?'<div class="entryVoteAction">'+pick(k)+'</div>':'')+((editable(k)||owns(e)&&canPost&&p==='scheduled')?'<div class="entryActions">'+(editable(k)?btn(owns(e)?'Edit my entry':'Edit entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw entry','withdraw('+actionId(k)+')','entryWithdraw'):'')+'</div>':'')+'</div></article>'};
- const customManage=id&&isStaff?'<details class="panel customCompetitionSettings"><summary>Manage this competition</summary><form onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field('Opens','base',local(q.base),'datetime-local','required')+field('Closes','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button></form>'+(q.points&&p!=='results'?'<h3>Staff-only standings preview</h3>'+standingsMarkup(q):'')+'</details>':'';
- const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting submissions',open:'Choose up to three builds in order. First earns 3 points, second earns 2 and third earns 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:ranked?'Results published':!result?'Results temporarily unavailable.':'Results published. No ballots were cast; no winner has been determined.'};
- return competitionSelector()+'<div class="hero">'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final standings':id?'Entries':'All designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?ballotMarkup(q):'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')
+ return '<article class="entryCard '+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View Photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?(['','🥇 ','🥈 ','🥉 '][rank]||'#'+rank+' '):'')+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div>'+(result?'<b class="entryPoints">'+points(q,k)+' points</b>':pick(k)?'<div class="entryVoteAction">'+pick(k)+'</div>':'')+((editable(k)||owns(e)&&canPost&&p==='scheduled')?'<div class="entryActions">'+(editable(k)?btn(owns(e)?'Edit My Entry':'Edit Entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw Entry','withdraw('+actionId(k)+')','entryWithdraw'):'')+'</div>':'')+'</div></article>'};
+ const customManage=id&&isStaff?'<details class="panel customCompetitionSettings"><summary>Manage This Competition</summary><form onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field('Opens','base',local(q.base),'datetime-local','required')+field('Closes','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button></form>'+(q.points&&p!=='results'?'<h3>Staff-Only Standings Preview</h3>'+standingsMarkup(q):'')+'</details>':'';
+ const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting Submissions',open:'Choose up to three builds in order. First earns 3 points, second earns 2 and third earns 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:ranked?'Results Published':!result?'Results temporarily unavailable.':'Results published. No ballots were cast; no winner has been determined.'};
+ return competitionSelector()+'<div class="hero">'+(q.id==='nether-hub'?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final Standings':id?'Entries':'All Designs')+'</h2><small>'+(result?'Builders and points':'Select a photo to view the build')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries have been submitted.</p>')+'</div>'+(p==='open'?(canVote?ballotMarkup(q):'<p>Sign in with an eligible JMC account to vote.</p>'):'')+(q.id==='nether-hub'?'<p>Visit Creative using '+btn('Copy /plot world nether',"copy('/plot world nether',this)")+'</p>':'')
 }
 const votingModes={
  Auto:['Automatic Schedule','Voting opens and closes on the dates above. Results stay hidden until staff publish them.'],
@@ -788,7 +788,7 @@ const votingModes={
 };
 
 function votingModeField(q){
- return '<label>Voting state<select name="phase" aria-describedby="modeExplanation" onchange="this.form.querySelector(\'#modeExplanation\').textContent=votingModes[this.value][1]">'+['Auto',...phases].map(k=>'<option value="'+k+'"'+(k===q.phase?' selected':'')+'>'+votingModes[k][0]+'</option>').join('')+'</select></label><p id="modeExplanation" aria-live="polite">'+votingModes[q.phase][1]+'</p>';
+ return '<label>Voting State<select name="phase" aria-describedby="modeExplanation" onchange="this.form.querySelector(\'#modeExplanation\').textContent=votingModes[this.value][1]">'+['Auto',...phases].map(k=>'<option value="'+k+'"'+(k===q.phase?' selected':'')+'>'+votingModes[k][0]+'</option>').join('')+'</select></label><p id="modeExplanation" aria-live="polite">'+votingModes[q.phase][1]+'</p>';
 }
 function staff(){
  const items=sorted(),section=['events','reports','history'].includes(id)?id:'contest',q=s.competition;
@@ -796,12 +796,12 @@ function staff(){
  if(section==='reports')return tabs+(s.reports.map(r=>'<div class="panel"><b>'+esc(r.reason||'Report')+'</b> · '+esc(r.by||'Player')+' '+(r.at?fmt(r.at):'')+'<p class="lines">'+esc(r.t??r.message)+'</p>'+(validId(r.eventId||r.event_id)?link('View','event/'+(r.eventId||r.event_id)):'')+(validId(r.id)?' '+btn('Resolve','resolveReport('+actionId(r.id)+')'):'')+'</div>').join('')||'<div class="panel">No open reports</div>');
  if(section==='history')return tabs+(s.history.map(r=>'<div class="panel"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
  if(section==='events')return tabs+(items.map(e=>'<div class="panel mgrEvent"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small></div><div class="row">'+link('Edit','edit/'+e.id)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="panel">No events</div>');
- if(!q)return tabs+'<div class="panel">No active competition. '+btn('New competition','newContest()')+'</div>';
- return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View competition','voting')+'</div><details><summary>Competition settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save settings</button> '+(phase(q)==='results'?btn('Archive results','archive()'):'')+'</form></details></div>'+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-only standings preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<div class="emptyState">No entries yet.</div>')+'</div>'
+ if(!q)return tabs+'<div class="panel">No active competition. '+btn('New Competition','newContest()')+'</div>';
+ return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View Competition','voting')+'</div><details><summary>Competition Settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button> '+(phase(q)==='results'?btn('Archive Results','archive()'):'')+'</form></details></div>'+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-Only Standings Preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published Standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<div class="emptyState">No entries yet.</div>')+'</div>'
 }
 function resolveReport(k){if(isStaff)act('report.resolve',{id:k})}
 function archive(){if(!isStaff)return;const q=s.competition;if(q?.phase!=='results')return notify('Select Results Published and save before archiving.');act('competition.archive',{competitionId:q.id},()=>go('past'))}
-function newContest(){if(!isStaff)return;if(s.competition)return notify('Archive the current published competition before creating another.');ask('Create a new competition?','The new competition will have its own submissions and votes.','Create',()=>act('competition.new',{},()=>{draft=[];draftKey='';render()}))}
+function newContest(){if(!isStaff)return;if(s.competition)return notify('Archive the current published competition before creating another.');ask('Create a New Competition?','The new competition will have its own submissions and votes.','Create',()=>act('competition.new',{},()=>{draft=[];draftKey='';render()}))}
 async function settings(ev){
  ev.preventDefault();if(!isStaff)return;
  let f=new FormData(ev.target),a=parseInput(f.get('base')),b=parseInput(f.get('end'));
@@ -815,9 +815,9 @@ function showEntryPhotos(form){
  queue.forEach((item,i)=>{
   const row=document.createElement('div');row.className='entryPhotoRow'+(i===0?' isCover':'');
   const img=document.createElement('img');img.alt='';if(item.url)img.src=src(item.url);else{const u=URL.createObjectURL(item.file);img.onload=img.onerror=()=>URL.revokeObjectURL(u);img.src=u}
-  const label=document.createElement('div');label.className='entryPhotoLabel';const title=document.createElement('strong');title.textContent=i===0?'✓ Cover photo':'Photo '+(i+1);const detail=document.createElement('small');detail.textContent=item.file?item.file.name:'Existing photo';label.append(title,detail);
+  const label=document.createElement('div');label.className='entryPhotoLabel';const title=document.createElement('strong');title.textContent=i===0?'✓ Cover Photo':'Photo '+(i+1);const detail=document.createElement('small');detail.textContent=item.file?item.file.name:'Existing photo';label.append(title,detail);
   const actions=document.createElement('div');actions.className='entryPhotoActions';
-  if(i!==0){const cover=document.createElement('button');cover.type='button';cover.className='coverSelect';cover.textContent='Set as cover';cover.setAttribute('aria-label','Set photo '+(i+1)+' as cover');cover.addEventListener('click',()=>{if(form.querySelector('.primary').disabled)return;queue.unshift(queue.splice(i,1)[0]);showEntryPhotos(form);box.querySelector('.isCover button')?.focus()});actions.append(cover)}
+  if(i!==0){const cover=document.createElement('button');cover.type='button';cover.className='coverSelect';cover.textContent='Set as Cover';cover.setAttribute('aria-label','Set photo '+(i+1)+' as cover');cover.addEventListener('click',()=>{if(form.querySelector('.primary').disabled)return;queue.unshift(queue.splice(i,1)[0]);showEntryPhotos(form);box.querySelector('.isCover button')?.focus()});actions.append(cover)}
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.setAttribute('aria-label','Remove photo '+(i+1));remove.addEventListener('click',()=>{if(form.querySelector('.primary').disabled)return;queue.splice(i,1);showEntryPhotos(form)});actions.append(remove);
   row.append(img,label,actions);box.append(row)
  });
@@ -827,7 +827,7 @@ function showEntryPhotos(form){
 function entry(k){
  if(!editable(k))return;
  const e=byEntry(contest(),k);
- modal(e?'Edit entry':'Submit entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+'<div data-entry-photos class="entryPhotoList"></div>'+field('Add photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. Choose Set as cover on any photo to change the preview image.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save changes':'Submit entry')+'</button></div></form>',false);
+ modal(e?'Edit Entry':'Submit Entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry Name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+'<div data-entry-photos class="entryPhotoList"></div>'+field('Add Photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. Choose “Set as Cover” on any photo to change the preview image.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save Changes':'Submit Entry')+'</button></div></form>',false);
  const form=pop.querySelector('form'),input=form.elements.images,queue=(e?.photos||[]).map(url=>({url}));
  entryPhotoQueues.set(form,queue);
  input.addEventListener('change',()=>{
@@ -857,16 +857,16 @@ async function saveEntry(ev,k){
  else await commit('entry.save',{competitionId:q.id,id:k||undefined,revision:before?.revision,name,host,desc:f.get('desc').trim(),photos});
  pop.close();render()
  }catch(error){fail(error.message||'Could not save your entry. Please retry.');mutationError(error,button)}
- finally{button.textContent=before?'Save changes':'Submit entry'}
+ finally{button.textContent=before?'Save Changes':'Submit Entry'}
 }
-function withdraw(k){const q=contest(),e=byEntry(q,k);if(!e||!owns(e)||!canPost||phase(q)!=='scheduled')return;ask('Withdraw submission?',e.name,'Withdraw',()=>act('entry.withdraw',{competitionId:q.id,id:k,revision:e.revision}))}
+function withdraw(k){const q=contest(),e=byEntry(q,k);if(!e||!owns(e)||!canPost||phase(q)!=='scheduled')return;ask('Withdraw Submission?',e.name,'Withdraw',()=>act('entry.withdraw',{competitionId:q.id,id:k,revision:e.revision}))}
 function feature(k){if(isStaff)act('event.feature',{id:k})}
-function removeEvent(k){if(!isStaff||!eventBy(k))return;ask('Remove event?',eventBy(k).name,'Remove',()=>act('event.remove',{id:k}))}
+function removeEvent(k){if(!isStaff||!eventBy(k))return;ask('Remove Event?',eventBy(k).name,'Remove',()=>act('event.remove',{id:k}))}
 document.addEventListener('jmc:staff-view',()=>{if(window.jmcStaffView!==true){clearPrivate();if(verified)render()}if(saving){pendingRefresh=true;return}pop.close();refresh()});
 function resultTable(q){
  if(!q?.points||phase(q)!=='results')return '';
  const order=rankings(q),total=order.reduce((sum,k)=>sum+points(q,k),0),count=Number(q.ballotCount||0);
- return '<div class="publishedResults"><h3>Final results <small>· '+count+' '+(count===1?'ballot':'ballots')+'</small></h3>'+(!count?'<p>No ballots were cast; no winner has been determined.</p>':resultRows(order.map(k=>({rank:order.findIndex(n=>points(q,n)===points(q,k))+1,name:esc(byEntry(q,k)?.name||''),builders:resultNames(byEntry(q,k)?.host||''),value:points(q,k)})),total,'point'))+'</div>'
+ return '<div class="publishedResults"><h3>Final Results <small>· '+count+' '+(count===1?'ballot':'ballots')+'</small></h3>'+(!count?'<p>No ballots were cast; no winner has been determined.</p>':resultRows(order.map(k=>({rank:order.findIndex(n=>points(q,n)===points(q,k))+1,name:esc(byEntry(q,k)?.name||''),builders:resultNames(byEntry(q,k)?.host||''),value:points(q,k)})),total,'point'))+'</div>'
 }
 function resultRows(items,total,unit){
  return '<div class="archivePollRows">'+items.map(r=>{
@@ -883,18 +883,18 @@ function historicalCompetition(key){
  return {id:a.id,title:a.title,phase:'results',effectivePhase:'results',entries,order:entries.map(e=>e.id),votes:[],points:Object.fromEntries(entries.map(e=>[e.id,e.votes])),ballotCount:entries.reduce((n,e)=>n+e.votes,0)};
 }
 function historicalDetail(){
- const a=s.archive.find(x=>x.id===id),q=historicalCompetition(id);if(!q)return '<div class="panel">Historical event unavailable. '+link('Back to past events','past')+'</div>';
+ const a=s.archive.find(x=>x.id===id),q=historicalCompetition(id);if(!q)return '<div class="panel">Historical event unavailable. '+link('Back to Past Events','past')+'</div>';
  const order=rankings(q);
- return '<div class="row spread">'+link('← Past events','past')+'<span class="tag">Results published</span></div><h2>'+esc(q.title)+'</h2>'+archiveMarkup(a)+'<h2>Entries</h2><div class="grid">'+order.map(k=>{const e=byEntry(q,k),rank=order.findIndex(n=>points(q,n)===points(q,k))+1;return '<article class="entryCard"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View photos ↗</span>':'')+'</button><div class="body"><h3>#'+rank+' · '+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div><b class="entryPoints">'+e.votes+' '+(e.votes===1?'vote':'votes')+'</b>'+(isStaff&&s.historicalEntryEditing?'<div class="entryActions">'+btn('Edit entry','entry('+actionId(k)+')')+'</div>':'')+'</div></article>'}).join('')+'</div>'
+ return '<div class="row spread">'+link('← Past Events','past')+'<span class="tag">Results Published</span></div><h2>'+esc(q.title)+'</h2>'+archiveMarkup(a)+'<h2>Entries</h2><div class="grid">'+order.map(k=>{const e=byEntry(q,k),rank=order.findIndex(n=>points(q,n)===points(q,k))+1;return '<article class="entryCard"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View Photos ↗</span>':'')+'</button><div class="body"><h3>#'+rank+' · '+esc(e.name)+'</h3><p>'+esc(e.desc)+'</p><div>'+resultNames(e.host)+'</div><b class="entryPoints">'+e.votes+' '+(e.votes===1?'vote':'votes')+'</b>'+(isStaff&&s.historicalEntryEditing?'<div class="entryActions">'+btn('Edit Entry','entry('+actionId(k)+')')+'</div>':'')+'</div></article>'}).join('')+'</div>'
 }
 function archiveMarkup(a){
  const winners=Array.isArray(a.winners)?a.winners:[];
  let poll=null;try{const data=JSON.parse(a.note);if(data?.type==='discord-poll'&&Array.isArray(data.results)&&data.results.length&&data.results.every(r=>typeof r.name==='string'&&Number.isInteger(r.votes)&&r.votes>=0))poll=data.results.slice().sort((x,y)=>y.votes-x.votes)}catch{}
  if(poll){
   const total=poll.reduce((sum,r)=>sum+r.votes,0);
-  return '<div class="publishedResults"><h3>Final results <small>· '+total+' votes</small></h3>'+resultRows(poll.map(r=>({rank:poll.findIndex(x=>x.votes===r.votes)+1,name:resultNames(r.name),value:r.votes})),total,'vote')+'</div>'
+  return '<div class="publishedResults"><h3>Final Results <small>· '+total+' votes</small></h3>'+resultRows(poll.map(r=>({rank:poll.findIndex(x=>x.votes===r.votes)+1,name:resultNames(r.name),value:r.votes})),total,'vote')+'</div>'
  }
- if(winners.length)return '<div class="publishedResults"><h3>Announced winners</h3><p>Order and vote totals not available.</p>'+winners.map(w=>'<p>'+resultNames(typeof w==='string'?w:w.name||w.host||'')+'</p>').join('')+'</div>';
+ if(winners.length)return '<div class="publishedResults"><h3>Announced Winners</h3><p>Order and vote totals not available.</p>'+winners.map(w=>'<p>'+resultNames(typeof w==='string'?w:w.name||w.host||'')+'</p>').join('')+'</div>';
  return resultTable(normalCompetition(a))||'<div class="publishedResults"><p>Detailed standings unavailable.</p></div>'
 }
 function officialPastDate(a){
@@ -902,14 +902,14 @@ function officialPastDate(a){
  return a.id==='starter-base'?Date.UTC(2026,11,19,17):Number(a.start||a.base||a.end||a.created||0)
 }
 function pastOfficial(a,active=false){
- const when=officialPastDate(a),destination=active?'voting':historicalPoll(a)?'past/'+a.id:'',tag='Competitions · Official JMC event';
- const subtitle=when?fmt(when,{month:'short',day:'numeric'})+' · '+'Results published':'Results published';
+ const when=officialPastDate(a),destination=active?'voting':historicalPoll(a)?'past/'+a.id:'',tag='Competitions · Official JMC Event';
+ const subtitle=when?fmt(when,{month:'short',day:'numeric'})+' · '+'Results Published':'Results Published';
  const date=when?'<span class="date"><b class="tag">'+esc(fmt(when,{month:'short'}))+'</b><strong>'+jmcDay(when)+'</strong></span>':'<span class="date"><b class="tag">Date</b><strong>–</strong></span>';
  const header=date+'<img class="eventLogo" src="'+asset+'logo.png" alt=""><div><div class="event-top"><span class="tag">'+tag+'</span><span class="rsvp closed">Ended</span></div><h3>'+esc(a.title)+'</h3><small>'+esc(subtitle)+'</small></div>'+(destination?'›':'');
- return '<article class="pastEvent"><div class="list">'+(destination?'<a class="event panel" style="margin:0" href="#'+esc(destination)+'">'+header+'</a>':'<div class="event panel" style="margin:0">'+header+'</div>')+'</div><div class="panel pastResultPanel">'+archiveMarkup(a)+(destination?link('View entries',destination,'btn'):'')+'</div></article>'
+ return '<article class="pastEvent"><div class="list">'+(destination?'<a class="event panel" style="margin:0" href="#'+esc(destination)+'">'+header+'</a>':'<div class="event panel" style="margin:0">'+header+'</div>')+'</div><div class="panel pastResultPanel">'+archiveMarkup(a)+(destination?link('View Entries',destination,'btn'):'')+'</div></article>'
 }
 function pastRows(){
- const events=sorted().reverse().filter(e=>past(e)||e.cancel||e.competition&&phase(e.competition)==='results'),linked=new Set(s.events.map(e=>e.competition?.id).filter(Boolean)),items=events.map(e=>({when:e.start,html:'<article class="pastEvent">'+rows([e])+(hasVote(e)&&phase(e.competition)==='results'&&e.competition.points?'<div class="panel pastResultPanel">'+resultTable(e.competition)+link('View entries','voting/'+e.id,'btn')+'</div>':'')+'</article>'}));
+ const events=sorted().reverse().filter(e=>past(e)||e.cancel||e.competition&&phase(e.competition)==='results'),linked=new Set(s.events.map(e=>e.competition?.id).filter(Boolean)),items=events.map(e=>({when:e.start,html:'<article class="pastEvent">'+rows([e])+(hasVote(e)&&phase(e.competition)==='results'&&e.competition.points?'<div class="panel pastResultPanel">'+resultTable(e.competition)+link('View Entries','voting/'+e.id,'btn')+'</div>':'')+'</article>'}));
  const active=s.competition;
  if(active&&phase(active)==='results'&&active.points){linked.add(active.id);items.push({when:officialPastDate(active),html:pastOfficial(active,true)})}
  for(const a of s.archive||[]){if(linked.has(a.id))continue;linked.add(a.id);items.push({when:officialPastDate(a),html:pastOfficial(a)})}
@@ -917,15 +917,15 @@ function pastRows(){
 }
 function myEvents(){
  const upcoming=up().filter(manage),hosted=sorted().filter(e=>manage(e)&&(past(e)||e.cancel)).reverse();
- return '<h2>Hosting</h2>'+rows(upcoming)+'<h2>Going, interested or waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id]))+'<h2>Past hosted events</h2>'+rows(hosted);
+ return '<h2>Hosting</h2>'+rows(upcoming)+'<h2>Going, Interested or Waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id]))+'<h2>Past Hosted Events</h2>'+rows(hosted);
 }
 function renderTabs(){const voting=phases.includes(route)||route==='voting';
-$('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past events',mine:'My events',...(isStaff?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit'].includes(route)?'mine':route)?'on':'')).join('');
+$('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past Events',mine:'My Events',...(isStaff?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit'].includes(route)?'mine':route)?'on':'')).join('');
 }
 function render(){let old=route,oldId=id;[route,id]=location.hash.slice(1).split('/');route=route||'overview';
 if(phases.includes(route))route='voting';
 
-if(loading||unavailable){$('newEvent').hidden=true;renderTabs();app.innerHTML=loading?'<div class="panel" role="status">Loading shared events…</div>':'<div class="panel" role="alert"><h2>Events temporarily unavailable</h2><p>'+esc(unavailable)+'</p>'+btn('Retry','refresh()','primary')+'</div>';return}
+if(loading||unavailable){$('newEvent').hidden=true;renderTabs();app.innerHTML=loading?'<div class="panel" role="status">Loading shared events…</div>':'<div class="panel" role="alert"><h2>Events Temporarily Unavailable</h2><p>'+esc(unavailable)+'</p>'+btn('Retry','refresh()','primary')+'</div>';return}
 if(!verified&&['staff','edit','create'].includes(route)){app.textContent='Checking access…';return}
 
 if(!canPost&&(route==='create'||route==='edit'&&!isStaff)){route='overview';history.replaceState(null,'','#overview');notify('Posting requires Whitelisted and no Timeout role.')}
@@ -935,7 +935,7 @@ if((route==='staff'&&!isStaff)||(route==='edit'&&(!eventBy(id)||(!isStaff&&!mana
 document.title=(route==='staff'?'Manage events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
 if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
-app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past events</h2>'+pastRows()):overview();
+app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form():route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past Events</h2>'+pastRows()):overview();
 if(route==='community')listing();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
  let span=parseInput(fields.finish.value)-parseInput(fields.date.value);

@@ -566,6 +566,30 @@
       if(inventory.length>64)section.append(node('p','ledger-note','Additional entries are available in Raw Data.'));
     }
   }
+  function renderDeathRecovery(content,record,recovery){
+    if(!['death-drop','player-death'].includes(record?.action))return;
+    const section=inspectSection(content,'Item Recovery');
+    if(!recovery){
+      section.append(node('p','ledger-note','Exact recovery commands require Ledger API v5.'));
+      return;
+    }
+    if(recovery.error){section.append(node('p','ledger-note',recovery.error));return;}
+    section.append(node('p','ledger-note','Copy only items confirmed lost. Commands target '+record.player+' and do not execute automatically.'));
+    if(recovery.ambiguous)section.append(node('p','ledger-note','Multiple stacks match this Ledger record. Check the exact components before choosing one.'));
+    for(const item of recovery.items||[]){
+      const title='Drop '+item.slot+' · '+item.count+'× '+item.name;
+      const row=node('div','ledger-detail-card');
+      row.append(node('h4','',title));
+      if(typeof item.command==='string'&&item.command.startsWith('/give '+record.player+' ')){
+        const actions=node('div','ledger-actions');
+        actions.append(detailButton('Copy Give Command',b=>copyText(item.command,b)));
+        row.append(actions);
+        if(item.command.length>256)row.append(node('p','ledger-note','Long command: use the AMP console (remove the leading slash).'));
+        const preview=node('details','ledger-raw');preview.append(node('summary','','View command'),node('pre','',item.command));row.append(preview);
+      }else row.append(node('p','ledger-note',item.error||'Exact item components unavailable.'));
+      section.append(row);
+    }
+  }
   async function showDetail(id) {
     detailController?.abort();const c=new AbortController();detailController=c;
     const mine=++detailRequest;
@@ -593,6 +617,7 @@
         content.append(buttons);
       }
       const detail=data.detail||{};
+      renderDeathRecovery(content,r,data.recovery);
       renderStructuredDetail(content,detail,r);
       const raw=node('details','ledger-inspect-section ledger-raw');raw.append(node('summary','','Raw Data'));let count=0;
       for(const [label,value] of Object.entries(detail)){

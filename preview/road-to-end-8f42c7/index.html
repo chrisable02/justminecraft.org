@@ -213,7 +213,7 @@
 </style></head>
 <body>
 <div class="root">
-<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Log In with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
+<header class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark"><img src="/assets/logo.png?v=214728b2a20a" alt="JMC"></span><span>JustMineCraft</span></a><nav class="nav-links"><a href="/" aria-current="page">Home</a><a href="./events/">Events</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Log In with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer"><a href="/" aria-current="page">Home</a><a href="/gallery/">Gallery</a><a href="/rules/">Rules</a><a href="/server-info/">Info</a><a href="/world/">World Guide</a><a href="/stats/">Stats</a><a href="/store/">Store</a><a class="staff-nav-link" href="/staff/" hidden>Staff</a><a class="join-nav-link" href="/#join">Join</a></div>
 <main id="top">
 <section class="hero">
   <div class="hero-grid"></div><div class="particle-field" id="particleField"></div><div class="hero-art"><div class="cube c1"></div><div class="cube c2"></div><div class="cube c3"></div></div>
@@ -234,7 +234,7 @@
 <div class="road-detail" id="road-event-detail">
   <div class="road-detail-head"><strong class="road-detail-title" aria-live="polite">Nether Hub Design Contest</strong><span class="road-next"><span class="road-next-label">Voting opens in </span><strong class="road-next-value">--d --h --m</strong></span></div>
   <p class="road-detail-copy">Use <code>/plot world nether</code> on Creative to claim a plot and enter the Nether Hub design contest.</p><p class="road-detail-time">Ends Jan 9, 12 PM EST</p>
-</div>
+</div><a id="testVoteLink" class="btn btn-primary" style="margin:12px auto" href="./events/#voting">Preview voting</a>
 </div>
 
 <script>
@@ -389,6 +389,20 @@
   <div class="stat-pill"><strong>Coventry, UK</strong><span>Hosted</span></div>
   <button class="mini-copy" data-copy="play.justminecraft.org">Copy IP</button>
 </div></section>
+<section class="news-section container"><div class="news-toolbar"><h2>Upcoming community events</h2><a style="color:#a1ee57;font-weight:800" href="./events/">All events →</a></div><div id="eventDemoCards" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))"></div></section>
+<script>
+(()=>{
+function previewEvents(){
+let s={};try{s=JSON.parse(localStorage.getItem('jmc-events-preview-3'))||{}}catch{}
+const box=document.getElementById('eventDemoCards');box.textContent='';
+const list=s.events||['Friday Night Fight Arena','Ice Boat Grand Prix','Community Mining Night'].map((name,id)=>({name,id,start:Date.parse('2027-01-01T22:00Z')+172800000*id,duration:90}));
+list.filter(e=>!e.cancel&&e.start+60000*e.duration>Date.now()).sort((a,b)=>a.start-b.start).slice(0,3).forEach(e=>{
+const a=document.createElement('a'),b=document.createElement('strong'),t=document.createElement('small');a.href='./events/#event/'+encodeURIComponent(e.id);a.style.cssText='display:grid;gap:6px;border:1px solid #314639;padding:20px;border-radius:14px;background:#0c1914;color:white;overflow-wrap:anywhere';b.textContent=e.name;t.style.color='#a1ee57';t.textContent=new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});a.append(b,t);box.append(a)});
+const link=document.getElementById('testVoteLink');if(link)link.textContent=s.votes&&s.votes.length?'✓ View my ballot':Date.now()>=Date.parse('2027-01-09T17:00Z')&&Date.now()<Date.parse('2027-01-11T17:00Z')?'Vote now':'Preview voting';
+}
+previewEvents();window.addEventListener('pageshow',previewEvents);window.addEventListener('storage',previewEvents)
+})();
+</script>
 <section class="news-section container" aria-labelledby="homeNewsTitle"><div class="news-toolbar"><h2 id="homeNewsTitle">Latest JMC News</h2><a href="/news/" style="color:#8bea35;font-weight:800">All Announcements →</a></div><div id="jmcNewsPreview" class="news-grid" aria-live="polite"><p class="news-empty">Loading announcements…</p></div></section>
 <section class="section" id="about"><div class="container">
   <div class="about-head"><div><div class="kicker">What Is JMC?</div><h2>Just Play Minecraft</h2></div><p class="section-lead">JMC is about giving players a world where they can build, explore, trade, form factions, start businesses, create stories, and actually leave their mark.</p></div>

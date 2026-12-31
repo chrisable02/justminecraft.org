@@ -27,6 +27,7 @@
       if(!(data.user.roles||[]).some(role=>allowed.has(role.name))){
         message('Staff access could not be verified. If you have a staff role, wait briefly and refresh.');return;
       }
+      try{if(localStorage.getItem('jmc-staff-view:'+data.user.id)==='off'){location.replace('/');return}}catch{}
       main.hidden=false;
       main.style.setProperty('display','block','important');
       main.style.setProperty('visibility','visible','important');

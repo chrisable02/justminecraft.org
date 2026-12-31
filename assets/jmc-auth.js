@@ -106,14 +106,13 @@ if(menu){
    append('h3','Server Updates');
    toggle('major-updates','Major Server Updates');
    toggle('changelogs','Server Changelogs');
-   append('p','Only published updates and changelogs marked for notification.');
    append('h3','Official JMC Events');
    toggle('official-announcements','Official Event Announcements');
    toggle('official','Official Voting Reminders');
    append('h3','Community Events');
    toggle('community-announcements','Community Event Announcements');
    toggle('community-voting','Community Voting Reminders');
-   append('p','Voting reminders arrive '+durationLabel(r.votingMinutes)+' before voting closes, only if you haven’t voted. Community announcements are limited to one every six hours.');
+   append('p','Voting reminders arrive '+durationLabel(r.votingMinutes)+' before voting closes, only if you haven’t voted.');
    append('h3','My Events & Results');
    toggle('my-events','My Event Reminders');
    append('p','Reminders '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events you RSVP to.');
@@ -174,4 +173,5 @@ if(eligible&&menu){
 const name=u.nickname||u.global_name||u.username;for(const id of ['jmcUserAvatar','jmcMenuAvatar']){const el=document.getElementById(id);if(el&&u.avatar_url)el.src=u.avatar_url}document.getElementById('jmcUserName').textContent=name;document.getElementById('jmcMenuName').textContent=name;document.getElementById('jmcMenuUsername').textContent='@'+u.username;
 showView(readView());
 box.classList.add('logged-in')}).catch(()=>{const login=box.querySelector('.jmc-login');if(login){login.textContent='Account unavailable';login.title='Discord verification is temporarily unavailable. Refresh to try again.';login.setAttribute('aria-label','Discord account verification temporarily unavailable')}if(join)join.classList.add('jmc-join-ready')}).finally(()=>{box.classList.add('auth-ready');if(window.jmcStaffView===undefined){window.jmcStaffView=false;document.dispatchEvent(new CustomEvent('jmc:staff-view',{detail:{active:false}}))}});})();
+
 

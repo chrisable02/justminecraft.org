@@ -207,7 +207,7 @@ async function upload(request,env,a){
  check(validImage(data,mime),'Invalid, animated or oversized image (maximum 4096px / 16 MP).');
  const id=crypto.randomUUID(),created=Date.now();
  // Rate limiting is atomic at D1 metadata insert, before writing the R2 object.
- const r=await run(env,'INSERT INTO media(id,owner,mime,size,created) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM media WHERE owner=? AND created>?)<24 AND (SELECT count(*) FROM media WHERE owner=? AND created>?)<60 AND COALESCE((SELECT sum(size) FROM media WHERE owner=?),0)+?<=67108864 AND COALESCE((SELECT sum(size) FROM media),0)+?<=268435456',id,a.id,mime,data.length,created,a.id,created-3600000,a.id,created-86400000,a.id,data.length,data.length);
+ const r=await run(env,'INSERT INTO media(id,owner,mime,size,created) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM media WHERE owner=? AND created>?)<? AND (SELECT count(*) FROM media WHERE owner=? AND created>?)<? AND COALESCE((SELECT sum(size) FROM media WHERE owner=?),0)+?<=? AND COALESCE((SELECT sum(size) FROM media),0)+?<=268435456',id,a.id,mime,data.length,created,a.id,created-3600000,a.isStaff?120:24,a.id,created-86400000,a.isStaff?240:60,a.id,data.length,a.isStaff?134217728:67108864,data.length);
  check(r.meta.changes===1,'Upload limit or preview storage quota reached.',429);
  try{await env.EVENT_IMAGES.put(id,data,{httpMetadata:{contentType:mime}});await run(env,'UPDATE media SET ready=1 WHERE id=?',id)}catch{fail(503,'Image storage unavailable. Retry later.')}
  return json({url:API+'media/'+id},201);

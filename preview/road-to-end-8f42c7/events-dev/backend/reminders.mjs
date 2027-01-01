@@ -3,6 +3,9 @@ import {publicationCandidates,eligiblePublication,publicationDetails,publishedNe
 const SITE='https://justminecraft.org';
 const DISCORD='https://discord.com/api/v10';
 const MIN=60000;
+const OWNER='439974580665188363';
+const TEST_WINDOW=30*MIN;
+const isScheduledTest=j=>j.kind==='test'&&j.target==='owner'&&j.slot==='scheduled'&&j.account_id===OWNER;
 const SNOW=/^\d{15,22}$/;
 const db=(env,s,...args)=>env.EVENTS_DB.prepare(s).bind(...args);
 const first=(env,s,...args)=>db(env,s,...args).first();
@@ -30,7 +33,6 @@ const pause=async(env,n,message)=>run(env,'UPDATE reminder_runtime SET blocked_u
 const stamp=async(env,n,message)=>run(env,'UPDATE reminder_runtime SET last_run=?,last_status=? WHERE id=1',n,message);
 // Explicit owner-only diagnostic. It never creates a publication, an event, or a subscription.
 export async function sendTestReminder(env,a,check){
- const OWNER='439974580665188363';
  check(a?.isStaff&&a.id===OWNER,'Owner permission required.',403);
  check(usable(env),'Configure the JMC Discord bot first.',409);
  const settings=await config(env);
@@ -67,6 +69,30 @@ export async function sendTestReminder(env,a,check){
  await update(env,j,success?'sent':'failed');
  check(success,error,code);
 }
+// Schedule a single private diagnostic through the same production cron and delivery claim.
+export async function scheduledTestStatus(env,a,check,now=Date.now()){
+ check(a?.isStaff&&a.id===OWNER,'Owner permission required.',403);
+ const j=await first(env,"SELECT deadline,status,created FROM reminder_deliveries WHERE account_id=? AND kind='test' AND target='owner' AND slot='scheduled' ORDER BY created DESC LIMIT 1",OWNER);
+ if(!j)return null;
+ const expired=j.deadline+TEST_WINDOW<=now;
+ const status=j.status==='retry'?(expired?'expired':'queued'):j.status==='claimed'?(expired?'unconfirmed':'sending'):j.status;
+ return {due:j.deadline,status,created:j.created};
+}
+export async function queueScheduledTest(env,a,check){
+ check(a?.isStaff&&a.id===OWNER,'Owner permission required.',403);
+ check(usable(env),'Configure the JMC Discord bot first.',409);
+ const now=Date.now(),deadline=now+MIN;
+ // Existing delivery table is the queue; retry means a job waiting for its first attempt.
+ // In a single write, require enabled delivery and no pending/ambiguous scheduled test.
+ const result=await run(env,`INSERT INTO reminder_deliveries(account_id,kind,target,deadline,slot,status,created,next_attempt)
+ SELECT ?,'test','owner',?,'scheduled','retry',?,?
+ WHERE EXISTS(SELECT 1 FROM reminder_settings WHERE id=1 AND enabled=1)
+ AND NOT EXISTS(SELECT 1 FROM reminder_deliveries WHERE account_id=? AND kind='test' AND
+ (created>? OR (target='owner' AND slot='scheduled' AND status IN('retry','claimed') AND deadline>?)))`,
+ OWNER,deadline,now,deadline,OWNER,now-MIN,now-TEST_WINDOW);
+ check(result.meta.changes===1,'Enable Discord delivery and wait for any pending test to finish before scheduling another.',409);
+ return scheduledTestStatus(env,a,check,now);
+}
 const dueSQL=`WITH slots(kind,slot,lead) AS (
  SELECT 'event','long',long_minutes FROM reminder_settings WHERE id=1 AND enabled=1
  UNION ALL SELECT 'event','short',short_minutes FROM reminder_settings WHERE id=1 AND enabled=1
@@ -93,6 +119,7 @@ const dueSQL=`WITH slots(kind,slot,lead) AS (
  WHERE (d.status IS NULL OR d.status='retry' AND d.next_attempt<=?)
  ORDER BY CASE WHEN j.slot='publication' THEN 1 ELSE 0 END,j.deadline,j.slot,j.account_id LIMIT 4`;
 async function stillEligible(env,j,n){
+ if(isScheduledTest(j))return !!await first(env,`SELECT 1 AS yes FROM reminder_deliveries d JOIN reminder_settings s ON s.id=1 AND s.enabled=1 WHERE d.account_id=? AND d.kind='test' AND d.target='owner' AND d.slot='scheduled' AND d.deadline=? AND d.status IN('retry','claimed') AND d.deadline<=? AND d.deadline>?`,OWNER,j.deadline,n,n-TEST_WINDOW);
  if(j.deadline<=n)return false;
  if(j.slot==='publication')return eligiblePublication(env,j,n);
  const lead=j.slot==='long'?'s.long_minutes':'s.short_minutes';
@@ -101,6 +128,7 @@ async function stillEligible(env,j,n){
 }
 function message(j,publication){
  const time=Math.floor(j.deadline/1000),footer='\nManage notifications: '+SITE+'/events/#notifications';
+ if(isScheduledTest(j))return 'JMC scheduled test notification: The automatic Discord reminder scheduler is working. This is a private test sent only to your account.'+footer;
  if(publication){
   const labels={'major-updates':'Major JMC server update','changelogs':'JMC server changelog','official-announcements':'Official JMC event','community-announcements':'New JMC community event','results':'JMC competition results are published'};
   const url=publication.source==='news'?SITE+'/news/':publication.source==='event'?SITE+'/events/#event/'+publication.target:publication.category==='results'?SITE+'/events/#past':SITE+'/events/#voting';
@@ -111,9 +139,14 @@ function message(j,publication){
 }
 export async function runReminders(env,now=Date.now()){
  if(!usable(env))return;
- const settings=await config(env);if(!settings.enabled)return;
+ const settings=await config(env);if(!settings.enabled){
+  await run(env,"UPDATE reminder_deliveries SET status='skipped' WHERE account_id=? AND kind='test' AND target='owner' AND slot='scheduled' AND status='retry' AND EXISTS(SELECT 1 FROM reminder_settings WHERE id=1 AND enabled=0)",OWNER);
+  return
+ }
  const runtime=await first(env,'SELECT * FROM reminder_runtime WHERE id=1');if(runtime.blocked_until>now)return;
+ const scheduledTest=await first(env,`SELECT * FROM reminder_deliveries WHERE account_id=? AND kind='test' AND target='owner' AND slot='scheduled' AND status='retry' AND next_attempt<=? AND deadline<=? AND deadline>? ORDER BY created LIMIT 1`,OWNER,now,now,now-TEST_WINDOW);
  const jobs=await all(env,dueSQL,...Array(11).fill(now));
+ if(scheduledTest){jobs.unshift(scheduledTest);if(jobs.length>4)jobs.pop()}
  if(!jobs.length){await stamp(env,now,'Ready');return}
  let roleIds=new Set,allowedRoleIds=new Set,ownerRoleIds=new Set;
  try{
@@ -128,12 +161,17 @@ export async function runReminders(env,now=Date.now()){
  }catch(e){await pause(env,now+(e.retry||3600000),'Bot or guild verification failed');return}
  for(const j of jobs){
   if(!SNOW.test(j.account_id)||!await stillEligible(env,j,Date.now()))continue;
-  const claim=await run(env,`INSERT INTO reminder_deliveries(account_id,kind,target,deadline,slot,status,created) SELECT ?,?,?,?,?,'claimed',? WHERE (?<>'community-announcements' OR NOT EXISTS(SELECT 1 FROM reminder_deliveries d WHERE d.account_id=? AND d.kind='community-announcements' AND d.target<>? AND d.status IN('claimed','sent') AND d.created>?))
+  const scheduled=isScheduledTest(j);
+  const claim=scheduled?await run(env,`UPDATE reminder_deliveries SET status='claimed' WHERE account_id=? AND kind='test' AND target='owner' AND slot='scheduled' AND deadline=? AND status='retry' AND next_attempt<=? AND deadline<=? AND deadline>? AND EXISTS(SELECT 1 FROM reminder_settings WHERE id=1 AND enabled=1)`,OWNER,j.deadline,now,now,now-TEST_WINDOW):await run(env,`INSERT INTO reminder_deliveries(account_id,kind,target,deadline,slot,status,created) SELECT ?,?,?,?,?,'claimed',? WHERE (?<>'community-announcements' OR NOT EXISTS(SELECT 1 FROM reminder_deliveries d WHERE d.account_id=? AND d.kind='community-announcements' AND d.target<>? AND d.status IN('claimed','sent') AND d.created>?))
    ON CONFLICT(account_id,kind,target,deadline,slot) DO UPDATE SET status='claimed' WHERE status='retry' AND next_attempt<=?`,...keys(j),now,j.kind,j.account_id,j.target,now-21600000,now);
   if(claim.meta.changes!==1)continue;
   let stage='membership';
   let publication=null;
   try{
+   if(scheduled){
+    const guild=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID);
+    if(guild.id!==env.JMC_REMINDER_GUILD_ID){await update(env,j,'failed');continue}
+   }
    if(j.slot==='publication'){
     publication=await publicationDetails(env,j);
     if(!publication){await update(env,j,'skipped');continue}
@@ -148,11 +186,11 @@ export async function runReminders(env,now=Date.now()){
     }
    }
    const member=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/members/'+j.account_id);
-   if(member.user?.id!==j.account_id||member.user?.bot||member.pending||!Array.isArray(member.roles)||member.roles.some(r=>roleIds.has(r))||(!member.roles.some(r=>allowedRoleIds.has(r))&&!(j.account_id==='439974580665188363'&&member.roles.some(r=>ownerRoleIds.has(r))))||(member.communication_disabled_until&&Date.parse(member.communication_disabled_until)>Date.now())){await update(env,j,'skipped');continue}
+   if(member.user?.id!==j.account_id||member.user?.bot||member.pending||!Array.isArray(member.roles)||member.roles.some(r=>roleIds.has(r))||(scheduled?!member.roles.some(r=>ownerRoleIds.has(r)):(!member.roles.some(r=>allowedRoleIds.has(r))&&!(j.account_id===OWNER&&member.roles.some(r=>ownerRoleIds.has(r)))))||(member.communication_disabled_until&&Date.parse(member.communication_disabled_until)>Date.now())){await update(env,j,'skipped');continue}
    if(!await stillEligible(env,j,Date.now())){await update(env,j,'skipped');continue}
    stage='channel';
    const dm=await discord(env,'/users/@me/channels',{recipient_id:j.account_id});
-   if(!SNOW.test(dm.id||'')||dm.type!==1||!dm.recipients?.some(r=>r.id===j.account_id)){await update(env,j,'failed');continue}
+   if(!SNOW.test(dm.id||'')||dm.type!==1||!dm.recipients?.some(r=>r.id===j.account_id)||(scheduled&&(!Array.isArray(dm.recipients)||dm.recipients.length!==1||dm.recipients[0]?.id!==OWNER))){await update(env,j,'failed');continue}
    if(!await stillEligible(env,j,Date.now())){await update(env,j,'skipped');continue}
    stage='message';
    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(keys(j).join(':'))));
@@ -160,6 +198,13 @@ export async function runReminders(env,now=Date.now()){
    await discord(env,'/channels/'+dm.id+'/messages',{content:message(j,publication),allowed_mentions:{parse:[]},flags:4,nonce,enforce_nonce:true});
    await update(env,j,'sent');
   }catch(e){
+   if(scheduled){
+    await update(env,j,e.status===403||e.status===404?'blocked':'failed');
+    if(e.status===429){await pause(env,Date.now()+e.retry,'Discord rate limited');return}
+    if(e.status===401){await pause(env,Date.now()+3600000,'Bot authorization failed');return}
+    if(stage==='message'||!e.status){await pause(env,Date.now()+300000,'Discord temporarily unavailable');return}
+    continue
+   }
    if(e.status===429){await update(env,j,'retry',Date.now()+e.retry);await pause(env,Date.now()+e.retry,'Discord rate limited');return}
    if(e.status===401){await update(env,j,'retry',Date.now()+3600000);await pause(env,Date.now()+3600000,'Bot authorization failed');return}
    if(e.status===403||e.status===404){await update(env,j,'blocked');continue}

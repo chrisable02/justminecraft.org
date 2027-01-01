@@ -208,3 +208,7 @@ html body #market-dialog .form-actions>button.primary:hover{background:#a7f568;c
 .market .wanted-detail>.market-player{font-size:13px;color:#a5b5ab}
 #market-dialog .coowner-chip .market-player-head,#market-dialog .owner-results .market-player-head{width:18px;height:18px}
 @media(max-width:450px){#market-dialog .payment-fields{gap:10px}}
+/* Picker is a form control, not a call-to-action. */
+html body #market-dialog button.picker-selection{background:#0c1812!important;border-color:#ffffff25!important;color:#f4f7f2!important;font-weight:400!important;min-height:46px!important;height:46px!important;padding:8px 12px!important;border-radius:var(--jmc-control-radius,10px)!important}
+html body #market-dialog button.picker-selection:hover{border-color:var(--jmc-control-border,#8bea3559)!important}
+html body #market-dialog label :is(input:not([type=checkbox]),select){background:#0c1812;border-color:#ffffff25;border-radius:var(--jmc-control-radius,10px)}

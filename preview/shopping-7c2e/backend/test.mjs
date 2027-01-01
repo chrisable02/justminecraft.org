@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -17,11 +17,15 @@ async function call(who,action,data={},expected=200,origin='https://justminecraf
  const r=await worker.fetch(new Request(root+(action?'action':'state'),{method:action?'POST':'GET',headers:{Origin:origin,...(who?{Cookie:'jmc_session='+who}:{}),...(action?{'Content-Type':'application/json'}:{})},body:action?JSON.stringify({action,...data}):undefined}),env);
  const x=await r.json();assert.equal(r.status,expected,JSON.stringify(x));return x;
 }
-const shop={name:'Lumber Yard',description:'Logs',location_details:{mode:'physical',dimension:'overworld',x:1,y:64,z:2,landmark:'Shopping District'},categories:['Blocks','Materials'],bulk:true,custom:true,items:[{name:'Oak Logs',item_id:'oak_log',price:1,quantity:64,stock:'out'}]};
+const shop={name:'Lumber Yard',description:'Logs',location_details:{mode:'physical',dimension:'overworld',x:1,y:64,z:2,landmark:'Shopping District'},categories:['Blocks','Materials'],bulk:true,custom:true,items:[{name:'Oak Log',listing_kind:'vanilla',item_id:'oak_log',price:1,quantity:64,stock:'out'}]};
 await call(null,'shop.save',shop,401);await call('timeout','shop.save',shop,403);await call('a','shop.save',shop,403,'https://example.com');
-let s=await call('a','shop.save',shop);const listing=s.shops[0],item=listing.items[0];assert.equal(listing.owner,A);assert.equal(item.name,'Oak Logs');assert.equal(item.stock,'unknown');assert.deepEqual(listing.categories,['Blocks','Materials']);assert.equal(listing.location,'Shopping District · Overworld · X: 1, Y: 64, Z: 2');assert.equal(listing.location_details.y,64);
+let s=await call('a','shop.save',shop);const listing=s.shops[0],item=listing.items[0];assert.equal(listing.owner,A);assert.equal(item.name,'Oak Log');assert.equal(item.stock,'unknown');assert.deepEqual(listing.categories,['Blocks','Materials']);assert.equal(listing.location,'Shopping District · Overworld · X: 1, Y: 64, Z: 2');assert.equal(listing.location_details.y,64);
 for(const categories of [[],['Blocks','Blocks'],['Invalid']])await call('a','shop.save',{...shop,categories},400);
 for(const location_details of [{mode:'physical',dimension:'overworld',x:1.5,z:2},{mode:'physical',dimension:'bad',x:1,z:2},{mode:'physical',dimension:'overworld',x:null,z:2},{mode:'physical',dimension:'nether',x:1,y:256,z:2}])await call('a','shop.save',{...shop,location_details},400);
+assert.equal(item.listing_kind,'vanilla');assert.equal(item.icon_id,'oak_log');
+await call('a','shop.save',{...shop,items:[{...shop.items[0],item_id:'not_real'}]},400);
+await call('a','shop.save',{...shop,items:[{...shop.items[0],listing_kind:'custom',icon_id:'not_real'}]},400);
+await call('a','shop.save',{...shop,items:[{...shop.items[0],listing_kind:'service',icon_id:'not_real',unit:'Quote'}]},400);
 await call('b','shop.save',{...shop,id:listing.id,revision:1},403);
 await call('c','shop.save',{...shop,owner_id:A},403);
 await call('a','request.create',{shop_id:listing.id,item_id:item.id,kind:'restock'},403);
@@ -41,10 +45,12 @@ s=await call('a','shop.save',{...shop,name:'Player Edited',categories:['Food & F
 await call('c','shop.remove',{id:assigned.id,revision:2},403);
 await call('owner','shop.remove',{id:assigned.id,revision:2});
 assert.equal((await call(null,null)).shops.length,1);assert.equal(sql.prepare('SELECT count(*) AS n FROM deliveries').get().n,0);assert.equal(botCalls,2);
-const big={...shop,name:'Large Catalog',categories:['Blocks','Services'],location_details:{mode:'arrangement'},items:Array.from({length:110},(_,k)=>({name:'Item '+k,item_id:'oak_log',price:2,quantity:64,stock:'in'})).concat([{name:'Terraforming',type:'service',unit:'Quote',item_id:'',price:0,quantity:1,stock:'in'}])};
+const big={...shop,name:'Large Catalog',categories:['Blocks','Services'],location_details:{mode:'arrangement'},items:Array.from({length:110},(_,k)=>({name:'Item '+k,listing_kind:'custom',icon_id:'oak_log',item_id:'',price:2,quantity:64,stock:'in'})).concat([{name:'Terraforming',listing_kind:'service',icon_id:'grass_block',type:'service',unit:'Quote',item_id:'',price:0,quantity:1,stock:'in'}])};
 s=await call('a','shop.save',big);const large=s.shops.find(x=>x.name==='Large Catalog');assert.equal(large.items.length,111);assert.equal(large.location,'By Arrangement');assert.deepEqual(large.categories,['Blocks','Services']);assert.ok(s.updates.some(x=>x.kind==='new'&&x.shop_id===large.id));
-const service=large.items.find(x=>x.type==='service');assert.equal(service.unit,'Quote');await call('b','request.create',{shop_id:large.id,item_id:service.id,kind:'restock'},400);await call('b','request.create',{shop_id:large.id,item_id:service.id,kind:'bulk',quantity:1,note:'Terraform my island'});
+const service=large.items.find(x=>x.type==='service');assert.equal(service.unit,'Quote');assert.equal(service.icon_id,'grass_block');assert.equal(service.item_id,'');assert.equal(large.items.find(x=>x.name==='Item 0').listing_kind,'custom');await call('b','request.create',{shop_id:large.id,item_id:service.id,kind:'restock'},400);await call('b','request.create',{shop_id:large.id,item_id:service.id,kind:'bulk',quantity:1,note:'Terraform my island'});
 s=await call('a','shop.save',{...big,id:large.id,revision:1,items:large.items.map(i=>({...i,stock:i.id===service.id?'out':i.stock}))});assert.equal(s.shops.find(x=>x.id===large.id).items.length,111);assert.ok(s.updates.some(x=>x.kind==='stock'&&x.summary.includes('Terraforming')));
 assert.equal(s.shops.find(x=>x.id===large.id).created,large.created);
+s=await call('a','shop.save',{...shop,name:'New 26.4 items',items:[{...shop.items[0],name:'Forged name',item_id:'poplar_log'},{...shop.items[0],listing_kind:'custom',name:'Mending',icon_id:'enchanted_book',item_id:''}]});
+const newShop=s.shops.find(x=>x.name==='New 26.4 items');assert.equal(newShop.items.find(x=>x.name==='Poplar Log').icon_id,'poplar_log');assert.equal(newShop.items.find(x=>x.name==='Mending').icon_id,'enchanted_book');
 globalThis.fetch=realFetch;
 console.log('Passed ownership, delegated listings, role gates, origin, request deduplication, private history, inventory revisions, moderation and preview delivery checks.');

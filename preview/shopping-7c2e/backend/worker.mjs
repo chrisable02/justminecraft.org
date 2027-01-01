@@ -1,3 +1,4 @@
+import {itemNameFor} from './item-catalog.mjs';
 const SITE='https://justminecraft.org',HOST='auth.justminecraft.org',PREFIX='/preview/shopping-7c2e/api/';
 import {validateCategories,validateLocation,formatLocation,shopCategories} from './shop-fields.mjs';
 const stocks=['in','low','out','unknown'];
@@ -39,7 +40,7 @@ async function state(env,a){
  // Read public inventory and only the requester's or shop owner's request history.
  const rs=await env.SHOP_DB.batch([
   db(env,'SELECT id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,updated,created,photos FROM shops WHERE removed=0 ORDER BY updated DESC,id LIMIT 300'),
-  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 ORDER BY i.name,i.id'),
+  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 ORDER BY i.name,i.id'),
   db(env,'SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>\'\' AND (r.requester=? OR s.owner=?) ORDER BY r.created DESC LIMIT 300',a?.canPost?a.id:'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||''),
   db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 ORDER BY u.created DESC,u.id LIMIT 5')
@@ -82,12 +83,15 @@ async function saveShop(env,a,b){
  check(Array.isArray(b.items)&&b.items.length>=1&&b.items.length<=200,'Add between 1 and 200 listings.');
  const photos=b.photos??(old?JSON.parse(old.photos):[]);check(Array.isArray(photos)&&photos.length<=4&&new Set(photos).size===photos.length,'Use up to four unique shop photos.');
  const oldPhotos=old?JSON.parse(old.photos):[];for(const key of photos){id(key);if(!oldPhotos.includes(key)){const record=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',key);check(record?.uploader===a.id,'Invalid photo ownership.',403)}}
- const existing=old?await all(env,'SELECT id,name,stock,type,price,quantity,quantity_unit,unit FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
+ const existing=old?await all(env,'SELECT id,name,stock,type,price,quantity,quantity_unit,unit,listing_kind,icon_id FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
  for(const i of b.items){
   const itemId=i.id?id(i.id):crypto.randomUUID();check(!i.id||valid.has(itemId),'Invalid item ID.');check(!seen.has(itemId),'Duplicate item ID.');seen.add(itemId);
-  const minecraft=text(i.item_id,100);check(!minecraft||/^[a-z0-9_]+$/.test(minecraft),'Invalid Minecraft item ID.');
-  const type=option(i.type||'item',['item','service']),unit=type==='service'?option(i.unit,['Quote','Fixed Price','per hour','per trip','per visit','per project']):'';
-  items.push({id:itemId,name:text(i.name,90,1),item_id:type==='service'?'':minecraft,price:type==='service'&&unit==='Quote'?0:int(i.price,0,100000),quantity:type==='service'?1:qty(i.quantity,qtyUnit(i.quantity_unit)),quantity_unit:type==='service'?1:qtyUnit(i.quantity_unit),stock:type==='service'?option(i.stock,stocks):(existing.find(x=>x.id===itemId&&x.type==='item')?.stock||'unknown'),type,unit})
+  const listing_kind=option(i.listing_kind,['vanilla','custom','service']),type=listing_kind==='service'?'service':'item';
+  const minecraft=listing_kind==='vanilla'?text(i.item_id,100,1):'',icon_id=listing_kind==='vanilla'?minecraft:text(i.icon_id,100,1);
+  check(itemNameFor(icon_id),'Select a Minecraft 26.4 item or icon.');
+  const name=listing_kind==='vanilla'?itemNameFor(minecraft):text(i.name,90,1);
+  const unit=type==='service'?option(i.unit,['Quote','Fixed Price','per hour','per trip','per visit','per project']):'';
+  items.push({id:itemId,name,item_id:minecraft,icon_id,listing_kind,price:type==='service'&&unit==='Quote'?0:int(i.price,0,100000),quantity:type==='service'?1:qty(i.quantity,qtyUnit(i.quantity_unit)),quantity_unit:type==='service'?1:qtyUnit(i.quantity_unit),stock:type==='service'?option(i.stock,stocks):(existing.find(x=>x.id===itemId&&x.type==='item')?.stock||'unknown'),type,unit})
  }
  const statements=[];
  if(old){
@@ -100,12 +104,12 @@ async function saveShop(env,a,b){
  const args=[shopId,assigned.id,revision,mutation];
  statements.push(db(env,'UPDATE items SET removed=1 WHERE shop_id=? AND '+guard,shopId,...args));
  // A single set-based upsert keeps large catalogs well below D1 statement/binding limits.
- statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,quantity,quantity_unit,stock,type,unit,removed)
- SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.quantity'),json_extract(value,'$.quantity_unit'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),0
+ statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,quantity,quantity_unit,stock,type,unit,listing_kind,icon_id,removed)
+ SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.quantity'),json_extract(value,'$.quantity_unit'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),json_extract(value,'$.listing_kind'),json_extract(value,'$.icon_id'),0
  FROM json_each(?) WHERE ${guard}
- ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,quantity_unit=excluded.quantity_unit,stock=excluded.stock,type=excluded.type,unit=excluded.unit,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
+ ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,quantity_unit=excluded.quantity_unit,stock=excluded.stock,type=excluded.type,unit=excluded.unit,listing_kind=excluded.listing_kind,icon_id=excluded.icon_id,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
  const prior=new Map(existing.map(i=>[i.id,i])),bits=[];
- for(const i of items){const prev=prior.get(i.id);if(!prev)bits.push(i.name+' added');else{if(prev.price!==i.price||prev.quantity!==i.quantity||prev.quantity_unit!==i.quantity_unit||prev.unit!==i.unit)bits.push(i.name+' pricing updated');if(i.type==='service'&&prev.stock!==i.stock)bits.push(i.name+' availability updated')}}
+ for(const i of items){const prev=prior.get(i.id);if(!prev)bits.push(i.name+' added');else{if(prev.name!==i.name||prev.listing_kind!==i.listing_kind||prev.icon_id!==i.icon_id)bits.push(i.name+' listing updated');if(prev.price!==i.price||prev.quantity!==i.quantity||prev.quantity_unit!==i.quantity_unit||prev.unit!==i.unit)bits.push(i.name+' pricing updated');if(i.type==='service'&&prev.stock!==i.stock)bits.push(i.name+' availability updated')}}
  for(const i of existing)if(!seen.has(i.id))bits.push(i.name+' removed');
  const summary=old?bits.slice(0,3).concat(bits.length>3?[(bits.length-3)+' more changes']:[]).join(' · '):'New shop listed.';
  if(summary)statements.push(db(env,'INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),shopId,old?'stock':'new',summary,t,...args));

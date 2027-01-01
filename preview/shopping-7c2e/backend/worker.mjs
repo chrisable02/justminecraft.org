@@ -32,10 +32,14 @@ async function session(request,env){
  check(result.ok,'Account verification unavailable.',503);const data=await result.json().catch(()=>null);check(typeof data?.authenticated==='boolean','Account verification unavailable.',503);if(!data.authenticated)return null;
  const u=data.user;check(u&&snow.test(u.id)&&Array.isArray(u.roles)&&u.roles.every(r=>typeof r?.name==='string'||typeof r==='string'),'Account verification unavailable.',503);
  const roles=u.roles.map(r=>r.name||r),active=u.in_jmc_discord===true&&u.pending!==true&&u.timed_out!==true&&!roles.map(norm).some(r=>['timeout','timedout'].includes(r));
- return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost:active&&roles.map(norm).includes('whitelisted'),isStaff:active&&roles.some(r=>['Admin','Moderator','Helper'].includes(r)),canManage:active&&u.id===OWNER&&roles.includes('Admin')};
+ const roleId=env.JMC_SHOPPING_COUNCIL_ROLE_ID;
+ const council=roleId?snow.test(roleId)&&u.roles.some(r=>typeof r==='object'&&r.id===roleId):roles.includes('Shopping Council');
+ const allowedToManage=active&&roles.map(norm).includes('whitelisted')&&(council||u.id===OWNER&&roles.includes('Admin'));
+ return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost:active&&roles.map(norm).includes('whitelisted'),isStaff:active&&roles.some(r=>['Admin','Moderator','Helper'].includes(r)),canManage:allowedToManage};
 }
 const requirePost=a=>check(a?.canPost,'Active Whitelisted membership required.',a?403:401);
 const requireAccount=a=>check(a,'Log in first.',401);
+const requireCouncil=a=>{requirePost(a);check(a.canManage,'Shopping Council access required.',403)};
 async function getShop(env,x){const s=await first(env,'SELECT * FROM shops WHERE id=? AND removed=0',id(x));check(s,'Shop not found.',404);return s}
 const ownership=(alias='s')=>`(${alias}.owner=? OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=${alias}.id AND co.account_id=?))`;
 async function isOwner(env,s,account){return s.owner===account||!!await first(env,'SELECT 1 AS ok FROM shop_coowners WHERE shop_id=? AND account_id=?',s.id,account)}
@@ -45,18 +49,20 @@ async function state(env,a){
  const visible=`(s.draft=0 OR (?<>'' AND (?=1 OR ${ownership()})))`;
  const vis=[authorized,manager,authorized,authorized];
  const rs=await env.SHOP_DB.batch([
-  db(env,'SELECT id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,updated,created,photos,draft FROM shops s WHERE removed=0 AND '+visible+' ORDER BY updated DESC,id LIMIT 300',...vis),
+  db(env,'SELECT id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,updated,created,photos,draft,inactive,inactive_updated,inactive_revision FROM shops s WHERE removed=0 AND '+visible+' ORDER BY updated DESC,id LIMIT 300',...vis),
   db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.currency_id,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 AND '+visible+' ORDER BY i.sort_order,i.name,i.id',...vis),
   db(env,`SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>'' AND (r.requester=? OR ${ownership()}) ORDER BY (r.status IN ('open','accepted')) DESC,r.created DESC LIMIT 300`,a?.canPost?a.id:'',a?.id||'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled,restock_enabled FROM preferences WHERE account_id=?',a?.id||''),
   db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 AND s.draft=0 ORDER BY u.created DESC,u.id LIMIT 5'),db(env,'SELECT co.* FROM shop_coowners co JOIN shops s ON s.id=co.shop_id WHERE s.removed=0 AND '+visible+' ORDER BY co.account_name,co.account_id',...vis),
   db(env,"SELECT id,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,status,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
-  db(env,"SELECT o.listing_id,o.account_name,o.account_id=? AS mine FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE w.status='open' AND w.expires>? AND ?<>'' AND (w.requester=? OR o.account_id=?) ORDER BY o.created",authorized,now(),authorized,authorized,authorized)
+  db(env,"SELECT o.listing_id,o.account_name,o.account_id=? AS mine FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE w.status='open' AND w.expires>? AND ?<>'' AND (w.requester=? OR o.account_id=?) ORDER BY o.created",authorized,now(),authorized,authorized,authorized),
+  db(env,'SELECT body,revision,updated,author_name FROM shopping_rules WHERE id=1'),
+  db(env,'SELECT id,title,body,author_name,created,updated,revision FROM shopping_announcements WHERE removed=0 ORDER BY created DESC,id LIMIT 100')
  ]);
- const [shops,items,requests,prefs,updates,coowners,wanted,offers]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
+ const [shops,items,requests,prefs,updates,coowners,wanted,offers,rules,announcements]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,inactive:!!s.inactive,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
  for(const co of coowners){const shop=map.get(co.shop_id);if(shop)shop.coowners.push({id:co.account_id,name:co.account_name})}
  for(const item of items){const s=map.get(item.shop_id);if(s){const {shop_id,...rest}=item;s.items.push(rest)}}
- return {account:a,shops:[...map.values()],requests,updates,wanted:wanted.map(w=>({...w,name:w.kind==='service'?w.title:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,restockPreference:!!prefs[0]?.restock_enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
+ return {account:a,shops:[...map.values()],requests,updates,shoppingRules:rules[0]||{body:'',revision:0,updated:null,author_name:null},shoppingAnnouncements:announcements,wanted:wanted.map(w=>({...w,name:w.kind==='service'?w.title:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,restockPreference:!!prefs[0]?.restock_enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
 }
 async function eligibleMember(env,member,roles){
  const allowed=roles.find(r=>norm(r.name)==='whitelisted'),timeoutIds=roles.filter(r=>['timeout','timedout'].includes(norm(r.name))).map(r=>r.id);
@@ -74,11 +80,11 @@ async function searchMembers(env,a,url){
 function validateDraftLocation(value){const l=validateLocation({...value,x:value.x??0,z:value.z??0});return {...l,x:value.x??null,z:value.z??null}}
 async function saveShop(env,a,b){
  requirePost(a);const old=b.id?await getShop(env,b.id):null;
- if(old){check(await isOwner(env,old,a.id)||a.canManage,'Only a shop owner or Chrisable may edit it.',403);check(int(b.revision,1,1e9)===old.revision,'Shop changed. Refresh and try again.',409)}
+ if(old){check(await isOwner(env,old,a.id)||a.canManage,'Only a shop owner or the Shopping Council may edit it.',403);check(int(b.revision,1,1e9)===old.revision,'Shop changed. Refresh and try again.',409)}
  if(b.owner_id!==undefined)check(!old&&a.canManage,'Ownership can only be assigned through Manage.',403);
  let assigned={id:old?.owner||a.id,name:old?.owner_name||a.name};
  if(!old&&b.owner_id&&b.owner_id!==a.id){
-  check(a.canManage,'Only Chrisable can list shops for other players.',403);
+  check(a.canManage,'Only the Shopping Council can list shops for other players.',403);
   check(typeof b.owner_id==='string'&&snow.test(b.owner_id),'Use the player’s verified Discord account ID.');
   check(env.JMC_REMINDER_BOT_TOKEN&&snow.test(env.JMC_REMINDER_GUILD_ID||''),'Member verification not configured.',503);
   const member=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/members/'+b.owner_id);
@@ -90,7 +96,7 @@ async function saveShop(env,a,b){
  const existingOwners=old?await all(env,'SELECT account_id AS id,account_name AS name FROM shop_coowners WHERE shop_id=? ORDER BY account_id',old.id):[];
  let coowners=existingOwners;
  if(b.coowner_ids!==undefined){
-  check(!old||old.owner===a.id||a.canManage,'Only the primary owner or Chrisable can change co-owners.',403);
+  check(!old||old.owner===a.id||a.canManage,'Only the primary owner or the Shopping Council can change co-owners.',403);
   check(Array.isArray(b.coowner_ids)&&b.coowner_ids.length<=10&&new Set(b.coowner_ids).size===b.coowner_ids.length&&b.coowner_ids.every(x=>typeof x==='string'&&snow.test(x)&&x!==assigned.id),'Select up to 10 unique verified co-owners.');
   const needs=b.coowner_ids.filter(x=>!existingOwners.some(y=>y.id===x));let roles=[];
   if(needs.length){check(env.JMC_REMINDER_BOT_TOKEN&&snow.test(env.JMC_REMINDER_GUILD_ID||''),'Member verification not configured.',503);roles=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/roles')}
@@ -164,7 +170,7 @@ async function transferShop(env,a,b){
  check(r[0].meta.changes===1,'Shop changed or new owner has reached the shop limit.',409);
 }
 async function removeShop(env,a,b){
- requirePost(a);const s=await getShop(env,b.id);check(s.owner===a.id||a.canManage,'Only the owner or Chrisable may remove a shop.',403);check(int(b.revision,1,1e9)===s.revision,'Shop changed.',409);
+ requirePost(a);const s=await getShop(env,b.id);check(s.owner===a.id||a.canManage,'Only the owner or the Shopping Council may remove a shop.',403);check(int(b.revision,1,1e9)===s.revision,'Shop changed.',409);
  const t=now(),r=await env.SHOP_DB.batch([db(env,'UPDATE shops SET removed=1,revision=revision+1,updated=? WHERE id=? AND revision=? AND removed=0',t,s.id,s.revision),db(env,"UPDATE requests SET status='cancelled',updated=? WHERE shop_id=? AND status IN('open','accepted') AND EXISTS(SELECT 1 FROM shops WHERE id=? AND removed=1)",t,s.id,s.id),db(env,"INSERT INTO moderation(id,actor,action,target,created) VALUES(?,?,?,?,?)",crypto.randomUUID(),a.id,'shop.remove',s.id,t)]);
  check(r[0].meta.changes===1,'Shop changed.',409)
 }
@@ -228,9 +234,51 @@ async function wantedAction(env,a,b){
   check(r.meta.changes===1,'Already offered or active offer limit reached.',409);
  }else throw new Failure(400,'Unknown action.');
 }
+// Council writes are authenticated and use mutation guards for atomic audit entries.
+async function councilAction(env,a,b){
+ requireCouncil(a);
+ const t=now(),mutation=crypto.randomUUID();
+ const audit=(action,target,guard,args)=>db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,action,target,t,...args);
+ if(b.action==='council.rules.save'){
+  const body=text(b.body,8000),rev=int(b.revision,0,1e9);
+  const guard='EXISTS(SELECT 1 FROM shopping_rules WHERE id=1 AND mutation=?)',args=[mutation];
+  const result=await env.SHOP_DB.batch([db(env,'UPDATE shopping_rules SET body=?,revision=revision+1,updated=?,author_name=?,mutation=? WHERE id=1 AND revision=?',body,t,a.name,mutation,rev),audit('council.rules_saved','shopping_rules',guard,args)]);
+  check(result[0].meta.changes===1,'Shopping rules changed. Refresh and try again.',409);return;
+ }
+ if(b.action==='council.announcement.save'||b.action==='council.announcement.remove'){
+  const key=b.id?id(b.id):crypto.randomUUID(),guard='EXISTS(SELECT 1 FROM shopping_announcements WHERE id=? AND mutation=?)',args=[key,mutation];
+  let operation,activity;
+  if(b.action==='council.announcement.remove'){
+   check(b.id,'Announcement ID required.');
+   operation=db(env,'UPDATE shopping_announcements SET removed=1,revision=revision+1,updated=?,mutation=? WHERE id=? AND revision=? AND removed=0',t,mutation,key,int(b.revision,1,1e9));activity='council.announcement_removed';
+  }else{
+   const title=text(b.title,120,1),body=text(b.body,5000,1);
+   if(b.id){operation=db(env,'UPDATE shopping_announcements SET title=?,body=?,updated=?,revision=revision+1,mutation=? WHERE id=? AND revision=? AND removed=0',title,body,t,mutation,key,int(b.revision,1,1e9));activity='council.announcement_edited'}
+   else{operation=db(env,'INSERT INTO shopping_announcements(id,title,body,author_name,created,updated,mutation) VALUES(?,?,?,?,?,?,?)',key,title,body,a.name,t,t,mutation);activity='council.announcement_created'}
+  }
+  const result=await env.SHOP_DB.batch([operation,audit(activity,key,guard,args)]);
+  check(result[0].meta.changes===1,'Announcement changed. Refresh and try again.',409);return;
+ }
+ if(b.action==='council.shop.inactive'){
+  const shop=await getShop(env,b.shop_id),inactive=bool(b.inactive),rev=int(b.revision,0,1e9);
+  check(!shop.draft,'Only published shops can be marked inactive.',409);
+  check(shop.inactive_revision===rev,'Shop status changed. Refresh and try again.',409);
+  if(shop.inactive===inactive)return;
+  const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND inactive_mutation=? AND removed=0 AND draft=0)',args=[shop.id,mutation];
+  const statements=[
+   db(env,'UPDATE shops SET inactive=?,inactive_updated=?,inactive_revision=inactive_revision+1,inactive_mutation=? WHERE id=? AND inactive_revision=? AND removed=0 AND draft=0',inactive,t,mutation,shop.id,rev),
+   audit(inactive?'council.shop_inactive':'council.shop_active',shop.id,guard,args)
+  ];
+  // Never queue notifications in preview mode. The badge changes no listed item, stock, date or request.
+  if(inactive&&env.DELIVERY_ENABLED==='true')statements.push(db(env,'INSERT OR IGNORE INTO council_deliveries(shop_id,status_revision,account_id,created,updated) SELECT s.id,s.inactive_revision,p.account_id,?,? FROM shops s JOIN preferences p ON p.enabled=1 AND (p.account_id=s.owner OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=s.id AND co.account_id=p.account_id)) WHERE s.id=? AND s.inactive_mutation=? AND s.inactive=1 AND s.removed=0 AND s.draft=0',t,t,shop.id,mutation));
+  const result=await env.SHOP_DB.batch(statements);check(result[0].meta.changes===1,'Shop status changed. Refresh and try again.',409);return;
+ }
+ throw new Failure(400,'Unknown action.');
+}
 async function action(request,env,a){
  const raw=await request.text();check(raw.length<=196608,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
  switch(b.action){
+ case 'council.rules.save':case 'council.announcement.save':case 'council.announcement.remove':case 'council.shop.inactive':await councilAction(env,a,b);break;
  case 'wanted.create':case 'wanted.close':case 'wanted.offer':await wantedAction(env,a,b);break;
  case 'shop.save':await saveShop(env,a,b);break;
  case 'shop.transfer':await transferShop(env,a,b);break;
@@ -261,7 +309,10 @@ async function deliver(env){
  const eligible="s.removed=0 AND s.draft=0 AND ((d.event='incoming' AND p.enabled=1 AND r.status='open' AND (s.owner=d.account_id OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=s.id AND co.account_id=d.account_id))) OR (d.event='restocked' AND p.restock_enabled=1 AND r.kind='restock' AND r.status='completed' AND r.requester=d.account_id))";
  const joins=" FROM deliveries d JOIN requests r ON r.id=d.request_id JOIN shops s ON s.id=r.shop_id JOIN preferences p ON p.account_id=d.account_id ";
  const jobs=await all(env,"SELECT d.request_id,d.account_id,d.event,r.kind,r.item_name,r.shop_name,r.quantity,r.quantity_unit"+joins+"WHERE d.status='pending' AND d.created>? AND "+eligible+" ORDER BY d.created LIMIT 8",now()-86400000);
- const roles=jobs.length?await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/roles'):[];
+ const councilJoins=" FROM council_deliveries d JOIN shops s ON s.id=d.shop_id JOIN preferences p ON p.account_id=d.account_id ";
+ const councilEligible="s.removed=0 AND s.draft=0 AND s.inactive=1 AND s.inactive_revision=d.status_revision AND p.enabled=1 AND (s.owner=d.account_id OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=s.id AND co.account_id=d.account_id))";
+ const councilJobs=await all(env,"SELECT d.shop_id,d.status_revision,d.account_id,s.name"+councilJoins+"WHERE d.status='pending' AND d.created>? AND "+councilEligible+" ORDER BY d.created LIMIT 8",now()-86400000);
+ const roles=jobs.length||councilJobs.length?await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/roles'):[];
  for(const j of jobs){
   const claimed=await run(env,"UPDATE deliveries SET status='claimed',updated=? WHERE request_id=? AND account_id=? AND event=? AND status='pending' AND EXISTS(SELECT 1 FROM preferences WHERE account_id=? AND CASE WHEN deliveries.event='restocked' THEN restock_enabled ELSE enabled END=1)",now(),j.request_id,j.account_id,j.event,j.account_id);if(claimed.meta.changes!==1)continue;
   let outcome='failed';
@@ -278,6 +329,19 @@ async function deliver(env){
    await discord(env,'/channels/'+dm.id+'/messages',{content:'**'+(j.event==='restocked'?'JMC Restock Update':'JMC Shop Updates')+'**\n'+detail+'\nView your requests: '+SITE+'/preview/shopping-7c2e/shopping/?tab='+tab+'\nManage notifications: '+SITE+'/preview/shopping-7c2e/#notifications',allowed_mentions:{parse:[]},nonce:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(j.request_id+':'+j.account_id+':'+j.event))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,24),enforce_nonce:true});outcome='sent'
   }catch{}
   await run(env,"UPDATE deliveries SET status=?,updated=? WHERE request_id=? AND account_id=? AND event=? AND status='claimed'",outcome,now(),j.request_id,j.account_id,j.event)
+ }
+ for(const j of councilJobs){
+  const claimed=await run(env,"UPDATE council_deliveries SET status='claimed',updated=? WHERE shop_id=? AND status_revision=? AND account_id=? AND status='pending' AND EXISTS(SELECT 1 FROM preferences WHERE account_id=? AND enabled=1)",now(),j.shop_id,j.status_revision,j.account_id,j.account_id);if(claimed.meta.changes!==1)continue;
+  let outcome='failed';
+  try{
+   const member=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/members/'+j.account_id);if(member.user?.id!==j.account_id||!await eligibleMember(env,member,roles))throw Error('Ineligible member');
+   const current=()=>first(env,"SELECT 1 AS ok"+councilJoins+"WHERE d.shop_id=? AND d.status_revision=? AND d.account_id=? AND d.status='claimed' AND "+councilEligible,j.shop_id,j.status_revision,j.account_id);
+   if(!await current())throw Error('No longer eligible');
+   const dm=await discord(env,'/users/@me/channels',{recipient_id:j.account_id});if(dm.type!==1||!snow.test(dm.id)||dm.recipients?.length!==1||dm.recipients[0]?.id!==j.account_id||!await current())throw Error('Wrong recipient or no longer eligible');
+   const safeName=String(j.name).replace(/[\x00-\x1f\x7f]/g,' ').replace(/[@<>*_~|\x60\\]/g,'');
+   await discord(env,'/channels/'+dm.id+'/messages',{content:'**JMC Shop Updates**\nThe Shopping Council has temporarily labelled '+safeName+' as inactive. Your shop and listings are unchanged. We hope to see you return soon!\nView your shop: '+SITE+'/preview/shopping-7c2e/shopping/?tab=mine\nManage notifications: '+SITE+'/preview/shopping-7c2e/#notifications',allowed_mentions:{parse:[]},nonce:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('inactive:'+j.shop_id+':'+j.status_revision+':'+j.account_id))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,24),enforce_nonce:true});outcome='sent'
+  }catch{}
+  await run(env,"UPDATE council_deliveries SET status=?,updated=? WHERE shop_id=? AND status_revision=? AND account_id=? AND status='claimed'",outcome,now(),j.shop_id,j.status_revision,j.account_id)
  }
 }
 async function uploadPhoto(request,env,a){

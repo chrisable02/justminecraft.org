@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -231,4 +231,86 @@ try{
  assert.equal(sent.length,3);
  assert.ok((await call(null,null)).updates.some(x=>x.shop_id===fixture.id&&x.summary.includes('restocked')));
  console.log('Restock owner and customer opt-ins, dismissal, exact DM recipients, opt-out recheck, duplicate prevention and public updates passed');
+}finally{globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}
+
+// Shopping Council is independent of ordinary staff access.
+const COUNCIL='444444444444444444',ROLE='999999999999999999';
+users.council={id:COUNCIL,nickname:'Test Council',roles:[{name:'Whitelisted'},{name:'Shopping Council',id:ROLE}]};
+users.councilTimeout={...users.council,timed_out:true};
+users.councilNoWhitelist={...users.council,roles:[{name:'Shopping Council',id:ROLE}]};
+users.councilSimilar={...users.council,roles:[{name:'Whitelisted'},{name:'shopping council'}]};
+users.admin={id:C,nickname:'Other Admin',roles:[{name:'Whitelisted'},{name:'Admin'}]};
+assert.equal((await call('council',null)).account.canManage,true);
+assert.equal((await call('council',null)).account.isStaff,false);
+for(const who of ['a','c','admin','councilTimeout','councilNoWhitelist','councilSimilar'])assert.equal((await call(who,null)).account.canManage,false);
+env.JMC_SHOPPING_COUNCIL_ROLE_ID=ROLE;
+assert.equal((await call('council',null)).account.canManage,true);
+users.councilSpoof={...users.council,roles:[{name:'Whitelisted'},{name:'Shopping Council',id:'888888888888888888'}]};
+assert.equal((await call('councilSpoof',null)).account.canManage,false);
+delete env.JMC_SHOPPING_COUNCIL_ROLE_ID;
+assert.equal((await call(null,null)).shoppingRules.revision,0);
+for(const who of ['a','c','admin','councilTimeout','councilNoWhitelist','councilSimilar'])await call(who,'council.rules.save',{body:'Unauthorized',revision:0},403);
+await call(null,'council.rules.save',{body:'Unauthorized',revision:0},401);
+let cs=await call('council','council.rules.save',{body:'Council test rules.\nNew line.',revision:0});
+assert.equal(cs.shoppingRules.body,'Council test rules.\nNew line.');
+assert.equal(cs.shoppingRules.revision,1);
+assert.equal((await call(null,null)).shoppingRules.author_name,'Test Council');
+await call('council','council.rules.save',{body:'Stale',revision:0},409);
+cs=await call('owner','council.rules.save',{body:'Revised test rules.',revision:1});assert.equal(cs.shoppingRules.revision,2);
+await call('council','council.announcement.save',{title:'',body:'Invalid'},400);
+await call('c','council.announcement.save',{title:'Unauthorized',body:'Unauthorized'},403);
+cs=await call('council','council.announcement.save',{title:'Shopping District Test',body:'Test only.'});
+let announcement=cs.shoppingAnnouncements[0];assert.equal(announcement.title,'Shopping District Test');assert.equal(announcement.author_name,'Test Council');assert.equal((await call(null,null)).shoppingAnnouncements[0].id,announcement.id);
+await call('a','council.announcement.remove',{id:announcement.id,revision:1},403);
+await call('council','council.announcement.save',{id:announcement.id,title:'Revised Test',body:'Revised test.',revision:2},409);
+cs=await call('council','council.announcement.save',{id:announcement.id,title:'Revised Test',body:'Revised test.',revision:1});
+assert.equal(cs.shoppingAnnouncements[0].revision,2);assert.equal(cs.shoppingAnnouncements[0].created,announcement.created);
+await call('council','council.announcement.remove',{id:announcement.id,revision:2});
+assert.equal((await call(null,null)).shoppingAnnouncements.length,0);
+assert.equal(sql.prepare('SELECT count(*) n FROM moderation WHERE action LIKE ?').get('council.%').n,5);
+
+const incomingNotifications=[];
+env.DELIVERY_ENABLED='true';
+globalThis.fetch=async (url,init)=>{
+ const body=init?.body?JSON.parse(init.body):null;
+ if(url.endsWith('/users/@me'))return Response.json({id:env.JMC_REMINDER_BOT_ID,bot:true});
+ if(url.endsWith('/roles'))return Response.json([{id:'wl',name:'Whitelisted'}]);
+ if(url.includes('/members/'))return Response.json({user:{id:url.split('/').pop(),username:'Verified'},roles:['wl']});
+ if(url.endsWith('/users/@me/channels'))return Response.json({id:body.recipient_id,type:1,recipients:[{id:body.recipient_id}]});
+ if(url.endsWith('/messages')){incomingNotifications.push({recipient:url.split('/').at(-2),...body});return Response.json({id:'123456789012345678'});}
+ throw Error('Unexpected external fetch');
+};
+try{
+ sql.exec('DELETE FROM deliveries;');
+ for(const user of ['a','b','c'])await call(user,'preference',{target:'all',enabled:false});
+ await call('a','preference',{target:'shop-updates',enabled:true});
+ const fixture=(await call('a','shop.save',{...shop,name:'Council Inactive Fixture',coowner_ids:[B]})).shops.find(x=>x.name==='Council Inactive Fixture');
+ const original=sql.prepare('SELECT * FROM shops WHERE id=?').get(fixture.id);
+ assert.equal(fixture.inactive,false);
+ const mark=(who,inactive,rev,expected=200)=>call(who,'council.shop.inactive',{shop_id:fixture.id,inactive,revision:rev},expected);
+ await mark('a',true,0,403);await mark('c',true,0,403);
+ cs=await mark('council',true,0);
+ let f=cs.shops.find(x=>x.id===fixture.id);assert.equal(f.inactive,true);assert.equal(f.inactive_revision,1);
+ const changed=sql.prepare('SELECT * FROM shops WHERE id=?').get(fixture.id);
+ for(const k of Object.keys(original).filter(k=>!k.startsWith('inactive')))assert.equal(changed[k],original[k],k+' changed');
+ assert.deepEqual(f.items,fixture.items);assert.equal((await call(null,null)).shops.find(x=>x.id===fixture.id).inactive,true);
+ assert.deepEqual(sql.prepare('SELECT account_id FROM council_deliveries WHERE shop_id=?').all(fixture.id).map(x=>x.account_id),[A]);
+ await mark('council',true,1);assert.equal(sql.prepare('SELECT count(*) n FROM council_deliveries').get().n,1);
+ await mark('council',false,0,409);
+ await tick();assert.equal(incomingNotifications.length,1);assert.equal(incomingNotifications[0].recipient,A);assert.match(incomingNotifications[0].content,/temporarily labelled Council Inactive Fixture as inactive/);
+ await tick();assert.equal(incomingNotifications.length,1);
+ await mark('council',false,1);
+ await mark('council',true,2);
+ await call('a','preference',{target:'shop-updates',enabled:false});await tick();assert.equal(incomingNotifications.length,1);
+ await mark('council',false,3);await call('a','preference',{target:'shop-updates',enabled:true});await mark('council',true,4);await mark('council',false,5);await tick();assert.equal(incomingNotifications.length,1,'reactivated before delivery');
+ env.DELIVERY_ENABLED='false';await mark('council',true,6);assert.equal(sql.prepare('SELECT count(*) n FROM council_deliveries').get().n,3);
+ // An inactive shop still accepts regular requests and is unchanged except badge fields.
+ cs=await call('c','request.create',{shop_id:fixture.id,item_id:fixture.items[0].id,kind:'restock'});
+ assert.ok(cs.requests.some(r=>r.shop_id===fixture.id&&r.status==='open'));
+ // Council inherits the existing ownership management role, without staff privileges.
+ cs=await call('council','shop.save',{...shop,name:'Council delegated shop',owner_id:C});
+ let delegated=cs.shops.find(x=>x.name==='Council delegated shop');assert.equal(delegated.owner,C);
+ await call('council','shop.transfer',{id:delegated.id,revision:delegated.revision,owner_id:B});
+ assert.equal((await call('b',null)).shops.find(x=>x.id===delegated.id).owner,B);
+ console.log('Shopping Council permissions, editorial revision checks, audit history, inactive badge preservation and owner-only opt-in delivery passed');
 }finally{globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}

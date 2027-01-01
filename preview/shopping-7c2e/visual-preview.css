@@ -1,0 +1,152 @@
+/* Interior design trial · Shopping preview only.
+   Shared navigation, content, palette and page gutters stay unchanged. The home hero
+   is deliberately excluded. Every section can choose artwork or a quieter treatment. */
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) {
+  --intro-height: 220px;
+  --intro-title: clamp(38px,4.5vw,60px);
+  --intro-padding: 42px;
+  --intro-art: none;
+  --intro-art-color: #0b1812;
+  --intro-art-position: right center;
+  --intro-art-size: min(66%,1000px) auto;
+  --intro-shade: linear-gradient(90deg,#07100d 0%,#07100d 46%,#07100dcc 65%,#07100d00 100%);
+  height:auto!important;
+  min-height:var(--intro-height)!important;
+  max-height:none!important;
+  padding:var(--intro-padding) 0!important;
+  display:flex!important;
+  align-items:center;
+  background:var(--intro-shade),var(--intro-art),var(--intro-art-color)!important;
+  background-size:100% 100%,var(--intro-art-size),auto!important;
+  background-position:center,var(--intro-art-position),center!important;
+  background-repeat:no-repeat!important;
+  border-bottom:1px solid #ffffff17!important;
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container {
+  position:relative;
+  z-index:1;
+  justify-content:center;
+  min-width:0;
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) :is(.kicker,.news-kicker) {
+  color:#a4ed57!important;
+  margin:0!important;
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) h1 {
+  font-size:var(--intro-title)!important;
+  color:#f4f7f2!important;
+  font-weight:900!important;
+  line-height:1.08!important;
+  margin:9px 0 12px!important;
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container > p {
+  font-size:16px!important;
+  line-height:1.6!important;
+  color:#c5cfc7!important;
+  max-width:min(560px,52%)!important;
+  margin:0!important;
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) + section {
+  padding-top:32px!important;
+}
+/* Gallery and geography: use compressed genuine community screenshots already on JMC. */
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-gallery:first-child:not(.hero:has(.hero-content)) {
+  --intro-height: 300px;
+  --intro-title:clamp(42px,5.8vw,76px);
+  --intro-padding:54px;
+  --intro-art:url('/assets/thumbs/rumgie-base.webp.webp');
+  --intro-art-size:min(82%,1200px) auto;
+  --intro-art-position:right 53%;
+  --intro-shade:linear-gradient(90deg,#07100d 0%,#07100d 22%,#07100dd9 43%,#07100d66 68%,#07100d16 100%);
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-world:first-child:not(.hero:has(.hero-content)) {
+  --intro-height:268px;
+  --intro-title:clamp(42px,5vw,66px);
+  --intro-art:url('/assets/thumbs/s2-cerulean-isles.png.webp');
+  --intro-art-size:min(66%,1000px) auto;
+  --intro-art-position:right 55%;
+  --intro-shade:linear-gradient(90deg,#07100d 0%,#07100d 33%,#07100dd9 49%,#07100d50 76%,#07100d15 100%);
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-news:first-child:not(.hero:has(.hero-content)) {
+  --intro-height:236px;
+  --intro-art:url('/assets/thumbs/community-hat-hall.webp.webp');
+  --intro-art-size:min(63%,870px) auto;
+  --intro-art-position:right 47%;
+  --intro-shade:linear-gradient(90deg,#07100d 0%,#07100d 40%,#07100de6 54%,#07100d70 75%,#07100d24 100%);
+}
+/* Utility-first layouts: content starts promptly, no decorative photograph loading. */
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-rules:first-child:not(.hero:has(.hero-content)) {
+  --intro-height:206px;
+  --intro-shade:linear-gradient(110deg,#07100d 0%,#0a1710 62%,#112316 100%);
+}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-info:first-child:not(.hero:has(.hero-content)) {
+  --intro-height:206px;
+  --intro-shade:linear-gradient(90deg,#07100d 0%,#09160f 100%);
+}
+/* Player progress: a restrained technical grid, not a mock statistic/chart. */
+html body main#jmc-stats > .hero.jmc-preview-intro.intro-stats:first-child:not(.hero:has(.hero-content)) {
+  --intro-height:218px;
+  --intro-art:repeating-linear-gradient(90deg,#9de85e12 0px,#9de85e12 1px,transparent 1px,transparent 38px),repeating-linear-gradient(0deg,#9de85e12 0px,#9de85e12 1px,transparent 1px,transparent 38px);
+  --intro-shade:linear-gradient(90deg,#07100d 0%,#07100d 47%,#07100d99 69%,#07100d33 100%);
+  background:var(--intro-shade),var(--intro-art),var(--intro-art-color)!important;
+  background-size:100% 100%,100% 100%,100% 100%,auto!important;
+  background-position:center!important;
+}
+/* Store: modest brand-led header; keep focus on the funding and rank cards. */
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-store:first-child:not(.hero:has(.hero-content)) {
+  --intro-height:220px;
+  --intro-art:url('/assets/logo-360.webp');
+  --intro-art-color:#101c12;
+  --intro-art-position:calc(100% - max(36px, (100vw - 1160px)/2 + 24px)) center;
+  --intro-art-size:210px auto;
+  --intro-shade:linear-gradient(90deg,#07100d 0%,#07100d 48%,#07100d99 72%,#07100d30 100%);
+}
+@media(max-width:900px) {
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container > p {
+    max-width:min(550px,65%)!important;
+  }
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-gallery:first-child:not(.hero:has(.hero-content)) {
+    --intro-art-size:100% auto;
+    --intro-shade:linear-gradient(90deg,#07100df5,#07100dbb 50%,#07100d1f);
+  }
+}
+@media(max-width:620px) {
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) {
+    min-height:0!important;
+    padding:30px 0 28px!important;
+    background:linear-gradient(110deg,#07100d,#101e14)!important;
+  }
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) h1 {
+    font-size:clamp(35px,9vw,48px)!important;
+    margin:8px 0 10px!important;
+  }
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container > p {
+    max-width:100%!important;
+    font-size:15px!important;
+  }
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) + section {
+    padding-top:24px!important;
+  }
+  html body main#jmc-stats > .hero.jmc-preview-intro.intro-stats:first-child:not(.hero:has(.hero-content)) {
+    background:linear-gradient(110deg,#07100d,#101e14)!important;
+  }
+  /* Compact image ribbon beneath the heading; it never competes with the text. */
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:is(.intro-gallery,.intro-world,.intro-news):first-child:not(.hero:has(.hero-content)) {
+    min-height:240px!important;
+    padding:30px 0 100px!important;
+    background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 100px),#07100d9c calc(100% - 60px),#07100d12 100%),var(--intro-art) bottom center/100% auto no-repeat,#07100d!important;
+  }
+}
+@media(forced-colors:active) {
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)),
+  html body main#jmc-stats > .hero.jmc-preview-intro.intro-stats:first-child:not(.hero:has(.hero-content)) {
+    background:Canvas!important;
+    color:CanvasText!important;
+    padding-block:28px!important;
+    min-height:0!important;
+    border-bottom:1px solid CanvasText!important;
+  }
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) :is(h1,p,.kicker,.news-kicker) {
+    color:CanvasText!important;
+  }
+}

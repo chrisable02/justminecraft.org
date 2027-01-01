@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -19,20 +19,20 @@ async function call(who,action,data={},expected=200,origin='https://justminecraf
 }
 const shop={name:'Lumber Yard',description:'Logs',location:'X: 1 Z: 2',category:'Blocks',bulk:true,custom:true,items:[{name:'Oak Logs',item_id:'oak_log',price:1,quantity:64,stock:'out'}]};
 await call(null,'shop.save',shop,401);await call('timeout','shop.save',shop,403);await call('a','shop.save',shop,403,'https://example.com');
-let s=await call('a','shop.save',shop);const listing=s.shops[0],item=listing.items[0];assert.equal(listing.owner,A);assert.equal(item.name,'Oak Logs');
+let s=await call('a','shop.save',shop);const listing=s.shops[0],item=listing.items[0];assert.equal(listing.owner,A);assert.equal(item.name,'Oak Logs');assert.equal(item.stock,'unknown');
 await call('b','shop.save',{...shop,id:listing.id,revision:1},403);
 await call('c','shop.save',{...shop,owner_id:A},403);
 await call('a','request.create',{shop_id:listing.id,item_id:item.id,kind:'restock'},403);
 await call('a','preference',{enabled:true});
-s=await call('b','request.create',{shop_id:listing.id,item_id:item.id,kind:'restock'});let req=s.requests[0];assert.equal(req.status,'open');
+s=await call('b','request.create',{shop_id:listing.id,item_id:item.id,kind:'restock'});let req=s.requests[0];assert.equal(req.status,'open');assert.equal(s.shops[0].items[0].stock,'out');
 await call('b','request.create',{shop_id:listing.id,item_id:item.id,kind:'restock'},409);
 assert.equal((await call('c',null)).requests.length,0);assert.equal((await call(null,null)).requests.length,0);assert.equal((await call('timeout',null)).requests.length,0);
 await call('c','request.status',{id:req.id,status:'completed'},403);
 await call('b','request.status',{id:req.id,status:'completed'},409);
-s=await call('a','request.status',{id:req.id,status:'completed'});assert.equal(s.requests[0].status,'completed');
+s=await call('a','request.status',{id:req.id,status:'completed'});assert.equal(s.requests[0].status,'completed');assert.equal(s.shops[0].items[0].stock,'in');
 await call('b','request.create',{shop_id:listing.id,item_id:item.id,kind:'bulk',quantity:128,note:'Logs please'});
 await call('b','request.create',{shop_id:listing.id,kind:'custom',item_name:'Tools',quantity:3,note:'Silk touch'});
-s=await call('a','shop.save',{...shop,id:listing.id,revision:1,items:[{...shop.items[0],id:item.id,stock:'in'}]});assert.equal(s.shops[0].revision,2);assert.equal(s.shops[0].items[0].stock,'in');
+s=await call('a','shop.save',{...shop,id:listing.id,revision:3,items:[{...shop.items[0],id:item.id,stock:'out',price:4,quantity:1728,quantity_unit:1728}]});assert.equal(s.shops[0].revision,4);assert.equal(s.shops[0].items[0].stock,'in');assert.equal(s.shops[0].items[0].quantity_unit,1728);assert.ok(s.updates.some(x=>x.summary.includes('pricing updated')));
 await call('a','shop.save',{...shop,id:listing.id,revision:1},409);
 s=await call('owner','shop.save',{...shop,name:'Second Shop',owner_id:A});const assigned=s.shops.find(x=>x.name==='Second Shop');assert.equal(assigned.owner,A);assert.equal(assigned.owner_name,'Shop Owner');assert.equal(sql.prepare('SELECT count(*) AS n FROM moderation').get().n,1);
 s=await call('a','shop.save',{...shop,name:'Player Edited',id:assigned.id,revision:1,items:[{...shop.items[0],id:assigned.items[0].id}]});assert.equal(s.shops.find(x=>x.id===assigned.id).name,'Player Edited');

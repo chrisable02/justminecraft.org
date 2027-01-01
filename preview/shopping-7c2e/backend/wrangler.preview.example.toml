@@ -23,3 +23,7 @@ service = "jmc-auth"
 # Keep delivery OFF for preview. Enable only in a reviewed release config.
 # [triggers]
 # crons = ["*/5 * * * *"]
+# Create a separate private R2 bucket for this preview before deployment.
+[[r2_buckets]]
+binding = "SHOP_IMAGES"
+bucket_name = "jmc-shopping-preview-images"

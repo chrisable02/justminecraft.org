@@ -179,7 +179,7 @@ if(menu){
    if(!events.length)append('p','No upcoming events you have RSVP’d to.');
    for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
   }
-  append('h3','Shopping');toggle('shop-updates','Shop Updates');append('p','Restock requests and bulk or custom orders for shops you own.');append('p','Preview settings only. No real notifications are sent.','notificationDate');
+  append('h3','Shopping');toggle('shop-updates','Shop Updates');append('p','Out of stock reports and custom or bulk orders for shops you own.');append('p','Preview settings only. No real notifications are sent.','notificationDate');
   if(targets.size){const off=append('button','Turn Off All Notifications','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
   append('p','You can turn notifications off at any time.','notificationDate');
  }

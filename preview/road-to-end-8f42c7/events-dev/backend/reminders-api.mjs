@@ -1,5 +1,5 @@
 import {CATEGORIES} from './notification-categories.mjs';
-import {remindersConfigured,verifyReminderBot} from './reminders.mjs';
+import {remindersConfigured,verifyReminderBot,scheduledTestStatus} from './reminders.mjs';
 const db=(env,s,...args)=>env.EVENTS_DB.prepare(s).bind(...args);
 const first=(env,s,...args)=>db(env,s,...args).first();
 const all=async(env,s,...args)=>(await db(env,s,...args).all()).results;
@@ -9,7 +9,7 @@ export async function reminderState(env,a,staff){
  const settings=await first(env,'SELECT * FROM reminder_settings WHERE id=1');
  const rows=await all(env,'SELECT target FROM reminder_preferences WHERE account_id=?',a.id);
  const r={categoriesVersion:2,enabled:!!settings.enabled,configured:remindersConfigured(env),targets:rows.map(r=>r.target),longMinutes:settings.long_minutes,shortMinutes:settings.short_minutes,votingMinutes:settings.voting_minutes};
- if(staff&&a.isStaff){const runtime=await first(env,'SELECT last_run,last_status FROM reminder_runtime WHERE id=1');r.admin={canTest:true,revision:settings.revision,lastRun:runtime.last_run,lastStatus:runtime.last_status}}
+ if(staff&&a.isStaff&&a.id==='439974580665188363'){const runtime=await first(env,'SELECT last_run,last_status FROM reminder_runtime WHERE id=1');r.admin={canTest:true,canScheduleTest:true,scheduledTest:await scheduledTestStatus(env,a,()=>{}),revision:settings.revision,lastRun:runtime.last_run,lastStatus:runtime.last_status}}
  return r
 }
 export async function changeReminder(env,a,b,check){
@@ -38,7 +38,8 @@ export async function changeReminderSettings(env,a,b,check){
  check(valid(b.longMinutes,60,10080)&&valid(b.shortMinutes,5,60)&&b.longMinutes>b.shortMinutes&&valid(b.votingMinutes,5,1440)&&valid(b.revision,1,Number.MAX_SAFE_INTEGER),'Invalid reminder times.');
  if(b.enabled)check(await verifyReminderBot(env),'Could not verify the configured JMC bot and server. Delivery remains unchanged.',409);
  const r=await run(env,'UPDATE reminder_settings SET enabled=?,long_minutes=?,short_minutes=?,voting_minutes=?,revision=revision+1 WHERE id=1 AND revision=?',+b.enabled,b.longMinutes,b.shortMinutes,b.votingMinutes,b.revision);
- check(r.meta.changes===1,'Reminder settings changed. Refresh and try again.',409)
+ check(r.meta.changes===1,'Reminder settings changed. Refresh and try again.',409);
+ if(!b.enabled)await run(env,"UPDATE reminder_deliveries SET status='skipped' WHERE account_id=? AND kind='test' AND target='owner' AND slot='scheduled' AND status='retry' AND EXISTS(SELECT 1 FROM reminder_settings WHERE id=1 AND enabled=0)",a.id)
 }
 
 

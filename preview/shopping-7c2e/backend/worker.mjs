@@ -1,5 +1,5 @@
 const SITE='https://justminecraft.org',HOST='auth.justminecraft.org',PREFIX='/preview/shopping-7c2e/api/';
-const cats=['Blocks','Food & Farming','Redstone','Tools & Armor','Enchantments','Materials','Decorations','Other'];
+const cats=['Blocks','Food & Farming','Redstone','Tools & Armor','Enchantments','Materials','Decorations','Other','Services'];
 const stocks=['in','low','out','unknown'];
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const snow=/^\d{15,22}$/;
@@ -35,14 +35,15 @@ async function getShop(env,x){const s=await first(env,'SELECT * FROM shops WHERE
 async function state(env,a){
  // Read public inventory and only the requester's or shop owner's request history.
  const rs=await env.SHOP_DB.batch([
-  db(env,'SELECT id,owner,owner_name,name,description,location,category,bulk,custom,revision,updated FROM shops WHERE removed=0 ORDER BY updated DESC,id LIMIT 300'),
-  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.stock FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 ORDER BY i.name,i.id'),
+  db(env,'SELECT id,owner,owner_name,name,description,location,category,bulk,custom,revision,updated,created FROM shops WHERE removed=0 ORDER BY updated DESC,id LIMIT 300'),
+  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.stock,i.type,i.unit FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 ORDER BY i.name,i.id'),
   db(env,'SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>\'\' AND (r.requester=? OR s.owner=?) ORDER BY r.created DESC LIMIT 300',a?.canPost?a.id:'',a?.id||'',a?.id||''),
-  db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||'')
+  db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||''),
+  db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 ORDER BY u.created DESC,u.id LIMIT 5')
  ]);
- const [shops,items,requests,prefs]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,bulk:!!s.bulk,custom:!!s.custom,items:[]}]));
+ const [shops,items,requests,prefs,updates]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,bulk:!!s.bulk,custom:!!s.custom,items:[]}]));
  for(const item of items){const s=map.get(item.shop_id);if(s){const {shop_id,...rest}=item;s.items.push(rest)}}
- return {account:a,shops:[...map.values()],requests,preference:!!prefs[0]?.enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
+ return {account:a,shops:[...map.values()],requests,updates,preference:!!prefs[0]?.enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
 }
 async function eligibleMember(env,member,roles){
  const allowed=roles.find(r=>norm(r.name)==='whitelisted'),timeoutIds=roles.filter(r=>['timeout','timedout'].includes(norm(r.name))).map(r=>r.id);
@@ -72,25 +73,33 @@ async function saveShop(env,a,b){
   assigned={id:b.owner_id,name:String(member.nick||member.user.global_name||member.user.username||'Member').slice(0,100)};
  }
  const shopId=old?.id||crypto.randomUUID(),revision=(old?.revision||0)+1,t=now(),mutation=crypto.randomUUID();
- const name=text(b.name,70,1),description=text(b.description,500,1),location=text(b.location,120,1),category=option(b.category,cats),bulk=bool(b.bulk),custom=bool(b.custom);
- check(Array.isArray(b.items)&&b.items.length>=1&&b.items.length<=40,'Add between 1 and 40 items.');
- const existing=old?await all(env,'SELECT id FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
+ const name=text(b.name,70,1),description=text(b.description,500,1),location=text(b.location,120,1),category=option(b.category,cats),bulk=bool(b.bulk||b.custom),custom=bulk;
+ check(Array.isArray(b.items)&&b.items.length>=1&&b.items.length<=200,'Add between 1 and 200 listings.');
+ const existing=old?await all(env,'SELECT id,name,stock,type FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
  for(const i of b.items){
   const itemId=i.id?id(i.id):crypto.randomUUID();check(!i.id||valid.has(itemId),'Invalid item ID.');check(!seen.has(itemId),'Duplicate item ID.');seen.add(itemId);
   const minecraft=text(i.item_id,100);check(!minecraft||/^[a-z0-9_]+$/.test(minecraft),'Invalid Minecraft item ID.');
-  items.push({id:itemId,name:text(i.name,90,1),item_id:minecraft,price:int(i.price,0,100000),quantity:int(i.quantity,1,100000),stock:option(i.stock,stocks)})
+  const type=option(i.type||'item',['item','service']),unit=type==='service'?option(i.unit,['Quote','Fixed Price','per hour','per trip','per visit','per project']):'';
+  items.push({id:itemId,name:text(i.name,90,1),item_id:type==='service'?'':minecraft,price:type==='service'&&unit==='Quote'?0:int(i.price,0,100000),quantity:type==='service'?1:int(i.quantity,1,100000),stock:option(i.stock,stocks),type,unit})
  }
  const statements=[];
  if(old){
   statements.push(db(env,'UPDATE shops SET name=?,description=?,location=?,category=?,bulk=?,custom=?,owner_name=?,revision=?,mutation=?,updated=? WHERE id=? AND owner=? AND removed=0 AND revision=?',name,description,location,category,bulk,custom,assigned.name,revision,mutation,t,shopId,assigned.id,old.revision));
  }else{
-  statements.push(db(env,'INSERT INTO shops(id,owner,owner_name,name,description,location,category,bulk,custom,revision,mutation,updated) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10 AND (SELECT COUNT(*) FROM shops WHERE removed=0)<300',shopId,assigned.id,assigned.name,name,description,location,category,bulk,custom,revision,mutation,t,assigned.id));
+  statements.push(db(env,'INSERT INTO shops(id,owner,owner_name,name,description,location,category,bulk,custom,revision,mutation,updated,created) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10 AND (SELECT COUNT(*) FROM shops WHERE removed=0)<300',shopId,assigned.id,assigned.name,name,description,location,category,bulk,custom,revision,mutation,t,t,assigned.id));
  }
  // Only the mutation that successfully changed the shop can write its items.
  const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND owner=? AND revision=? AND mutation=? AND removed=0)';
  const args=[shopId,assigned.id,revision,mutation];
  statements.push(db(env,'UPDATE items SET removed=1 WHERE shop_id=? AND '+guard,shopId,...args));
- for(const i of items)statements.push(db(env,'INSERT INTO items(id,shop_id,name,item_id,price,quantity,stock,removed) SELECT ?,?,?,?,?,?,?,0 WHERE '+guard+' ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,stock=excluded.stock,removed=0 WHERE items.shop_id=excluded.shop_id',i.id,shopId,i.name,i.item_id,i.price,i.quantity,i.stock,...args));
+ // A single set-based upsert keeps large catalogs well below D1 statement/binding limits.
+ statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,quantity,stock,type,unit,removed)
+ SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.quantity'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),0
+ FROM json_each(?) WHERE ${guard}
+ ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,stock=excluded.stock,type=excluded.type,unit=excluded.unit,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
+ const prior=new Map(existing.map(i=>[i.id,i])),changed=items.filter(i=>prior.has(i.id)&&prior.get(i.id).stock!==i.stock),added=items.filter(i=>!prior.has(i.id)).length,removed=existing.filter(i=>!seen.has(i.id)).length;
+ const summary=old?[...changed.slice(0,3).map(i=>i.name+' – '+(i.type==='service'?{in:'available',low:'limited',out:'unavailable',unknown:'not checked'}:{in:'in stock',low:'low stock',out:'out of stock',unknown:'not checked'})[i.stock]),...(changed.length>3?[(changed.length-3)+' more stock changes']:[]),...(added?[added+' new listing'+(added===1?'':'s')]:[]),...(removed?[removed+' removed']:[])].join(' · '):'New shop listed.';
+ if(summary)statements.push(db(env,'INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),shopId,old?'stock':'new',summary,t,...args));
  statements.push(db(env,"UPDATE requests SET status='cancelled',updated=? WHERE shop_id=? AND status IN('open','accepted') AND item_id IN(SELECT id FROM items WHERE shop_id=? AND removed=1) AND "+guard,t,shopId,shopId,...args));
  if(a.canManage&&assigned.id!==a.id)statements.push(db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,old?'shop.edit_for_member':'shop.create_for_member',shopId,t,...args));
  const r=await env.SHOP_DB.batch(statements);check(r[0].meta.changes===1,old?'Shop changed. Refresh and try again.':'Shop limit reached.',409)
@@ -102,11 +111,11 @@ async function removeShop(env,a,b){
 }
 async function createRequest(env,a,b){
  requirePost(a);const s=await getShop(env,b.shop_id);check(s.owner!==a.id,'You cannot request items from your own shop.',403);
- const kind=option(b.kind,['restock','bulk','custom']);check(kind!=='bulk'||s.bulk,'Bulk orders are disabled.');check(kind!=='custom'||s.custom,'Custom orders are disabled.');
- let item=null,itemName;if(kind!=='custom'){item=await first(env,'SELECT * FROM items WHERE id=? AND shop_id=? AND removed=0',id(b.item_id),s.id);check(item,'Item not found.',404);itemName=item.name}else itemName=text(b.item_name,90,1);
+ const kind=option(b.kind,['restock','bulk','custom']);check(kind==='restock'||s.bulk||s.custom,'Custom / bulk orders are disabled.');
+ let item=null,itemName;if(kind!=='custom'){item=await first(env,'SELECT * FROM items WHERE id=? AND shop_id=? AND removed=0',id(b.item_id),s.id);check(item,'Item not found.',404);check(kind!=='restock'||item.type!=='service','Services cannot be restocked.');itemName=item.name}else itemName=text(b.item_name,90,1);
  const quantity=kind==='restock'?0:int(b.quantity,1,100000),note=kind==='restock'?'':text(b.note,600),requestId=crypto.randomUUID(),t=now();
  // Limit duplicate restocks and order spam atomically at insertion. Ownership and visibility are rechecked.
- const sql="INSERT OR IGNORE INTO requests(id,shop_id,item_id,item_name,shop_name,requester,requester_name,kind,quantity,note,status,created,updated) SELECT ?,?,?,?,?,?,?,?,?,?,'open',?,? WHERE EXISTS(SELECT 1 FROM shops WHERE id=? AND owner<>? AND removed=0 AND (?<>'bulk' OR bulk=1) AND (?<>'custom' OR custom=1)) AND (? IS NULL OR EXISTS(SELECT 1 FROM items WHERE id=? AND shop_id=? AND removed=0)) AND (SELECT COUNT(*) FROM requests WHERE requester=? AND created>?)<20 AND (SELECT COUNT(*) FROM requests WHERE requester=? AND shop_id=? AND status IN('open','accepted'))<10";
+ const sql="INSERT OR IGNORE INTO requests(id,shop_id,item_id,item_name,shop_name,requester,requester_name,kind,quantity,note,status,created,updated) SELECT ?,?,?,?,?,?,?,?,?,?,'open',?,? WHERE EXISTS(SELECT 1 FROM shops WHERE id=? AND owner<>? AND removed=0 AND (?='restock' OR bulk=1 OR custom=1) AND (?='restock' OR bulk=1 OR custom=1)) AND (? IS NULL OR EXISTS(SELECT 1 FROM items WHERE id=? AND shop_id=? AND removed=0)) AND (SELECT COUNT(*) FROM requests WHERE requester=? AND created>?)<20 AND (SELECT COUNT(*) FROM requests WHERE requester=? AND shop_id=? AND status IN('open','accepted'))<10";
  const results=await env.SHOP_DB.batch([db(env,sql,requestId,s.id,item?.id||null,itemName,s.name,a.id,a.name,kind,quantity,note,t,t,s.id,a.id,kind,kind,item?.id||null,item?.id||null,s.id,a.id,t-86400000,a.id,s.id),
  db(env,"INSERT INTO deliveries(request_id,account_id,created,updated) SELECT ?,?,?,? WHERE ?=1 AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM preferences WHERE account_id=? AND enabled=1)",requestId,s.owner,t,t,+(env.DELIVERY_ENABLED==='true'),requestId,s.owner)]);
  check(results[0].meta.changes===1,'Request already pending, shop changed, or request limit reached.',409)
@@ -119,7 +128,7 @@ async function requestStatus(env,a,b){
  const rr=await run(env,'UPDATE requests SET status=?,updated=? WHERE id=? AND status=?',status,now(),rid,r.status);check(rr.meta.changes===1,'Request changed.',409)
 }
 async function action(request,env,a){
- const raw=await request.text();check(raw.length<=65536,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
+ const raw=await request.text();check(raw.length<=196608,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
  switch(b.action){
  case 'shop.save':await saveShop(env,a,b);break;
  case 'shop.remove':await removeShop(env,a,b);break;
@@ -149,7 +158,7 @@ async function deliver(env){
    const pref=await first(env,'SELECT enabled FROM preferences WHERE account_id=?',j.account_id);if(!pref?.enabled)throw Error('Opted out');
    const dm=await discord(env,'/users/@me/channels',{recipient_id:j.account_id});if(dm.type!==1||!snow.test(dm.id)||dm.recipients?.length!==1||dm.recipients[0]?.id!==j.account_id)throw Error('Wrong recipient');
    const current=await first(env,"SELECT r.status,p.enabled FROM requests r JOIN preferences p ON p.account_id=? JOIN shops s ON s.id=r.shop_id WHERE r.id=? AND s.removed=0 AND s.owner=?",j.account_id,j.request_id,j.account_id);if(!current?.enabled||current.status!=='open')throw Error('No longer eligible');
-   const kind=j.kind==='restock'?'Restock request':j.kind==='bulk'?'Bulk order request':'Custom order request';
+   const kind=j.kind==='restock'?'Restock request':'Custom / bulk order request';
    // Neutralize mentions and markdown from player text; no private order note in Discord.
    const clean=s=>String(s).replace(/[\x00-\x1f\x7f]/g,' ').replace(/[@<>*_`~|\\]/g,'');
    await discord(env,'/channels/'+dm.id+'/messages',{content:'**JMC Shop Updates**\n'+kind+' for '+clean(j.shop_name)+': '+clean(j.item_name)+(j.quantity?' × '+j.quantity:'')+'.\nView your requests: '+SITE+'/preview/shopping-7c2e/shopping/?tab=mine\nManage notifications: '+SITE+'/preview/shopping-7c2e/#notifications',allowed_mentions:{parse:[]},nonce:j.request_id.replace(/-/g,'').slice(0,24),enforce_nonce:true});outcome='sent'
@@ -163,7 +172,7 @@ export default {
    if(request.method==='OPTIONS'){check(origin===SITE,'Forbidden origin.',403);return new Response(null,{status:204,headers})}
    if(request.method==='GET'&&route==='state')return json(await state(env,await session(request,env)));
    if(request.method==='GET'&&route==='members')return await searchMembers(env,await session(request,env),url);
-   if(request.method==='POST'&&route==='action'){check(origin===SITE,'Forbidden origin.',403);check(request.headers.get('Content-Type')?.split(';')[0]==='application/json','JSON required.',415);check(Number(request.headers.get('Content-Length')||0)<=65536,'Request too large.',413);return await action(request,env,await session(request,env))}
+   if(request.method==='POST'&&route==='action'){check(origin===SITE,'Forbidden origin.',403);check(request.headers.get('Content-Type')?.split(';')[0]==='application/json','JSON required.',415);check(Number(request.headers.get('Content-Length')||0)<=196608,'Request too large.',413);return await action(request,env,await session(request,env))}
    throw new Failure(404,'Not found.');
   }catch(e){if(e instanceof Failure)return json({error:e.message},e.status);console.error('Shopping API error',e?.name);return json({error:'Shopping is temporarily unavailable.'},503)}
  },

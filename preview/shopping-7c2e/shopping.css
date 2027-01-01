@@ -6,3 +6,29 @@ html{overflow-y:scroll;scrollbar-gutter:stable}body{margin:0;background:#07100d;
 @media(max-width:420px){.item-mini{flex-wrap:wrap}.item-mini .item-name{flex:1 1 100%}.item-mini .price{margin-left:33px}}
 .market-tabs button[hidden]{display:none!important}
 @media(max-width:620px){.market-tabs{gap:8px;flex-wrap:wrap;justify-content:flex-start}.market-tabs button{padding:10px 4px}}
+/* Compact catalog and activity panels use the shared JMC control tokens. */
+.market {--green:var(--jmc-accent-text,#c4ff70);--panel:#0e1a14;--line:#283b32}
+.market .shop-card,.market .highlight-panel,.market .search-panel,.market .request-card,.market .empty-market{border-radius:var(--jmc-card-radius,18px)}
+.market-highlights{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 28px}
+.highlight-panel{background:var(--panel);border:1px solid var(--line);padding:17px;min-width:0}
+.highlight-panel .section-head{margin:0 0 10px}
+.highlight-panel .section-head h2{font-size:19px}
+.highlight-row{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 4px;border:0;border-top:1px solid #283b32;background:none;color:#e9f1e9;cursor:pointer}
+.highlight-row:hover .highlight-title strong{color:var(--green)}
+.highlight-title{display:grid;min-width:0;flex:1;gap:1px;overflow-wrap:anywhere}
+.highlight-title strong{font-weight:700;font-size:14px}
+.highlight-title small,.highlight-date{color:#a5b5ab;font-size:12px}.highlight-date{white-space:nowrap}
+.update-dot{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#a4ed5718;color:#a4ed57;font-weight:800;flex-shrink:0}
+#market-dialog .catalog-actions{display:flex;justify-content:flex-end;margin:12px 0}
+#market-dialog .catalog-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:center;gap:12px}
+#market-dialog .catalog-controls label{margin:6px 0}
+#market-dialog .pagination{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#market-dialog .pagination small{text-align:center}
+#market-dialog details.order-editor{padding:0}
+#market-dialog details.order-editor[hidden],#market-dialog label[hidden]{display:none!important}
+#market-dialog .item-summary{cursor:pointer;padding:12px;list-style-position:inside;overflow-wrap:anywhere}
+#market-dialog .item-summary small{float:right;margin-left:12px}
+#market-dialog .editor-fields{padding:0 12px 12px;border-top:1px solid #283b32}
+#market-dialog .editor-list{margin-bottom:12px}
+@media(max-width:700px){.market-highlights{grid-template-columns:1fr}.highlight-panel{padding:14px}#market-dialog .catalog-controls{grid-template-columns:1fr;gap:0}#market-dialog .catalog-actions button{width:100%}.highlight-panel .section-head h2{font-size:18px}}
+@media(max-width:430px){#market-dialog .item-summary small{float:none;display:block;margin-left:20px}.highlight-row{gap:7px}.highlight-date{font-size:11px}}

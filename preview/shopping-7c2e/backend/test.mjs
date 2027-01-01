@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -39,5 +39,10 @@ s=await call('a','shop.save',{...shop,name:'Player Edited',id:assigned.id,revisi
 await call('c','shop.remove',{id:assigned.id,revision:2},403);
 await call('owner','shop.remove',{id:assigned.id,revision:2});
 assert.equal((await call(null,null)).shops.length,1);assert.equal(sql.prepare('SELECT count(*) AS n FROM deliveries').get().n,0);assert.equal(botCalls,2);
+const big={...shop,name:'Large Catalog',items:Array.from({length:110},(_,k)=>({name:'Item '+k,item_id:'oak_log',price:2,quantity:64,stock:'in'})).concat([{name:'Terraforming',type:'service',unit:'Quote',item_id:'',price:0,quantity:1,stock:'in'}])};
+s=await call('a','shop.save',big);const large=s.shops.find(x=>x.name==='Large Catalog');assert.equal(large.items.length,111);assert.ok(s.updates.some(x=>x.kind==='new'&&x.shop_id===large.id));
+const service=large.items.find(x=>x.type==='service');assert.equal(service.unit,'Quote');await call('b','request.create',{shop_id:large.id,item_id:service.id,kind:'restock'},400);await call('b','request.create',{shop_id:large.id,item_id:service.id,kind:'bulk',quantity:1,note:'Terraform my island'});
+s=await call('a','shop.save',{...big,id:large.id,revision:1,items:large.items.map(i=>({...i,stock:i.id===service.id?'out':i.stock}))});assert.equal(s.shops.find(x=>x.id===large.id).items.length,111);assert.ok(s.updates.some(x=>x.kind==='stock'&&x.summary.includes('Terraforming')));
+assert.equal(s.shops.find(x=>x.id===large.id).created,large.created);
 globalThis.fetch=realFetch;
 console.log('Passed ownership, delegated listings, role gates, origin, request deduplication, private history, inventory revisions, moderation and preview delivery checks.');

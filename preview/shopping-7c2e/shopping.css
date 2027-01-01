@@ -276,3 +276,19 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 #market-dialog .archived-notice{background:#202830;border-color:#56636f}
 #market-dialog .archived-notice p{color:#c4cdd4}
 #market-dialog .badge.archived{background:#292f38;border-color:#6e7682;color:#c5c9d5}
+
+/* Compact council news on Browse Shops. Successful changes are announced to assistive technology only. */
+.market #market-status.market-status-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.market .council-summary{display:grid;gap:14px;align-items:stretch;padding:18px 22px}
+.market .council-summary-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.market .council-summary-head h2{margin:0;font-size:21px}
+.market .council-summary-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.market .council-summary-card{min-width:0;background:#0a1510;border:1px solid #ffffff13;border-radius:9px;padding:14px;display:flex;flex-direction:column;gap:7px}
+.market .council-summary-card h3{font-size:15px;line-height:1.4}
+.market .council-summary-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.market .council-summary-label small{font-size:11px;white-space:nowrap;flex:none}
+.market .council-summary-excerpt{font-size:13px;margin:0;line-height:1.45;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.market .council-summary-link{border:0;background:none;color:var(--green);font:inherit;font-weight:700;font-size:13px;text-align:left;padding:0;cursor:pointer;align-self:flex-start;min-width:0;overflow-wrap:anywhere}
+.market .council-summary-link:hover{text-decoration:underline}
+.market .council-summary-post+.council-summary-post{border-top:1px solid #ffffff12;padding-top:8px}
+@media(max-width:740px){.market .council-summary{padding:14px;gap:10px}.market .council-summary-head{flex-wrap:wrap}.market .council-summary-head .market-button{width:auto}.market .council-summary-grid{grid-template-columns:minmax(0,1fr);gap:8px}.market .council-summary-label{flex-wrap:wrap}.market .council-summary-label small{white-space:normal}}

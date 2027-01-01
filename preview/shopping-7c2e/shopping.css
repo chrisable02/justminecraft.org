@@ -164,3 +164,18 @@ html body #market-dialog .shop-editor-actions>button.primary:hover{background:#a
  #market-dialog .shop-editor-form .item-summary small{grid-column:2;grid-row:2;text-align:left}
  #market-dialog .shop-editor-form .catalog-controls{grid-template-columns:minmax(0,1fr)}
 }
+.market .wanted-section{margin-top:32px;padding:18px;border:1px solid #365143;border-radius:12px;background:#15251b}
+.market .wanted-section>.section-head{margin:0 0 8px}
+.market .wanted-section>p{margin:0 0 12px;font-size:14px}
+.market .wanted-list{display:grid;gap:1px}
+.market .wanted-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid #304537;min-width:0}
+.market .wanted-detail{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.market .wanted-detail .item-name{font-weight:700}
+.market .wanted-note{margin:0;font-size:14px;white-space:pre-wrap}
+.market .wanted-offers{color:#b4df90}
+.market .wanted-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex-shrink:0}
+.market .wanted-more{margin-top:12px}
+.market .wanted-empty{padding-top:10px;border-top:1px solid #304537}
+#market-dialog .wanted-suggestions:not(:empty){padding:12px;border:1px solid #365143;border-radius:8px;background:#14241a;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#market-dialog .wanted-suggestions strong,#market-dialog .wanted-suggestions p{width:100%;margin:0}
+@media(max-width:600px){.market .wanted-section{padding:14px}.market .wanted-row{align-items:flex-start;flex-direction:column}.market .wanted-actions{justify-content:flex-start}.market .wanted-section>.section-head{gap:6px;flex-wrap:wrap}}

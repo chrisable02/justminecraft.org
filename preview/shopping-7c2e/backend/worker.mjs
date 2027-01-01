@@ -48,12 +48,14 @@ async function state(env,a){
   db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 AND '+visible+' ORDER BY i.sort_order,i.name,i.id',...vis),
   db(env,`SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>'' AND (r.requester=? OR ${ownership()}) ORDER BY r.created DESC LIMIT 300`,a?.canPost?a.id:'',a?.id||'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||''),
-  db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 AND s.draft=0 ORDER BY u.created DESC,u.id LIMIT 5'),db(env,'SELECT co.* FROM shop_coowners co JOIN shops s ON s.id=co.shop_id WHERE s.removed=0 AND '+visible+' ORDER BY co.account_name,co.account_id',...vis)
+  db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 AND s.draft=0 ORDER BY u.created DESC,u.id LIMIT 5'),db(env,'SELECT co.* FROM shop_coowners co JOIN shops s ON s.id=co.shop_id WHERE s.removed=0 AND '+visible+' ORDER BY co.account_name,co.account_id',...vis),
+  db(env,"SELECT id,requester_name,item_id,quantity,quantity_unit,price,note,status,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
+  db(env,"SELECT o.listing_id,o.account_name,o.account_id=? AS mine FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE w.status='open' AND w.expires>? AND ?<>'' AND (w.requester=? OR o.account_id=?) ORDER BY o.created",authorized,now(),authorized,authorized,authorized)
  ]);
- const [shops,items,requests,prefs,updates,coowners]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
+ const [shops,items,requests,prefs,updates,coowners,wanted,offers]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
  for(const co of coowners){const shop=map.get(co.shop_id);if(shop)shop.coowners.push({id:co.account_id,name:co.account_name})}
  for(const item of items){const s=map.get(item.shop_id);if(s){const {shop_id,...rest}=item;s.items.push(rest)}}
- return {account:a,shops:[...map.values()],requests,updates,preference:!!prefs[0]?.enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
+ return {account:a,shops:[...map.values()],requests,updates,wanted:wanted.map(w=>({...w,name:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
 }
 async function eligibleMember(env,member,roles){
  const allowed=roles.find(r=>norm(r.name)==='whitelisted'),timeoutIds=roles.filter(r=>['timeout','timedout'].includes(norm(r.name))).map(r=>r.id);
@@ -190,9 +192,39 @@ async function requestStatus(env,a,b){
  if(r.kind==='restock'&&status==='completed'){await restockItem(env,a,{shop_id:r.shop_id,item_id:r.item_id});return}
  const rr=await run(env,`UPDATE requests SET status=?,updated=? WHERE id=? AND status=? AND (?='cancelled' AND requester=? OR ?<>'cancelled' AND EXISTS(SELECT 1 FROM shops s WHERE s.id=requests.shop_id AND s.removed=0 AND ${ownership()}))`,status,now(),rid,r.status,status,a.id,status,a.id,a.id);check(rr.meta.changes===1,'Request changed.',409)
 }
+async function wantedAction(env,a,b){
+ requirePost(a);const t=now();
+ if(b.action==='wanted.create'){
+  const item=text(b.item_id,100,1);check(itemNameFor(item),'Select a Minecraft item.');
+  const unit=qtyUnit(b.quantity_unit),quantity=qty(b.quantity,unit),price=int(b.price,0,100000),note=text(b.note,240);
+  const r=await run(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,quantity,quantity_unit,price,note,created,expires)
+   SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND status='open' AND expires>?)<3
+   AND (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND created>?)<10
+   AND NOT EXISTS(SELECT 1 FROM wanted_listings WHERE requester=? AND item_id=? AND status='open' AND expires>?)
+   AND (SELECT COUNT(*) FROM wanted_listings WHERE status='open' AND expires>?)<300`,
+   crypto.randomUUID(),a.id,a.name,item,quantity,unit,price,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,item,t,t);
+  check(r.meta.changes===1,'Limit reached or an active request for this item already exists.',409);
+ }else if(b.action==='wanted.close'){
+  const status=option(b.status,['fulfilled','cancelled']);
+  const r=await run(env,"UPDATE wanted_listings SET status=? WHERE id=? AND requester=? AND status='open' AND expires>?",status,id(b.id),a.id,t);
+  check(r.meta.changes===1,'Only the requester can close an active listing.',409);
+ }else if(b.action==='wanted.offer'){
+  check(typeof b.enabled==='boolean','Invalid setting.');
+  const key=id(b.id),listing=await first(env,"SELECT requester FROM wanted_listings WHERE id=? AND status='open' AND expires>?",key,t);
+  check(listing&&listing.requester!==a.id,'Choose another player’s active request.',409);
+  if(!b.enabled){await run(env,'DELETE FROM wanted_offers WHERE listing_id=? AND account_id=?',key,a.id);return}
+  const r=await run(env,`INSERT INTO wanted_offers(listing_id,account_id,account_name,created)
+   SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM wanted_listings WHERE id=? AND requester<>? AND status='open' AND expires>?)
+   AND (SELECT COUNT(*) FROM wanted_offers WHERE listing_id=?)<20
+   AND (SELECT COUNT(*) FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE o.account_id=? AND w.status='open' AND w.expires>?)<10
+   ON CONFLICT(listing_id,account_id) DO NOTHING`,key,a.id,a.name,t,key,a.id,t,key,a.id,t);
+  check(r.meta.changes===1,'Already offered or active offer limit reached.',409);
+ }else throw new Failure(400,'Unknown action.');
+}
 async function action(request,env,a){
  const raw=await request.text();check(raw.length<=196608,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
  switch(b.action){
+ case 'wanted.create':case 'wanted.close':case 'wanted.offer':await wantedAction(env,a,b);break;
  case 'shop.save':await saveShop(env,a,b);break;
  case 'shop.transfer':await transferShop(env,a,b);break;
  case 'shop.remove':await removeShop(env,a,b);break;

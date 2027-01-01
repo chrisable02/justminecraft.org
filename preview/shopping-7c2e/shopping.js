@@ -34,6 +34,8 @@ function seed(){return {shops:structuredClone(examples),requests:[],prefs:{},upd
 let local;
 try{local=JSON.parse(localStorage.getItem(key))||JSON.parse(localStorage.getItem('jmc-shopping-demo-v2'))||seed();if(!Array.isArray(local.shops)||!Array.isArray(local.requests))local=seed();local.updates??=[];local.prefs??={};for(const shop of local.shops){shop.photos??=[];for(const item of shop.items){item.quantity_unit??=unitFor(item);if(item.type!=='service'&&item.stock==='low')item.stock='unknown';if(item.type!=='service'&&item.stock==='in'&&!localStorage.getItem(key))item.stock='unknown'}}local.updates=local.updates.filter(u=>!u.summary.includes('running low'));for(const r of local.requests)r.quantity_unit??=unitFor(r)}catch{local=seed()}
 const QA_ROLE=['buyer','owner','coowner','manager','guest'].includes(new URLSearchParams(location.search).get('demo'))?new URLSearchParams(location.search).get('demo'):null;
+local.wanted??=[];
+let wantedExpanded=false;
 let role=QA_ROLE||'guest',previewIdentity=null,account=null,serverAccount=null,state={shops:[],requests:[]},tab=new URLSearchParams(location.search).get('tab')==='mine'?'mine':'browse',category='All',search='',busy=false,viewed=null;
 const content=$('#market-content'),dialog=$('#market-dialog'),body=$('#dialog-body'),status=$('#market-status');
 const marketId=()=>crypto.randomUUID();
@@ -48,7 +50,7 @@ function ownerNames(s){return [s.owner_name,...(s.coowners||[]).map(x=>x.name)].
 function canAct(){if(account?.canPost)return true;message('Log in with a whitelisted JMC account.',true);return false}
 function message(s,error=false){status.textContent=s;status.className=error?'error':''}
 function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{message('Browser storage is unavailable. Changes will last until you close this page.',true)}}
-function demoState(){account=previewIdentity&&!QA_ROLE?{...previewIdentity,canManage:previewIdentity.canManage&&window.jmcStaffView===true}:role==='guest'?null:{id:role==='owner'?P:role==='manager'?M:role==='coowner'?O:B,name:role==='owner'?'Example Shopkeeper':role==='manager'?'Chrisable (Preview)':role==='coowner'?'Example Merchant':'Example Shopper',canPost:true,canManage:role==='manager'};state={shops:local.shops.filter(s=>!s.draft||owner(s)||account?.canManage),requests:account?local.requests.filter(r=>r.requester===account.id||owner(local.shops.find(s=>s.id===r.shop_id))):[],updates:(local.updates||[]).filter(u=>local.shops.some(s=>s.id===u.shop_id&&!s.draft)),preference:!!local.prefs?.[account?.id]};return state}
+function demoState(){account=previewIdentity&&!QA_ROLE?{...previewIdentity,canManage:previewIdentity.canManage&&window.jmcStaffView===true}:role==='guest'?null:{id:role==='owner'?P:role==='manager'?M:role==='coowner'?O:B,name:role==='owner'?'Example Shopkeeper':role==='manager'?'Chrisable (Preview)':role==='coowner'?'Example Merchant':'Example Shopper',canPost:true,canManage:role==='manager'};state={shops:local.shops.filter(s=>!s.draft||owner(s)||account?.canManage),requests:account?local.requests.filter(r=>r.requester===account.id||owner(local.shops.find(s=>s.id===r.shop_id))):[],updates:(local.updates||[]).filter(u=>local.shops.some(s=>s.id===u.shop_id&&!s.draft)),wanted:local.wanted.filter(w=>wantedActive(w)||w.requester===account?.id).map(w=>({...w,mine:w.requester===account?.id,offers:(wantedActive(w)?w.offers||[]:[]).filter(o=>w.requester===account?.id||o.account_id===account?.id).map(o=>({account_name:o.account_name,mine:o.account_id===account?.id}))})),preference:!!local.prefs?.[account?.id]};return state}
 async function request(action,data={}){if(!live){
  if(!account?.canPost)throw Error('Sign in first.');
  if(action==='shop.save'){
@@ -80,6 +82,16 @@ async function request(action,data={}){if(!live){
   const r=local.requests.find(r=>r.id===data.id),s=local.shops.find(s=>s.id===r?.shop_id);if(!r||!s)throw Error('Request no longer exists.');
   if(data.status==='cancelled'&&r.requester===account.id&&r.status==='open'||owner(s)&&((r.status==='open'&&['accepted','completed','declined'].includes(data.status))||(r.status==='accepted'&&['completed','declined'].includes(data.status))))r.status=data.status;else throw Error('This request cannot be updated.');
   if(r.kind==='restock'&&data.status==='completed'){const item=s.items.find(i=>i.id===r.item_id);if(item){item.stock='in';s.revision++;for(const x of local.requests)if(x.kind==='restock'&&x.shop_id===s.id&&x.item_id===item.id&&['open','accepted'].includes(x.status))x.status='completed';local.updates.unshift({id:marketId(),shop_id:s.id,kind:'stock',summary:item.name+' restocked by owner.',created:Date.now()})}}
+  }else if(action==='wanted.create'){
+  const t=Date.now(),active=local.wanted.filter(w=>wantedActive(w)&&w.requester===account.id);
+  if(active.length>=3||active.some(w=>w.item_id===data.item_id)||local.wanted.filter(w=>w.requester===account.id&&w.created>t-86400000).length>=10||local.wanted.filter(wantedActive).length>=300)throw Error('Limit reached or an active request for this item already exists.');
+  if(!itemNameFor(data.item_id)||![1,64,1728].includes(data.quantity_unit)||!Number.isSafeInteger(data.quantity)||data.quantity<=0||data.quantity%data.quantity_unit||data.quantity/data.quantity_unit>100000||!Number.isSafeInteger(data.price)||data.price<0||data.price>100000||String(data.note||'').length>240)throw Error('Check the item, quantity and price.');
+  local.wanted.unshift({...data,id:marketId(),name:itemNameFor(data.item_id),requester:account.id,requester_name:account.name,status:'open',created:t,expires:t+7*86400000,offers:[]});
+ }else if(action==='wanted.close'){
+  const w=local.wanted.find(w=>w.id===data.id);if(!w||!wantedActive(w)||w.requester!==account.id||!['fulfilled','cancelled'].includes(data.status))throw Error('Only the requester can close an active listing.');w.status=data.status;
+ }else if(action==='wanted.offer'){
+  const w=local.wanted.find(w=>w.id===data.id);if(!w||!wantedActive(w)||w.requester===account.id)throw Error('Choose another player’s active request.');
+  w.offers??=[];if(data.enabled){if(w.offers.some(o=>o.account_id===account.id)||w.offers.length>=20||local.wanted.filter(w=>wantedActive(w)&&w.offers?.some(o=>o.account_id===account.id)).length>=10)throw Error('Already offered or active offer limit reached.');w.offers.push({account_id:account.id,account_name:account.name})}else w.offers=w.offers.filter(o=>o.account_id!==account.id);
  }else if(action==='preference'){local.prefs[account.id]=!!data.enabled;}
  else throw Error('Unknown action');
  save();demoState();return state
@@ -127,11 +139,46 @@ function render(){
   content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s'),tab==='manage'?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null));
   if(!shops.length)content.append(empty(tab==='mine'?'You haven’t listed a shop yet':'No shops found',tab==='mine'?'List your first shop and add the items you sell.':'Try a different item, shop name or category.',tab==='mine'&&account?.canPost?btn('List a Shop',()=>editShop(), 'market-button primary'):undefined));
   else{const draft=shops.filter(x=>x.s.draft),published=shops.filter(x=>!x.s.draft);if(draft.length){content.append(section('Drafts',draft.length+' private'));const grid=node('div','shop-grid');grid.append(...draft.map(x=>card(x.s,x.items)));content.append(grid)}if(published.length){if(draft.length)content.append(section('Published Shops',published.length+' listed'));const grid=node('div','shop-grid');grid.append(...published.map(x=>card(x.s,x.items)));content.append(grid)}}
+  if(tab==='browse'&&(category==='All'||search.trim()))content.append(wantedSection(false));
   if(tab==='mine'&&account){const incoming=state.requests.filter(r=>state.shops.some(s=>s.id===r.shop_id&&owner(s)));content.append(section('Incoming Requests',incoming.filter(r=>r.status==='open').length+' pending'));renderRequests(incoming,true)}
  }else{
-  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false)
+  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false);if(account?.canPost)content.append(wantedSection(true))
  }
  content.append(node('p','help-note','Stock reflects customer reports and owner-confirmed restocks, not live inventory. Purchases and payments take place in-game.'));
+}
+function wantedActive(w){return w.status==='open'&&w.expires>Date.now()}
+function matchingShops(item){return state.shops.filter(s=>!s.draft&&s.items.some(i=>i.item_id===item&&i.stock!=='out'))}
+function wantedSection(mine){
+ const wrap=node('section','wanted-section'),all=(state.wanted||[]).filter(w=>mine?w.mine:wantedActive(w)&&normalized(search).split(/\s+/).filter(Boolean).every(q=>normalized(w.name+' '+w.item_id).includes(q)));
+ const active=(state.wanted||[]).filter(w=>w.mine&&wantedActive(w)).length;
+ const action=account?.canPost?btn('Post a Request',()=>wantedForm(),'market-button'):null;if(action&&active>=3){action.disabled=true;action.title='You have three active requests.'}
+ wrap.append(section(mine?'My Wanted Listings':'Wanted Listings','',action),node('p','muted',mine?'Your community item requests. '+active+' of 3 active.':'Can’t find what you need in a shop? Ask the community.'));
+ const rows=node('div','wanted-list'),sorted=all.slice().sort((a,b)=>Number(wantedActive(b))-Number(wantedActive(a))||b.created-a.created);
+ for(const w of sorted.slice(0,mine||wantedExpanded?sorted.length:3)){
+  const open=wantedActive(w),status=open?'Open':w.status==='open'?'Expired':w.status==='fulfilled'?'Fulfilled':'Cancelled';
+  const card=node('article','wanted-row'),details=add(node('div','wanted-detail'),itemName(w),node('small','muted',quantityLabel(w.quantity,w.quantity_unit)+' · '+(w.price? w.price+' diamond'+(w.price===1?'':'s')+' total':'Negotiable')+' · '+w.requester_name));
+  if(w.note)details.append(node('p','wanted-note',w.note));
+  if(open)details.append(node('small','muted','Expires '+dateLabel(w.expires)));else details.append(node('small','muted',status));
+  if(w.mine&&open&&w.offers?.length)details.append(node('small','wanted-offers','Can help: '+w.offers.map(o=>o.account_name).join(', ')+' · Arrange the trade in-game.'));
+  const actions=node('div','wanted-actions');
+  if(account?.canPost&&open){
+   if(w.mine){actions.append(btn('Mark Fulfilled',()=>mutate('wanted.close',{id:w.id,status:'fulfilled'},'Request marked fulfilled.')),btn('Cancel',()=>mutate('wanted.close',{id:w.id,status:'cancelled'},'Request cancelled.')))}
+   else{const offered=w.offers?.some(o=>o.mine);actions.append(btn(offered?'Withdraw Offer':'I Can Help',()=>mutate('wanted.offer',{id:w.id,enabled:!offered},offered?'Offer withdrawn.':'Offer sent. Arrange the trade with '+w.requester_name+' in-game.')))}
+  }
+  rows.append(add(card,details,actions));
+ }
+ if(sorted.length)wrap.append(rows);else wrap.append(node('p','wanted-empty muted',mine?'You have no wanted listings yet.':search.trim()?'No matching requests.':'No active requests.'));
+ if(!mine&&all.length>3)wrap.append(btn(wantedExpanded?'Show Less':'View All '+all.length+' Requests',()=>{wantedExpanded=!wantedExpanded;render()},'market-button wanted-more'));
+ return wrap;
+}
+function wantedForm(){
+ if(!canAct())return;open('Request an Item');const f=node('form'),suggest=node('div','wanted-suggestions');
+ const picker=itemPicker('Item / Block','',recommend),[qw,q,qu]=quantityFields('Quantity'),[pw,p]=field('Total Offer (Diamonds)','number','0',{required:true,min:0,max:100000,step:1}),[nw,n]=field('Details (Optional)','textarea','',{maxLength:240,placeholder:'Any details or trade preferences'});
+ function recommend(){suggest.replaceChildren();const shops=matchingShops(picker.value);if(shops.length){suggest.append(node('strong','','Try these shops first'),node('p','muted','They already list this item. Stock may vary.'));for(const s of shops.slice(0,5))suggest.append(btn(s.name,()=>showShop(s.id),'market-button'))}}
+ if(search.trim()){const found=catalogEntries.find(([id,name])=>normalized(name)===normalized(search)||normalized(id)===normalized(search));if(found)picker.value=found[0]}
+ add(f,node('p','muted','Up to 3 active requests. Each expires after 7 days. A zero-diamond offer means the price is negotiable.'),picker.box,suggest,qw,pw,nw);recommend();
+ formActions(f,'Post Request',async()=>{if(!picker.value){picker.focus();throw Error('Choose an item or block.')}await mutate('wanted.create',{item_id:picker.value,quantity:Number(q.value)*Number(qu.value),quantity_unit:Number(qu.value),price:Number(p.value),note:n.value},'Wanted listing posted.');});
+ body.append(f);
 }
 function renderRequests(reqs,incoming){
  if(!reqs.length){content.append(empty('No requests yet',incoming?'Out of stock reports and order requests for your shops will appear here.':'Requests you send to shops will appear here.'));return}

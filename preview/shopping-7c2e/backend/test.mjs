@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -123,3 +123,32 @@ assert.deepEqual(orderState.shops.find(x=>x.id===reorderShop.id).items.map(x=>x.
 assert.deepEqual((await call(null,null)).shops.find(x=>x.id===reorderShop.id).items.map(x=>x.id),reordered.map(x=>x.id));
 assert.equal(orderState.updates.length,priorUpdates);
 console.log('Listing order persistence passed');
+
+// Wanted listings: limits, identity, privacy, expiration, offer and closure.
+const wanted={item_id:'green_dye',quantity:1728,quantity_unit:1728,price:20,note:'For my build'};
+await call(null,'wanted.create',wanted,401);
+await call('timeout','wanted.create',wanted,403);
+await call('a','wanted.create',{...wanted,item_id:'fake'},400);
+await call('a','wanted.create',{...wanted,quantity:65,quantity_unit:64},400);
+let w=(await call('a','wanted.create',wanted)).wanted[0];assert.equal(w.name,'Green Dye');assert.equal(w.mine,1);assert.equal(w.price,20);assert.equal(w.expires-w.created,7*86400000);
+assert.equal((await call(null,null)).wanted[0].mine,0);assert.equal((await call(null,null)).wanted[0].requester,undefined);
+await call('a','wanted.create',wanted,409);
+await call('a','wanted.offer',{id:w.id,enabled:true},409);
+await call('b','wanted.offer',{id:w.id,enabled:true});
+assert.equal((await call('a',null)).wanted.find(x=>x.id===w.id).offers[0].account_name,'Shopper');
+assert.equal((await call('c',null)).wanted.find(x=>x.id===w.id).offers.length,0);
+await call('b','wanted.offer',{id:w.id,enabled:false});
+assert.equal((await call('a',null)).wanted.find(x=>x.id===w.id).offers.length,0);
+await call('b','wanted.close',{id:w.id,status:'fulfilled'},409);
+await call('a','wanted.create',{...wanted,item_id:'red_dye'});
+await call('a','wanted.create',{...wanted,item_id:'blue_dye'});
+await call('a','wanted.create',{...wanted,item_id:'white_dye'},409);
+await call('a','wanted.close',{id:w.id,status:'fulfilled'});
+assert.ok(!(await call(null,null)).wanted.some(x=>x.id===w.id));
+assert.equal((await call('a',null)).wanted.find(x=>x.id===w.id).status,'fulfilled');
+let expired=(await call('a','wanted.create',{...wanted,item_id:'white_dye'})).wanted.find(x=>x.item_id==='white_dye');
+sql.prepare('UPDATE wanted_listings SET expires=0 WHERE id=?').run(expired.id);
+assert.ok(!(await call(null,null)).wanted.some(x=>x.id===expired.id));
+await call('b','wanted.offer',{id:expired.id,enabled:true},409);
+await call('a','wanted.create',{...wanted,item_id:'white_dye'});
+console.log('Wanted listings permission, limits, expiration, private offers and lifecycle passed');

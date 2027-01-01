@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -71,5 +71,30 @@ s=await call('b','shop.save',{...shop,name:'Group Edited',id:group.id,revision:g
 s=await call('a','shop.save',{...shop,id:group.id,revision:group.revision,items:group.items,coowner_ids:[]});assert.equal(s.shops.find(x=>x.id===group.id).coowners.length,0);
 assert.ok(!(await call('b',null)).requests.some(x=>x.shop_id===group.id));await call('b','request.status',{id:second.id,status:'accepted'},403);
 env.DELIVERY_ENABLED='false';
+
+const incomplete={...shop,name:'',description:'',draft:true,categories:[],location_details:{mode:'physical',x:null,z:null,landmark:'Shopping District'},items:[{listing_kind:'vanilla',item_id:'',price:1,quantity:64}],coowner_ids:[B]};
+const photo='11111111-1111-4111-8111-111111111111';sql.prepare('INSERT INTO shop_photos(id,uploader,created) VALUES(?,?,?)').run(photo,A,Date.now());
+env.SHOP_IMAGES={async get(k){if(k==='shops/'+photo)return {body:new Uint8Array([1,2,3])};return null}};
+s=await call('a','shop.save',{...incomplete,photos:[photo]});
+let draft=s.shops.find(x=>x.draft);assert.ok(draft);assert.equal(draft.name,'');assert.equal(draft.items[0].name,'');assert.equal(draft.location_details.x,null);assert.equal(draft.photos[0],photo);
+assert.ok((await call('b',null)).shops.some(x=>x.id===draft.id));
+assert.ok((await call('owner',null)).shops.some(x=>x.id===draft.id));
+for(const who of [null,'c','timeout']){const v=await call(who,null);assert.ok(!v.shops.some(x=>x.id===draft.id));assert.ok(!v.updates.some(x=>x.shop_id===draft.id))}
+const photoResponse=who=>worker.fetch(new Request(root+'photo/'+photo,{headers:who?{Cookie:'jmc_session='+who}:{}}),env);
+for(const who of [null,'c','timeout'])assert.equal((await photoResponse(who)).status,404);
+for(const who of ['a','b','owner'])assert.equal((await photoResponse(who)).status,200);
+await call('c','request.create',{shop_id:draft.id,kind:'custom',item_name:'Hidden',quantity:1},404);
+await call('b','item.restock',{shop_id:draft.id,item_id:draft.items[0].id},404);
+await call('c','shop.save',{...shop,id:draft.id,revision:draft.revision},403);
+await call('b','shop.remove',{id:draft.id,revision:draft.revision},403);
+await call('a','shop.save',{...incomplete,draft:false,id:draft.id,revision:draft.revision,items:draft.items},400);
+s=await call('b','shop.save',{...shop,name:'Ready for Business',draft:true,id:draft.id,revision:draft.revision,items:draft.items.map(i=>({...i,item_id:'poplar_log'}))});
+draft=s.shops.find(x=>x.id===draft.id);assert.equal(draft.name,'Ready for Business');assert.ok(draft.draft);
+assert.ok(!s.updates.some(x=>x.shop_id===draft.id));
+s=await call('a','shop.save',{...shop,name:draft.name,draft:false,id:draft.id,revision:draft.revision,items:draft.items});let published=s.shops.find(x=>x.id===draft.id);assert.equal(published.draft,false);
+assert.equal((await call(null,null)).shops.find(x=>x.id===draft.id).name,'Ready for Business');assert.ok(s.updates.some(x=>x.shop_id===draft.id&&x.kind==='new'));assert.equal((await photoResponse(null)).status,200);
+await call('a','shop.save',{...shop,draft:true,id:published.id,revision:published.revision,items:published.items},409);
+s=await call('a','shop.save',{...incomplete,items:[],coowner_ids:[]});draft=s.shops.find(x=>x.draft);await call('a','shop.remove',{id:draft.id,revision:draft.revision});assert.ok(!(await call('a',null)).shops.some(x=>x.id===draft.id));
+
 globalThis.fetch=realFetch;
 console.log('Passed ownership, delegated listings, role gates, origin, request deduplication, private history, inventory revisions, moderation and preview delivery checks.');

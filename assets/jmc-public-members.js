@@ -8,7 +8,7 @@ const uuid=v=>{const s=String(v||"").replace(/-/g,"").toLowerCase();return /^[a-
 const username=v=>/^[a-z0-9_]{1,16}$/i.test(String(v||""))?String(v).toLowerCase():"";
 let saved={};try{const data=JSON.parse(localStorage.getItem(KEY)||"{}");if(data&&typeof data==="object"&&!Array.isArray(data))saved=data}catch{}
 const get=k=>{const x=saved[k];return x&&typeof x.at==="number"&&Date.now()-x.at<30*DAY&&/^data:image\/png;base64,/.test(x.src||"")?x:null};
-function save(key,src){saved[key]={src,at:Date.now()};const keys=Object.keys(saved).sort((a,b)=>saved[b].at-saved[a].at);for(const k of keys.slice(MAX))delete saved[k];try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}}
+function save(key,src){saved[key]={src,at:Date.now()};const keys=Object.keys(saved).sort((a,b)=>saved[b].at-saved[a].at);for(const k of keys.slice(MAX))delete saved[k];try{localStorage.setItem(KEY,JSON.stringify(saved))}catch{}document.dispatchEvent(new Event("jmc:skin-cached"))}
 const queue=[];let running=0;function drain(){while(running<5&&queue.length){running++;const [fn,resolve,reject]=queue.shift();Promise.resolve().then(fn).then(resolve,reject).finally(()=>{running--;drain()})}}
 const limited=fn=>new Promise((resolve,reject)=>{queue.push([fn,resolve,reject]);drain()});
 const request=url=>fetch(url,{credentials:"omit",signal:AbortSignal.timeout(6000)});
@@ -41,6 +41,14 @@ async function texture(name,provided){
 window.jmcSkinTexture=async(name,id)=>{const src=await texture(name,id);return src?image(src).catch(()=>null):null};
 const pixels=new Map();
 async function face(src){if(pixels.has(src))return pixels.get(src);const task=image(src).then(im=>{const c=document.createElement("canvas");c.width=c.height=64;const ctx=c.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.drawImage(im,8,8,8,8,0,0,64,64);ctx.drawImage(im,40,8,8,8,0,0,64,64);return c.toDataURL("image/png")});pixels.set(src,task);if(pixels.size>MAX)pixels.delete(pixels.keys().next().value);return task}
+// Read only already-cached verified textures for private staff views. Never call texture/download here.
+window.jmcCachedSkinFace=async(name,provided)=>{
+ const n=username(name),id=uuid(provided);
+ if(!n||/^(mhf_steve|anonymous|unknown)$/.test(n))return null;
+ const src=(id?get(id):null)?.src||get(n)?.src;
+ if(!src)return null;
+ try{return await face(src)}catch{return null}
+};
 const fallback="https://crafthead.net/helm/char/64";
 window.jmcSkin=async(img,name,size=48,provided="",override="")=>{
  const mark={};heads.set(img,mark);img.onerror=null;const n=username(name),id=uuid(provided);

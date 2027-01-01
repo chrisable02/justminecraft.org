@@ -1,7 +1,8 @@
 (()=>{
   let pending=false,signature='';
-  function publishOnline(names){
+  function publishOnline(names,players=[]){
     window.jmcStaffOnlineNames=names;
+    window.jmcStaffOnlineSkinIds=new Map(players.map(p=>[p.name_clean.toLowerCase(),p.uuid]));
     document.dispatchEvent(new Event('jmc:staff-online'));
   }
   async function refresh(){
@@ -12,7 +13,7 @@
       document.getElementById('staffStatusDot')?.classList.toggle('online',!!d.online);
       const pc=document.getElementById('staffPlayerCount');if(pc)pc.textContent=d.online?(d.players?.online||0)+' online':'Server offline';
       const players=window.jmcStatusPlayers(d);
-      publishOnline(players.map(p=>p.name_clean));
+      publishOnline(players.map(p=>p.name_clean),players);
       const box=document.getElementById('staffOnlinePlayers');
       const nextSignature=JSON.stringify([d.online,d.players?.online||0,players]);
       if(box&&nextSignature!==signature){

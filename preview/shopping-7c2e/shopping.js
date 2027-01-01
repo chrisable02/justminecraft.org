@@ -82,7 +82,7 @@ function demoState(){const testId=role==='owner'?P:role==='manager'?M:role==='co
 async function request(action,data={}){if(!live){
  if(!account?.canPost)throw Error('Sign in first.');
  if(action==='shop.save'){
-  const old=local.shops.find(s=>s.id===data.id);if(old&&!owner(old)&&!account.canManageOthers)throw Error('You do not own this shop.');
+  const old=local.shops.find(s=>s.id===data.id);if(old&&(!owner(old)||old.archived)&&!account.canManageOthers)throw Error('You do not own this shop.');
   if(data.coowner_ids!==undefined&&old&&!primaryOwner(old)&&!account.canManageOthers)throw Error('Only the primary owner can manage co-owners.');
   if(data.owner_id&&(!account.canManageOthers||old))throw Error('Ownership can only be assigned through Manage.');
   if(data.draft&&old&&!old.draft)throw Error('Published shops cannot be converted into drafts.');
@@ -117,7 +117,7 @@ async function request(action,data={}){if(!live){
   if(!s||s.revision!==data.revision||!member||s.owner===member.id)throw Error('Choose a different owner.');
   s.owner=member.id;s.owner_name=member.name;s.coowners=(s.coowners||[]).filter(x=>x.id!==member.id);s.revision++;s.updated=Date.now();
  }else if(action==='shop.remove'){
-  const s=local.shops.find(s=>s.id===data.id);if(!s||!primaryOwner(s)&&!account.canManageOthers)throw Error('Only the primary owner can remove this shop.');
+  const s=local.shops.find(s=>s.id===data.id);if(!s||(!primaryOwner(s)||s.archived)&&!account.canManageOthers)throw Error('Only the primary owner can remove this shop.');
   local.shops=local.shops.filter(s=>s.id!==data.id);local.requests=local.requests.filter(r=>r.shop_id!==data.id);
  }else if(action==='request.create'){
   const s=local.shops.find(s=>s.id===data.shop_id);if(!s||s.draft||s.archived||owner(s))throw Error('Choose another player’s shop.');
@@ -175,7 +175,7 @@ function card(s,items){
  const tags=shopCategories(s);if(s.archived)cover.append(node('span','badge shop-archived-cover','Archived'));else if(s.inactive&&!s.draft)cover.append(node('span','badge shop-inactive-cover','Inactive'));cover.append(node('span','cover-label',(s.draft?'Draft':tags[0]||'Shop')+(tags.length>1?' +'+(tags.length-1):'')));
  const b=node('div','card-body');add(b,node('h3','',s.name||'Untitled Shop'),ownersLabel(s),categoryTags(s),node('p','description',s.description),node('div','shop-meta',displayLocation(s)));
  const its=node('div','shop-items');for(const i of items.slice(0,3))its.append(add(node('div','item-mini'),itemName(i),node('span','price',price(i)),badge(i.stock,i.type)));if(items.length>3)its.append(node('small','muted','+'+(items.length-3)+' more listings'));b.append(its);
- const actions=node('div','card-actions');if(s.draft){if(owner(s)||account?.canManageOthers)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'))}else{actions.append(btn('View Shop',()=>showShop(s.id,tab==='browse'?search:''),'market-button primary'));if(owner(s)||tab==='manage'&&account?.canManageOthers)actions.append(btn('Edit Shop',()=>editShop(s.id)));}b.append(actions);if(tab==='manage'&&account?.canManage){const controls=node('div','council-shop-actions');if(account.canManageOthers)controls.append(btn('Change Owner',()=>chooseOwner(s),'market-button'));if(!s.draft){if(!s.archived)controls.append(btn(s.inactive?'Mark Active':'Mark Inactive',()=>changeInactive(s),'market-button'));controls.append(btn(s.archived?'Restore Shop':'Archive Shop',()=>changeArchived(s),'market-button'));}if(controls.childNodes.length)b.append(controls);}
+ const actions=node('div','card-actions');if(s.draft){if(owner(s)||account?.canManageOthers)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'))}else{actions.append(btn('View Shop',()=>showShop(s.id,tab==='browse'?search:''),'market-button primary'));if(!s.archived&&owner(s)||tab==='manage'&&account?.canManageOthers)actions.append(btn('Edit Shop',()=>editShop(s.id)));}b.append(actions);if(tab==='manage'&&account?.canManage){const controls=node('div','council-shop-actions');if(account.canManageOthers)controls.append(btn('Change Owner',()=>chooseOwner(s),'market-button'));if(!s.draft){if(!s.archived)controls.append(btn(s.inactive?'Mark Active':'Mark Inactive',()=>changeInactive(s),'market-button'));controls.append(btn(s.archived?'Restore Shop':'Archive Shop',()=>changeArchived(s),'market-button'));}if(controls.childNodes.length)b.append(controls);}
  return add(el,cover,b)
 }
 function render(){
@@ -317,7 +317,7 @@ function showShop(id,initialSearch=''){
  add(body,ownersLabel(s),categoryTags(s),node('p','description',s.description),node('p','',displayLocation(s)));
  if(s.photos?.length){const stage=photoImg(s.photos[0],'shop-photo-stage',s.name),strip=node('div','photo-strip');const buttons=s.photos.map((p,k)=>{const b=btn('',()=>{stage.src=photoURL(p);buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(k===j)))},'photo-thumb');b.append(photoImg(p,'','Photo '+(k+1)));b.setAttribute('aria-label','View photo '+(k+1));b.setAttribute('aria-pressed',String(k===0));return b});strip.append(...buttons);body.append(stage,strip)}
  body.append(node('h3','','Items & Services'));
- const actions=node('div','catalog-actions');if(owner(s)||tab==='manage'&&account?.canManageOthers)actions.append(btn('Edit Shop',()=>editShop(id),'market-button primary'));else if(!s.archived&&account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom / Bulk Order',()=>orderForm(s),'market-button primary'));if(actions.childNodes.length)body.append(actions);
+ const actions=node('div','catalog-actions');if(!s.archived&&owner(s)||tab==='manage'&&account?.canManageOthers)actions.append(btn('Edit Shop',()=>editShop(id),'market-button primary'));else if(!s.archived&&account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom / Bulk Order',()=>orderForm(s),'market-button primary'));if(actions.childNodes.length)body.append(actions);
  const controls=node('div','catalog-controls'),[sw,query]=field('Search This Shop','search',(s.items.length>6&&s.items.some(i=>normalized(i.name+' '+i.item_id).includes(normalized(initialSearch)))?initialSearch:''),{placeholder:'Search items or services'}),[fw,filter]=field('Availability','select','all',{options:[['all','All Listings'],['item','Items & Blocks'],['custom','Custom Items'],['service','Services'],['in','Restocked / Available'],['out','Reported Out of Stock / Unavailable']]});if(s.items.length>6)body.append(add(controls,sw,fw));
  const list=node('div','detail-table'),pageControls=node('div','pagination');body.append(list,pageControls);
  let page=0;
@@ -391,7 +391,7 @@ function chooseOwner(shop){
 }
 function shopSection(title,...children){const box=node('fieldset','shop-form-section');return add(box,node('legend','',title),...children)}
 function editShop(id,assigned=null){
- if(!canAct())return;const old=state.shops.find(s=>s.id===id)||(tab==='manage'&&account?.canManage?(state.archivedShops||[]).find(s=>s.id===id):null);if(id&&!old)return;if(old&&!owner(old)&&!account.canManageOthers||assigned&&!account.canManageOthers)return;open(old?.draft?'Edit Draft':old?'Edit Shop':'List a Shop',true);
+ if(!canAct())return;const old=state.shops.find(s=>s.id===id)||(tab==='manage'&&account?.canManage?(state.archivedShops||[]).find(s=>s.id===id):null);if(id&&!old||old?.archived&&!account.canManageOthers)return;if(old&&!owner(old)&&!account.canManageOthers||assigned&&!account.canManageOthers)return;open(old?.draft?'Edit Draft':old?'Edit Shop':'List a Shop',true);
  const f=node('form','shop-editor-form'),[nw,n]=field('Shop Name','text',old?.name||'',{required:true,maxLength:70,placeholder:'Your shop name'}),[dw,d]=field('Description','textarea',old?.description||'',{required:true,maxLength:500,placeholder:'Tell players what you sell'}),[bw,b]=field('Accept Custom / Bulk Orders','checkbox',old?.bulk||old?.custom||false);
  bw.classList.add('shop-checkbox');
  const coownerEditor=(!old||primaryOwner(old)||account.canManageOthers)?coownerFields(old,()=>old?.owner||assigned?.id||account.id):null;

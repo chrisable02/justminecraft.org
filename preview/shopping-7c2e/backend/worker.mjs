@@ -1,5 +1,5 @@
 const SITE='https://justminecraft.org',HOST='auth.justminecraft.org',PREFIX='/preview/shopping-7c2e/api/';
-const cats=['Blocks','Food & Farming','Redstone','Tools & Armor','Enchantments','Materials','Decorations','Other','Services'];
+import {validateCategories,validateLocation,formatLocation,shopCategories} from './shop-fields.mjs';
 const stocks=['in','low','out','unknown'];
 const qtyUnit=x=>option(x??1,[1,64,1728]);
 function qty(x,u){const n=int(x,1,172800000);check(n%u===0&&n/u<=100000,'Invalid quantity for selected unit.');return n}
@@ -38,13 +38,13 @@ async function getShop(env,x){const s=await first(env,'SELECT * FROM shops WHERE
 async function state(env,a){
  // Read public inventory and only the requester's or shop owner's request history.
  const rs=await env.SHOP_DB.batch([
-  db(env,'SELECT id,owner,owner_name,name,description,location,category,bulk,custom,revision,updated,created,photos FROM shops WHERE removed=0 ORDER BY updated DESC,id LIMIT 300'),
+  db(env,'SELECT id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,updated,created,photos FROM shops WHERE removed=0 ORDER BY updated DESC,id LIMIT 300'),
   db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 ORDER BY i.name,i.id'),
   db(env,'SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>\'\' AND (r.requester=? OR s.owner=?) ORDER BY r.created DESC LIMIT 300',a?.canPost?a.id:'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||''),
   db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 ORDER BY u.created DESC,u.id LIMIT 5')
  ]);
- const [shops,items,requests,prefs,updates]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),items:[]}]));
+ const [shops,items,requests,prefs,updates]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),items:[]}]));
  for(const item of items){const s=map.get(item.shop_id);if(s){const {shop_id,...rest}=item;s.items.push(rest)}}
  return {account:a,shops:[...map.values()],requests,updates,preference:!!prefs[0]?.enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
 }
@@ -76,7 +76,9 @@ async function saveShop(env,a,b){
   assigned={id:b.owner_id,name:String(member.nick||member.user.global_name||member.user.username||'Member').slice(0,100)};
  }
  const shopId=old?.id||crypto.randomUUID(),revision=(old?.revision||0)+1,t=now(),mutation=crypto.randomUUID();
- const name=text(b.name,70,1),description=text(b.description,500,1),location=text(b.location,120,1),category=option(b.category,cats),bulk=bool(b.bulk||b.custom),custom=bulk;
+ const name=text(b.name,70,1),description=text(b.description,500,1),bulk=bool(b.bulk||b.custom),custom=bulk;
+ let categories,location_details;try{categories=validateCategories(b.categories);location_details=validateLocation(b.location_details)}catch(e){throw new Failure(400,e.message)}
+ const category=categories[0],location=formatLocation(location_details);
  check(Array.isArray(b.items)&&b.items.length>=1&&b.items.length<=200,'Add between 1 and 200 listings.');
  const photos=b.photos??(old?JSON.parse(old.photos):[]);check(Array.isArray(photos)&&photos.length<=4&&new Set(photos).size===photos.length,'Use up to four unique shop photos.');
  const oldPhotos=old?JSON.parse(old.photos):[];for(const key of photos){id(key);if(!oldPhotos.includes(key)){const record=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',key);check(record?.uploader===a.id,'Invalid photo ownership.',403)}}
@@ -89,9 +91,9 @@ async function saveShop(env,a,b){
  }
  const statements=[];
  if(old){
-  statements.push(db(env,'UPDATE shops SET name=?,description=?,location=?,category=?,bulk=?,custom=?,owner_name=?,revision=?,mutation=?,updated=?,photos=? WHERE id=? AND owner=? AND removed=0 AND revision=?',name,description,location,category,bulk,custom,assigned.name,revision,mutation,t,JSON.stringify(photos),shopId,assigned.id,old.revision));
+  statements.push(db(env,'UPDATE shops SET name=?,description=?,location=?,category=?,categories=?,location_details=?,bulk=?,custom=?,owner_name=?,revision=?,mutation=?,updated=?,photos=? WHERE id=? AND owner=? AND removed=0 AND revision=?',name,description,location,category,JSON.stringify(categories),JSON.stringify(location_details),bulk,custom,assigned.name,revision,mutation,t,JSON.stringify(photos),shopId,assigned.id,old.revision));
  }else{
-  statements.push(db(env,'INSERT INTO shops(id,owner,owner_name,name,description,location,category,bulk,custom,revision,mutation,updated,created,photos) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10 AND (SELECT COUNT(*) FROM shops WHERE removed=0)<300',shopId,assigned.id,assigned.name,name,description,location,category,bulk,custom,revision,mutation,t,t,JSON.stringify(photos),assigned.id));
+  statements.push(db(env,'INSERT INTO shops(id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,mutation,updated,created,photos) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10 AND (SELECT COUNT(*) FROM shops WHERE removed=0)<300',shopId,assigned.id,assigned.name,name,description,location,category,JSON.stringify(categories),JSON.stringify(location_details),bulk,custom,revision,mutation,t,t,JSON.stringify(photos),assigned.id));
  }
  // Only the mutation that successfully changed the shop can write its items.
  const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND owner=? AND revision=? AND mutation=? AND removed=0)';

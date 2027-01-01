@@ -67,3 +67,18 @@ html{overflow-y:scroll;scrollbar-gutter:stable}body{margin:0;background:#07100d;
 
 #market-dialog .quantity-fields[hidden]{display:none!important}
 #market-dialog .detail-item .price{white-space:normal;text-align:right}
+
+/* Guided shop registration fields */
+#market-dialog .shop-form-section{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:18px 0;min-width:0}
+#market-dialog .shop-form-section legend{font-size:15px;font-weight:750;color:#ecf3e8;padding:0 6px}
+#market-dialog .shop-form-section .muted{font-size:13px;margin:0 0 8px}
+#market-dialog .coordinate-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#market-dialog .location-physical[hidden]{display:none}
+#market-dialog .location-preview{padding:10px 12px;border-radius:7px;background:#13281b;border:1px solid #35533c;color:#c3e2b1;font-size:13px;overflow-wrap:anywhere}
+#market-dialog .category-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#market-dialog label.category-choice{display:flex;align-items:center;gap:7px;margin:0;padding:10px;border:1px solid #365143;border-radius:8px;background:#14241a;cursor:pointer;min-width:0}
+#market-dialog label.category-choice input{margin:0;accent-color:#a4ed57;flex-shrink:0}
+#market-dialog label.category-choice.selected{border-color:#6a9049;background:#20351c;color:#d4f5ba}
+.shop-category-tags{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0}
+.shop-category-tag{border:1px solid #3b533d;border-radius:5px;padding:3px 6px;background:#17281b;color:#b4d5a0;font-size:11px;font-weight:650}
+@media(max-width:620px){#market-dialog .category-choices{grid-template-columns:repeat(2,minmax(0,1fr))}#market-dialog .coordinate-fields{gap:6px}#market-dialog .coordinate-fields input{padding:8px 6px}}

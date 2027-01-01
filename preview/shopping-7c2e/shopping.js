@@ -94,7 +94,7 @@ async function request(action,data={}){if(!live){
   const t=Date.now();
   if(action==='council.rules.save'){
    if(data.revision!==local.shoppingRules.revision)throw Error('Rules changed. Refresh and try again.');
-   if(String(data.body||'').length>8000)throw Error('Rules are too long.');
+   if(String(data.body||'').length>32000)throw Error('Rules are too long.');
    local.shoppingRules={body:String(data.body||'').trim(),revision:local.shoppingRules.revision+1,updated:t,author_name:account.name};
   }else if(action==='council.announcement.save'){
    const old=local.shoppingAnnouncements.find(x=>x.id===data.id);
@@ -213,13 +213,40 @@ function councilSummary(){
  const show=(target)=>{message('');tab='council';render();const el=target?document.getElementById(target):null;(el||content).scrollIntoView({block:'start',behavior:'instant'})};
  const head=add(node('div','council-summary-head'),node('h2','','Shopping District'));
  const grid=node('div','council-summary-grid');
- const excerpt=(value)=>String(value||'').trim().replace(/\s+/g,' ');
+ const excerpt=(value)=>String(value||'').replace(/&#x20;|&#32;|&nbsp;/gi,' ').replace(/\*\*/g,'').trim().replace(/\s+/g,' ');
  const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),btn('View Rules',()=>show('shopping-rules'),'council-summary-link'));
  const announcements=add(node('div','council-summary-card'),node('h3','','Announcements'));
  if(!posts.length)announcements.append(node('p','council-summary-excerpt','No announcements yet.'));
  for(const post of posts){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,()=>show('shopping-announcement-'+post.id),'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));announcements.append(row)}
  announcements.append(btn('View All Announcements',()=>show('shopping-announcements'),'council-summary-link'));
  return add(wrap,head,add(grid,rulesCard,announcements));
+}
+function normalizeCouncilRules(value){
+ // Keep the saved source intact; normalize copied Discord spacing at render time.
+ return String(value||'').replace(/&#x20;|&#32;|&nbsp;/gi,' ').replace(/\r\n?/g,'\n')
+ .replace(/\[([^\]\n]+)\]\(https?:\/\/[^)\s]+\)/g,'$1')
+ .replace(/(?:^|[ \t]+)(\d+\.\s*\*\*[^*\n]+\*\*)/g,(_m,heading)=>'\n'+heading+'\n')
+ .replace(/^(\s*(?:\d+\.\s*)?\*\*[^*\n]+\*\*)[ \t]+(?=\S)/gm,'$1\n')
+ .replace(/(?:^|[ \t]{2,})(\d+[a-z]?\))[ \t]*/gi,(_m,number)=>'\n'+number+' ')
+ .replace(/\n{3,}/g,'\n\n').trim();
+}
+function ruleInline(parent,source){
+ const parts=String(source).split(/(\*\*[^*\n]+\*\*)/g);
+ for(const part of parts){if(!part)continue;if(part.startsWith('**')&&part.endsWith('**'))parent.append(node('strong','',part.slice(2,-2).trim()));else parent.append(document.createTextNode(part))}
+ return parent;
+}
+function councilRulesDocument(value){
+ const out=node('div','council-rules-document'),normalized=normalizeCouncilRules(value);let list=null;
+ if(!normalized){out.append(node('p','','The Shopping Council has not published rules here yet.'));return out}
+ for(const raw of normalized.split('\n')){
+  const line=raw.trim();if(!line){list=null;continue}
+  const heading=line.match(/^(?:\d+\.\s*)?\*\*([^*]+)\*\*$/)||line.match(/^#{1,4}\s+(.+)$/);
+  if(heading){list=null;out.append(node('h4','',heading[1].trim()));continue}
+  const rule=line.match(/^(\d+[a-z]?\))\s*(.*)$/i);
+  if(rule){if(!list){list=node('div','council-rules-list');list.setAttribute('role','list');out.append(list)}const row=node('div','council-rule-row');row.setAttribute('role','listitem');row.append(node('span','council-rule-number',rule[1]),ruleInline(node('div',''),rule[2]));list.append(row);continue}
+  list=null;out.append(ruleInline(node('p',''),line));
+ }
+ return out;
 }
 function councilPanel(manage){
  const wrap=node('section','council-panel'),rules=state.shoppingRules||{body:'',revision:0},announcements=state.shoppingAnnouncements||[];
@@ -231,7 +258,7 @@ function councilPanel(manage){
  }
  const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),manage?btn('Edit Rules',()=>editRules(),'market-button'):null));
  if(!manage)rulesBox.id='shopping-rules';
- rulesBox.append(node('p','council-body',rules.body||'The Shopping Council has not published rules here yet.'));
+ rulesBox.append(councilRulesDocument(rules.body));
  if(rules.updated)rulesBox.append(node('small','muted','Updated '+dateLabel(rules.updated)+(rules.author_name?' · '+rules.author_name:'')));
  wrap.append(rulesBox);
  const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'post':'posts')));
@@ -247,9 +274,13 @@ function councilPanel(manage){
  wrap.append(posts);return wrap;
 }
 function editRules(){
- if(!account?.canManage)return;const r=state.shoppingRules||{body:'',revision:0};open('Edit Shopping Rules',true);
- const f=node('form'),[w,v]=field('Shopping Rules','textarea',r.body,{maxLength:8000,rows:12,placeholder:'Enter the Shopping District rules'});
- f.append(node('p','muted','These rules are visible to everyone on the Shopping tab.'),w);
+ if(!account?.canManage)return;const r=state.shoppingRules||{body:'',revision:0};open('Edit Shopping Rules',true);dialog.classList.add('rules-editor-dialog');
+ const f=node('form','rules-editor-form'),[w,v]=field('Shopping Rules','textarea',r.body,{maxLength:32000,rows:22,placeholder:'Paste or write the Shopping District rules'});
+ const preview=node('section','rules-editor-preview'),count=node('small','muted');
+ const refresh=()=>{count.textContent=v.value.length.toLocaleString()+' / 32,000 characters';preview.replaceChildren(node('h3','','Preview'),councilRulesDocument(v.value))};
+ v.addEventListener('input',refresh);refresh();
+ w.append(count);
+ f.append(node('p','muted','Use **Heading** for section headings and numbered lines for rules. Existing Discord formatting is supported.'),add(node('div','rules-editor-layout'),w,preview));
  formActions(f,'Publish Rules',()=>mutate('council.rules.save',{body:v.value,revision:r.revision},'Shopping rules updated.'));body.append(f);
 }
 function editAnnouncement(post){
@@ -318,7 +349,7 @@ function renderRequests(reqs,incoming){
  }content.append(list)
 }
 async function changeStatus(r,s){await mutate('request.status',{id:r.id,status:s},r.kind==='restock'&&s==='completed'?'Item marked restocked.':r.kind==='restock'&&s==='declined'?'Report dismissed.':'Request updated.')}
-function open(title,protect=false){dialog.dataset.protected=String(protect);dialog.querySelector('.close-button').hidden=protect;$('#dialog-title').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal();if(protect){const h=$('#dialog-title');h.tabIndex=-1;h.focus({preventScroll:true})}dialog.scrollTop=0}
+function open(title,protect=false){dialog.classList.remove('rules-editor-dialog');dialog.dataset.protected=String(protect);dialog.querySelector('.close-button').hidden=protect;$('#dialog-title').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal();if(protect){const h=$('#dialog-title');h.tabIndex=-1;h.focus({preventScroll:true})}dialog.scrollTop=0}
 function close(){if(dialog.open)dialog.close()}
 dialog.querySelector('.close-button').onclick=()=>{if(dialog.dataset.protected!=='true')close()};dialog.addEventListener('cancel',e=>{if(dialog.dataset.protected==='true')e.preventDefault()});dialog.addEventListener('click',e=>{if(dialog.dataset.protected!=='true'&&e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 function showShop(id,initialSearch=''){

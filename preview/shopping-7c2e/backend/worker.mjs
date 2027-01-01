@@ -241,7 +241,7 @@ async function councilAction(env,a,b){
  const t=now(),mutation=crypto.randomUUID();
  const audit=(action,target,guard,args)=>db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,action,target,t,...args);
  if(b.action==='council.rules.save'){
-  const body=text(b.body,8000),rev=int(b.revision,0,1e9);
+  const body=text(b.body,32000),rev=int(b.revision,0,1e9);
   const guard='EXISTS(SELECT 1 FROM shopping_rules WHERE id=1 AND mutation=?)',args=[mutation];
   const result=await env.SHOP_DB.batch([db(env,'UPDATE shopping_rules SET body=?,revision=revision+1,updated=?,author_name=?,mutation=? WHERE id=1 AND revision=?',body,t,a.name,mutation,rev),audit('council.rules_saved','shopping_rules',guard,args)]);
   check(result[0].meta.changes===1,'Shopping rules changed. Refresh and try again.',409);return;

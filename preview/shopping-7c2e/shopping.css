@@ -303,3 +303,21 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 @media(min-width:1000px){.market-intro::before{width:65%;background-position:center,center,center 53%}}
 @media(max-width:740px){.market-intro{min-height:0;padding:29px 0 112px}.market-intro::before{width:100%;inset:0;background:linear-gradient(180deg,#07100d 0%,#07100d 48%,#07100dc9 67%,#07100d0a 100%),url('/assets/thumbs/s1-shopping-district.png.webp?v=3edd814d9bbb') center bottom/100% auto no-repeat}.market-intro-credit{bottom:-95px;right:0;font-size:10px}.market-intro-copy{max-width:100%}.market .market-intro p{max-width:100%;font-size:15px}}
 @media(forced-colors:active){.market-intro::before,.market-intro-credit{display:none}.market-intro{padding-bottom:29px}}
+
+/* Dedicated Shopping Rules editor, with a safe live document preview. */
+#market-dialog.rules-editor-dialog{width:min(1240px,calc(100vw - 32px))}
+#market-dialog .rules-editor-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:19px;align-items:start}
+#market-dialog .rules-editor-layout label{margin:0}
+#market-dialog .rules-editor-layout textarea{min-height:460px;height:min(61dvh,650px);line-height:1.6;resize:vertical;font-size:14px}
+#market-dialog .rules-editor-layout label small{display:block;text-align:right;margin-top:6px}
+#market-dialog .rules-editor-preview{border:1px solid var(--line);border-radius:10px;background:#0a1510;padding:16px;min-width:0;max-height:min(67dvh,720px);overflow-y:auto;overscroll-behavior:contain}
+#market-dialog .rules-editor-preview>h3{padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.council-rules-document{min-width:0;overflow-wrap:anywhere;line-height:1.65;color:#c5d2c9;display:grid;gap:10px;font-size:15px}
+.council-rules-document h4{margin:12px 0 2px;font-size:18px;color:#f4f7f2;font-weight:800}
+.council-rules-document h4:first-child{margin-top:0}
+.market .council-rules-document p,#market-dialog .council-rules-document p{margin:0}
+.council-rules-list{display:grid;gap:12px}
+.council-rule-row{display:grid;grid-template-columns:2.5em minmax(0,1fr);gap:3px}
+.council-rule-number{color:#a4ed57;font-weight:750}
+.council-rules-document strong{color:#f4f7f2}
+@media(max-width:780px){#market-dialog .rules-editor-layout{grid-template-columns:minmax(0,1fr);gap:14px}#market-dialog .rules-editor-layout textarea{min-height:300px;height:44dvh}#market-dialog .rules-editor-preview{max-height:none;overflow:visible}}

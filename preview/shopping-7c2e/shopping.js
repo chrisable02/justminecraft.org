@@ -150,7 +150,7 @@ function render(){
  content.append(node('p','help-note','Stock reflects customer reports and owner-confirmed restocks, not live inventory. Purchases and payments take place in-game.'));
 }
 function wantedActive(w){return w.status==='open'&&w.expires>Date.now()}
-function matchingShops(item){return state.shops.filter(s=>!s.draft&&s.items.some(i=>i.item_id===item&&i.stock!=='out'))}
+function matchingShops(item){if(!item)return [];return state.shops.filter(s=>!s.draft&&s.items.some(i=>i.item_id===item&&i.stock!=='out'))}
 function wantedSection(mine){
  const wrap=node('section','wanted-section'),all=(state.wanted||[]).filter(w=>mine?w.mine:wantedActive(w)&&(category!=='Services'||w.kind==='service')&&normalized(search).split(/\s+/).filter(Boolean).every(q=>normalized(w.name+' '+w.item_id).includes(q)));
  const action=account?.canPost?btn('Post a Request',()=>wantedForm(),'market-button'):null;

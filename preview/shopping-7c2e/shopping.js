@@ -1,6 +1,6 @@
 import {categories as shopCategoryOptions, validateCategories, validateLocation, formatLocation, shopCategories, legacyLocation} from './backend/shop-fields.mjs?v=7';
 import {itemCatalog,itemNameFor} from './backend/item-catalog.mjs?v=5';
-import {localIcons} from './item-icon-positions.mjs?v=5';
+import {localIcons} from './item-icon-positions.mjs?v=6';
 const catalogEntries=Object.entries(itemCatalog).sort((a,b)=>a[1].localeCompare(b[1]));
 const $=s=>document.querySelector(s);
 const api='https://auth.justminecraft.org/preview/shopping-7c2e/api/';
@@ -139,9 +139,9 @@ function renderRequests(reqs,incoming){
  }content.append(list)
 }
 async function changeStatus(r,s){await mutate('request.status',{id:r.id,status:s},'Request updated.')}
-function open(title){$('#dialog-title').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal();dialog.scrollTop=0}
+function open(title,protect=false){dialog.dataset.protected=String(protect);dialog.querySelector('.close-button').hidden=protect;$('#dialog-title').textContent=title;body.replaceChildren();if(!dialog.open)dialog.showModal();if(protect){const h=$('#dialog-title');h.tabIndex=-1;h.focus({preventScroll:true})}dialog.scrollTop=0}
 function close(){if(dialog.open)dialog.close()}
-dialog.querySelector('.close-button').onclick=close;dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
+dialog.querySelector('.close-button').onclick=()=>{if(dialog.dataset.protected!=='true')close()};dialog.addEventListener('cancel',e=>{if(dialog.dataset.protected==='true')e.preventDefault()});dialog.addEventListener('click',e=>{if(dialog.dataset.protected!=='true'&&e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
 function showShop(id,initialSearch=''){
  const s=state.shops.find(x=>x.id===id);if(!s)return;if(s.draft){editShop(id);return}viewed=id;open(s.name);
  add(body,node('div','shop-meta','By '+ownerNames(s)),categoryTags(s),node('p','description',s.description),node('p','',displayLocation(s)));
@@ -209,7 +209,7 @@ function coownerFields(old,primary){
  q.oninput=search;refresh();return {box,refresh,ids:()=>chosen.filter(x=>x.id!==primary()).map(x=>x.id)};
 }
 function editShop(id){
- if(!canAct())return;const old=state.shops.find(s=>s.id===id);if(old&&!owner(old)&&!account.canManage)return;open(old?.draft?'Edit Draft':old?'Edit Shop':'List a Shop');
+ if(!canAct())return;const old=state.shops.find(s=>s.id===id);if(old&&!owner(old)&&!account.canManage)return;open(old?.draft?'Edit Draft':old?'Edit Shop':'List a Shop',true);
  const f=node('form'),[nw,n]=field('Shop Name','text',old?.name||'',{required:true,maxLength:70}),[dw,d]=field('Description','textarea',old?.description||'',{required:true,maxLength:500}),[bw,b]=field('Accept Custom / Bulk Orders','checkbox',old?.bulk||old?.custom||false);
  let ownerField=null;if(account.canManage&&!old){const [ow,o]=field('List on Behalf Of',live?'text':'select',live?'':M,{placeholder:'Verified Discord account ID (blank = my own)',options:[[M,'Myself'],[P,'Example Shopkeeper'],['preview-other','Example Merchant'],[B,'Example Shopper']]});ownerField=o;f.append(ow,node('p','','The selected player will own and manage the listing.'));
  if(live){o.type='hidden';ow.hidden=true;const [sw,searchInput]=field('Find a Verified Player','text','',{placeholder:'Minecraft or Discord name',maxLength:80});const selected=node('p','muted','Listing for: Myself');const results=node('div','request-list');let generation=0;

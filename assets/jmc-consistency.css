@@ -375,3 +375,12 @@ html body #profileClose { width: 42px; height: 42px; }
 html body .gallery-close > svg,
 html body #jmc-stats #podium-picker-close > svg,
 html body #profileClose > svg { display: block; flex: none; pointer-events: none; }
+
+/* Keep nested scroll regions independent, and freeze the page behind modal overlays. */
+html body :is(dialog:modal,.modal .box,.modal .modal-box,.player-profile-modal .player-profile-card,.mobile-drawer,.player-role-tip>div,#staffLedgerPanel .ledger-scroll,#staffLedgerPanel .ledger-detail pre,.staff-news-wide .news-editor>.news-preview) {
+  overscroll-behavior-y: contain;
+}
+html body :is(.photoFilmstrip,#tabs) { overscroll-behavior-x: contain; }
+html:has(dialog:modal,.modal.open[aria-modal="true"],.player-profile-modal.open) {
+  overflow-y: hidden !important;
+}

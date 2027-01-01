@@ -124,11 +124,11 @@ if(menu){
    try{localStorage.setItem(preferenceKey,JSON.stringify(targets))}catch{}
   }
   if(shopMode){
-   const changeShop=action&&(action.target==='shop-updates'||action.target==='all');
-   const res=await fetch(AUTH+'/preview/shopping-7c2e/api/'+(changeShop?'action':'state'),{credentials:'include',method:changeShop?'POST':'GET',headers:changeShop?{'Content-Type':'application/json'}:{},body:changeShop?JSON.stringify({action:'preference',enabled:action.target==='all'?false:!!action.enabled}):undefined});
+   const changeShop=action&&(['shop-updates','restock-updates','all'].includes(action.target));
+   const res=await fetch(AUTH+'/preview/shopping-7c2e/api/'+(changeShop?'action':'state'),{credentials:'include',method:changeShop?'POST':'GET',headers:changeShop?{'Content-Type':'application/json'}:{},body:changeShop?JSON.stringify({action:'preference',target:action.target,enabled:action.target==='all'?false:!!action.enabled}):undefined});
    if(!res.ok)throw Error('Could not load shopping preferences.');
    const state=await res.json();
-   targets=targets.filter(x=>x!=='shop-updates');if(state.preference)targets.push('shop-updates');
+   targets=targets.filter(x=>!['shop-updates','restock-updates'].includes(x));if(state.preference)targets.push('shop-updates');if(state.restockPreference)targets.push('restock-updates');
   }
   return {account:u,events:[],rsvp:{},reminders:{targets,enabled:false,configured:false,categoriesVersion:2,votingMinutes:60,longMinutes:1440,shortMinutes:60}};
  }
@@ -180,7 +180,7 @@ if(menu){
    if(!events.length)append('p','No upcoming events you have RSVP’d to.');
    for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
   }
-  append('h3','Shopping');toggle('shop-updates','Shop Updates');append('p','Out of stock reports and custom or bulk orders for shops you own or co-own. Each owner chooses their own preferences.');append('p','Preview settings only. No real notifications are sent.','notificationDate');
+  append('h3','Shopping');toggle('shop-updates','Shop Updates');append('p','Out of stock reports and custom or bulk orders for shops you own or co-own. Each owner chooses their own preferences.');toggle('restock-updates','Restock Alerts');append('p','When an item you reported out of stock is restocked.');if(window.jmcShoppingLive!==true)append('p','Preview settings only. No real notifications are sent.','notificationDate');
   if(targets.size){const off=append('button','Turn Off All Notifications','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
   append('p','You can turn notifications off at any time.','notificationDate');
  }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -188,3 +188,47 @@ await call('c','wanted.create',{...serviceWanted,title:'Sixth daily request'},42
 sql.prepare('UPDATE wanted_listings SET created=created-86400001 WHERE requester=?').run(C);
 await call('c','wanted.create',{...serviceWanted,title:'Next day request'});
 console.log('Five per rolling 24 hours enforced independently of active limit');
+
+// Restock request alerts: separate customer subscription, exact recipients, dismissal and idempotence.
+sql.exec('DELETE FROM deliveries; DELETE FROM requests;');
+const sent=[];let scheduled;
+env.JMC_REMINDER_BOT_ID='1556488723028385914';
+env.DELIVERY_ENABLED='true';
+globalThis.fetch=async (url,init)=>{
+ const body=init?.body?JSON.parse(init.body):null;
+ if(url.endsWith('/users/@me'))return Response.json({id:env.JMC_REMINDER_BOT_ID,bot:true});
+ if(url.endsWith('/roles'))return Response.json([{id:'wl',name:'Whitelisted'}]);
+ if(url.includes('/members/'))return Response.json({user:{id:url.split('/').pop(),username:'Verified'},roles:['wl']});
+ if(url.endsWith('/users/@me/channels'))return Response.json({id:body.recipient_id,type:1,recipients:[{id:body.recipient_id}]});
+ if(url.endsWith('/messages')){sent.push({recipient:url.split('/').at(-2),...body});return Response.json({id:'123456789012345678'});}
+ throw Error('Unexpected external fetch');
+};
+const tick=async()=>{await worker.scheduled(null,env,{waitUntil(p){scheduled=p}});await scheduled;};
+try{
+ for(const user of ['a','b','c'])await call(user,'preference',{target:'all',enabled:false});
+ await call('a','preference',{target:'shop-updates',enabled:true});
+ await call('b','preference',{target:'restock-updates',enabled:true});
+ await call('c','preference',{target:'restock-updates',enabled:true});
+ assert.equal((await call('b',null)).preference,false);
+ assert.equal((await call('b',null)).restockPreference,true);
+ const fixture=(await call('a','shop.save',{...shop,name:'Restock Alerts Fixture',items:['oak_log','spruce_log','birch_log'].map(item_id=>({...shop.items[0],item_id}))})).shops.find(x=>x.name==='Restock Alerts Fixture');
+ const [firstItem,secondItem,thirdItem]=fixture.items;
+ const report=async(who,item)=>(await call(who,'request.create',{shop_id:fixture.id,item_id:item.id,kind:'restock'})).requests.find(x=>x.shop_id===fixture.id&&x.item_id===item.id&&x.requester===users[who].id);
+ const rb=await report('b',firstItem),rc=await report('c',firstItem);
+ assert.ok((await call('a',null)).requests.some(x=>x.id===rb.id&&x.status==='open'));
+ await tick(); assert.equal(sent.length,2);assert.ok(sent.every(m=>m.recipient===A&&m.content.includes('Out of stock report')&&m.content.includes('tab=incoming')&&m.allowed_mentions.parse.length===0));
+ await call('a','request.status',{id:rc.id,status:'declined'});
+ await call('a','request.status',{id:rb.id,status:'completed'});
+ assert.equal((await call('b',null)).requests.find(x=>x.id===rb.id).status,'completed');
+ assert.equal((await call('c',null)).requests.find(x=>x.id===rc.id).status,'declined');
+ await tick(); assert.equal(sent.length,3);assert.equal(sent[2].recipient,B);assert.ok(sent[2].content.includes('has restocked')&&sent[2].content.includes('tab=requests'));
+ await call('a','item.restock',{shop_id:fixture.id,item_id:firstItem.id});await tick();
+ assert.equal(sent.length,3);assert.equal(sql.prepare("SELECT count(*) n FROM shop_updates WHERE shop_id=? AND summary=?").get(fixture.id,firstItem.name+' restocked by owner.').n,1);
+ const rc2=await report('c',secondItem);await call('c','preference',{target:'restock-updates',enabled:false});
+ await call('a','request.status',{id:rc2.id,status:'completed'});assert.equal(sql.prepare("SELECT count(*) n FROM deliveries WHERE request_id=? AND event='restocked'").get(rc2.id).n,0);
+ const rb2=await report('b',thirdItem);await call('a','request.status',{id:rb2.id,status:'completed'});
+ await call('b','preference',{target:'restock-updates',enabled:false});await tick();
+ assert.equal(sent.length,3);
+ assert.ok((await call(null,null)).updates.some(x=>x.shop_id===fixture.id&&x.summary.includes('restocked')));
+ console.log('Restock owner and customer opt-ins, dismissal, exact DM recipients, opt-out recheck, duplicate prevention and public updates passed');
+}finally{globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}

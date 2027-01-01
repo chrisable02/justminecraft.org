@@ -269,7 +269,7 @@ dialog:not(.photoViewer){padding:16px;width:calc(100vw - 24px)}dialog.picker{wid
 
 .bannerLivePreview{display:grid;gap:8px;margin-top:6px;border-top:1px solid var(--line);padding-top:14px;min-width:0}.bannerLivePreview h3{margin:0}.bannerLivePreview .bannerPreviewHint{font-size:13px}.bannerLiveCard{width:100%;max-width:760px;min-width:0}.bannerLiveCard .hero{margin:0}.bannerLiveCard .hero a{pointer-events:none}.featuredSettings summary{cursor:pointer;font-weight:750}.featuredForm{display:grid;gap:12px;margin-top:12px}.featuredForm p{margin:0;color:var(--muted,#becdc4)}.featuredForm small{margin-top:-8px}.featuredForm textarea{min-height:100px}.hero h2,.hero p,.hero .tag{overflow-wrap:anywhere}
 .hero.featuredCustom{background:#101d17;border-color:var(--line)}.hero.featuredCustom .featuredImage{width:100%;max-width:100%;max-height:280px;object-fit:contain;object-position:center;filter:none;display:block;margin:0 0 16px;border-radius:9px}.featuredPreview{max-width:100%;width:280px;max-height:150px;object-fit:contain;object-position:left center;border-radius:8px}.featuredForm select{width:100%}.duplicateCover{display:grid;gap:6px;margin:10px 0}.duplicateCover label{display:flex;gap:8px;align-items:center}.duplicateCover input[type=checkbox]{width:auto;margin:0}.mgrEvent .duplicateEvent{white-space:normal}@media(max-width:720px){.mgrEvent:has(.duplicateEvent) .row{grid-template-columns:repeat(2,minmax(0,1fr))}}
- .notificationPanel{max-width:760px}.notificationPanel h2{margin-top:0}.notificationPanel h3{margin:24px 0 8px}.reminderToggle{width:100%;justify-content:space-between;text-align:left;gap:14px;border:1px solid var(--controlBorder);padding:12px 14px}.reminderToggle>span:first-child{overflow-wrap:anywhere}.reminderTrack{width:36px;height:20px;border-radius:12px;position:relative;background:#43554c;flex:none}.reminderTrack:after{content:'';width:14px;height:14px;background:#f1f5ef;border-radius:50%;position:absolute;left:3px;top:3px;transition:transform .15s}.reminderToggle.selected .reminderTrack{background:var(--g)}.reminderToggle.selected .reminderTrack:after{transform:translateX(16px);background:#07100d}.reminderRow{margin-bottom:12px}.reminderRow small,.eventReminder small{display:block;margin:4px 0 0 4px}.reminderNotice{color:#eee4be;border:1px solid #c5b36166;padding:10px;border-radius:8px}.reminderFoot{margin-top:22px}.eventReminder{margin-top:14px}.reminderCheck{display:flex;gap:10px;align-items:center}.reminderCheck input{width:auto;accent-color:var(--g)}.reminderAdmin summary{cursor:pointer;font-weight:750}
+ .reminderToggle{width:100%;justify-content:space-between;text-align:left;gap:14px;border:1px solid var(--controlBorder);padding:12px 14px}.reminderToggle>span:first-child{overflow-wrap:anywhere}.reminderTrack{width:36px;height:20px;border-radius:12px;position:relative;background:#43554c;flex:none}.reminderTrack:after{content:'';width:14px;height:14px;background:#f1f5ef;border-radius:50%;position:absolute;left:3px;top:3px;transition:transform .15s}.reminderToggle.selected .reminderTrack{background:var(--g)}.reminderToggle.selected .reminderTrack:after{transform:translateX(16px);background:#07100d}.reminderRow small,.eventReminder small{display:block;margin:4px 0 0 4px}.eventReminder{margin-top:14px}.reminderCheck{display:flex;gap:10px;align-items:center}.reminderCheck input{width:auto;accent-color:var(--g)}.reminderAdmin summary{cursor:pointer;font-weight:750}
  /* Match JMC scrollbars throughout the isolated Events interface, including form fields. */
 :host{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712}
 :host *, .photoFooter p{scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712}
@@ -1001,7 +1001,6 @@ function pastRows(){
  for(const a of s.archive||[]){if(linked.has(a.id))continue;linked.add(a.id);items.push({when:officialPastDate(a),html:pastOfficial(a)})}
  return items.length?'<div class="pastEventList">'+items.sort((a,b)=>b.when-a.when).map(x=>x.html).join('')+'</div>':'<div class="emptyState">No past events yet.</div>'
 }
-function reminderLabel(minutes){return minutes%1440===0?minutes/1440+' day'+(minutes===1440?'':'s'):minutes%60===0?minutes/60+' hour'+(minutes===60?'':'s'):minutes+' minutes'}
 function reminderToggle(target,label){
  const on=s.reminders.targets.includes(target);
  return '<button type="button" class="reminderToggle'+(on?' selected':'')+'" role="switch" aria-checked="'+on+'" onclick="toggleReminder('+actionId(target)+','+(!on)+',this)"><span>'+esc(label)+'</span><span class="reminderTrack" aria-hidden="true"></span></button>'
@@ -1011,21 +1010,9 @@ async function toggleReminder(target,enabled,button){
  button.disabled=true;
  try{await commit('reminder.preference',{target,enabled});render()}catch(e){mutationError(e,button)}finally{button.disabled=false}
 }
-function notifications(){
- if(!accountId)return '<div class="panel"><h2>Notifications</h2><p>Log in with Discord to manage your notifications.</p><a class="btn primary" href="https://auth.justminecraft.org/login">Log In with Discord</a></div>';
- if(!s.reminders)return '<div class="panel"><h2>Notifications</h2><p>Notification settings are temporarily unavailable.</p></div>';
- const r=s.reminders,events=up().filter(e=>e.start>now()&&(s.rsvp[e.id]||r.targets.includes(e.id)));
- const row=(target,label)=>'<div class="reminderRow">'+reminderToggle(target,label)+'</div>';
- let html='<div class="panel notificationPanel"><div class="row spread"><h2>Notifications</h2>'+link('Back to My Events','mine')+'</div><p>Choose which private Discord notifications you receive. Everything is optional.</p>'+(!r.enabled||!r.configured?'<p class="reminderNotice">Delivery is currently paused. You can still manage your preferences.</p>':'');
- if(r.categoriesVersion>=2){
-  html+='<h3>Server Updates</h3>'+row('major-updates','Major Server Updates')+row('changelogs','Server Changelogs')+'<h3>Official JMC Events</h3>'+row('official-announcements','Official Event Announcements')+row('official','Official Voting Reminders')+'<h3>Community Events</h3>'+row('community-announcements','Community Event Announcements')+row('community-voting','Community Voting Reminders')+'<p>Voting reminders arrive '+reminderLabel(r.votingMinutes)+' before voting closes, only if you haven’t voted.</p><h3>My Events &amp; Results</h3>'+row('my-events','My Event Reminders')+'<p>Reminders '+reminderLabel(r.longMinutes)+' and '+reminderLabel(r.shortMinutes)+' before events you RSVP to.</p>'+row('results','Competition Results')+'<p>Results for competitions you entered or voted in.</p>';
-  if(!r.targets.includes('my-events')&&events.length)html+='<h3>Individual Event Reminders</h3>'+events.map(e=>'<div class="reminderRow">'+reminderToggle(e.id,e.name)+'<small>'+fmt(e.start)+'</small></div>').join('');
- }else html+='<h3>Official JMC Events</h3><p>Get a reminder '+reminderLabel(r.votingMinutes)+' before scheduled official voting closes if you haven’t voted.</p>'+row('official','Official Voting Reminders')+'<h3>My Event Reminders</h3><p>Choose individual events you have RSVP’d to.</p>'+(events.length?events.map(e=>'<div class="reminderRow">'+reminderToggle(e.id,e.name)+'<small>'+fmt(e.start)+'</small></div>').join(''):'<p>No upcoming events you have RSVP’d to.</p>');
- return html+(r.targets.length?'<div class="row formActions">'+btn('Turn Off All Notifications',"toggleReminder('all',false,this)")+'</div>':'')+'<p class="reminderFoot">The bot only sends private Discord messages. You can turn notifications off at any time.</p></div>'
-}
 function eventReminder(e){
  if(!s.reminders||!accountId||e.cancel||e.start<=now()||!s.rsvp[e.id])return '';
- if(s.reminders.targets.includes('my-events'))return '<div class="eventReminder"><small>Reminders enabled for events you RSVP to. '+link('Notification Preferences','notifications')+'</small></div>';
+ if(s.reminders.targets.includes('my-events'))return '<div class="eventReminder"><small>Reminders enabled for events you RSVP to. <button type="button" class="btn" onclick="document.dispatchEvent(new Event(\'jmc:open-notifications\'))">Notification Preferences</button></small></div>';
  return '<div class="eventReminder">'+reminderToggle(e.id,'Discord Reminders')+'<small>Optional private messages before this event.</small></div>'
 }
 function reminderAdmin(){
@@ -1102,9 +1089,9 @@ function myEvents(){
  return '<h2>Hosting</h2>'+rows(upcoming)+'<h2>Attending, Interested or Waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id]))+'<h2>Past Hosted Events</h2>'+rows(hosted);
 }
 function renderTabs(){const voting=phases.includes(route)||route==='voting';
-$('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past Events',mine:'My Events',...(isStaff?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit','notifications'].includes(route)?'mine':route)?'on':'')).join('');
+$('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past Events',mine:'My Events',...(isStaff?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit'].includes(route)?'mine':route)?'on':'')).join('');
 }
-function render(){let old=route,oldId=id;[route,id]=location.hash.slice(1).split('/');route=route||'overview';
+function render(){let old=route,oldId=id;[route,id]=location.hash.slice(1).split('/');route=route==='notifications'?(old&&old!=='notifications'?old:'overview'):route||'overview';if(location.hash==='#notifications')id=oldId||'';
 if(phases.includes(route))route='voting';
 
 if(loading||unavailable){$('newEvent').hidden=true;renderTabs();app.innerHTML=loading?'<div class="panel" role="status">Loading events…</div>':'<div class="panel" role="alert"><h2>Events Temporarily Unavailable</h2><p>'+esc(unavailable)+'</p>'+btn('Retry','refresh()','primary')+'</div>';return}
@@ -1114,10 +1101,10 @@ if(!canPost&&(route==='create'||route==='edit'&&!isStaff)){route='overview';hist
 if((route==='staff'&&!isStaff)||(route==='edit'&&(!eventBy(id)||(!isStaff&&!manage(eventBy(id)))))||(route==='create'&&id&&!canDuplicate(eventBy(id)))){route='overview';history.replaceState(null,'','#overview')}
 
 
-document.title=(route==='staff'?'Manage Events':route==='notifications'?'Notifications':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
+document.title=(route==='staff'?'Manage Events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
 if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
-app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='notifications'?notifications():route==='mine'?myEvents():route==='create'?form(id?duplicateTemplate(eventBy(id)):{}):route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past Events</h2>'+pastRows()):overview();
+app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form(id?duplicateTemplate(eventBy(id)):{}):route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past Events</h2>'+pastRows()):overview();
 bindBannerPreview();if(route==='community')listing();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
  let span=route==='create'&&id?duplicateTemplate(eventBy(id)).duration*60000:parseInput(fields.finish.value)-parseInput(fields.date.value);
@@ -1128,14 +1115,14 @@ bindBannerPreview();if(route==='community')listing();tick();if($('eventForm')){
 }$('newEvent').hidden=!canPost||['create','edit'].includes(route)}
 
 window.addEventListener('pagehide',releaseBannerPreview);window.addEventListener('pageshow',()=>{const f=eventsRootNode.querySelector('.featuredForm');if(f)updateBannerPreview(f)});
-window.onhashchange=()=>{pop.close();render();window.scrollTo(0,0);if(route==='voting'||route==='staff')refreshSoon()};
+window.onhashchange=()=>{if(location.hash==='#notifications')return;pop.close();render();window.scrollTo(0,0);if(route==='voting'||route==='staff')refreshSoon()};
 function refreshSoon(){if(!saving&&!refreshing)refresh({quiet:true})}
 document.addEventListener('jmc:reminder-change',()=>{if(saving){pendingRefresh=true;return}refresh({quiet:true})});
 setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()&&!activeEdit()){render();refreshSoon()}else tick();if(!document.hidden&&Date.now()-lastFetch>60000)refreshSoon()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoon()});render();refresh({quiet:true})
 
 </script><script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script>
-<script src="/assets/jmc-auth.js?v=cd1df7ed5090"></script>
+<script src="/assets/jmc-auth.js?v=87a6a492db36"></script>
 <script src="/assets/jmc-presence.js?v=3aecef713169"></script><script>(()=>{const nav=document.querySelector('header.nav .nav-links');function checkSpacing(){if(!nav.offsetWidth)return;const a=nav.querySelectorAll('a');if(a[1].getBoundingClientRect().left-a[0].getBoundingClientRect().right<2){nav.style.setProperty('gap','0','important');for(const link of a)link.style.setProperty('margin','0 7px','important')}window.removeEventListener('resize',checkSpacing)}checkSpacing();window.addEventListener('resize',checkSpacing)})();</script></body></html>
 
 

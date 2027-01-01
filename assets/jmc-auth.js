@@ -22,7 +22,53 @@
  window.jmcSessionInvalidate=()=>{cached=null;checked=0};
  window.jmcStaffEligible=d=>Boolean(d?.authenticated&&d.user?.id&&d.user.timed_out!==true&&d.user.pending!==true&&(d.user.roles||[]).some(r=>['Admin','Moderator','Helper'].includes(r.name))&&!(d.user.roles||[]).some(r=>['timeout','timedout'].includes(String(r.name).trim().toLowerCase().replace(/[\s_-]+/g,''))));
 })();
-(()=>{'use strict';const AUTH='https://auth.justminecraft.org';const box=document.getElementById('jmcAuth');if(!box)return;const staffRoles=new Set(['Admin','Moderator','Helper']);const displayRoles=new Set(['Admin','Moderator','Helper','Founder','Event Team','Shopping Council','Community Figure','Guide','Server Booster','Booster','ALT','Whitelisted','Supporter','Patron','Sponsor','Legend']);const join=document.getElementById('jmcJoinCta');const navJoin=document.querySelectorAll('.join-nav-link');const staffLinks=document.querySelectorAll('.staff-nav-link');const applyNav=(inGuild,staff)=>{navJoin.forEach(el=>el.style.display=inGuild?'none':'');staffLinks.forEach(el=>el.hidden=!staff);if(join){join.classList.toggle('jmc-join-hidden',inGuild);join.classList.add('jmc-join-ready')}};try{const cached=JSON.parse(sessionStorage.getItem('jmcHeaderState')||'null');if(cached)applyNav(!!cached.inGuild,false)}catch{}const btn=document.getElementById('jmcUserBtn'),menu=document.getElementById('jmcAccountMenu');btn?.addEventListener('click',e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open))});document.addEventListener('click',e=>{if(!box.contains(e.target)){menu?.classList.remove('open');btn?.setAttribute('aria-expanded','false')}});window.jmcSession().then(d=>{window.jmcStatsIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.nickname||null}:null;window.jmcMascotIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||d.user.minecraftUuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.minecraftName||d.user.minecraftUsername||null,discordId:d.user.id||null,nickname:d.user.nickname||null,inGuild:!!d.user.in_jmc_discord}:null;document.dispatchEvent(new Event('jmc:stats-auth'));window.jmcPresenceUser=d.authenticated&&d.user?.in_jmc_discord===true?String(d.user.id):null;document.dispatchEvent(new Event('jmc:presence-auth'));if(!d.authenticated||!d.user){applyNav(false,false);try{sessionStorage.removeItem('jmcHeaderState')}catch{}return}const u=d.user;const eligible=window.jmcStaffEligible(d);
+(()=>{'use strict';const AUTH='https://auth.justminecraft.org';const box=document.getElementById('jmcAuth');if(!box)return;const staffRoles=new Set(['Admin','Moderator','Helper']);const displayRoles=new Set(['Admin','Moderator','Helper','Founder','Event Team','Shopping Council','Community Figure','Guide','Server Booster','Booster','ALT','Whitelisted','Supporter','Patron','Sponsor','Legend']);const join=document.getElementById('jmcJoinCta');const navJoin=document.querySelectorAll('.join-nav-link');const staffLinks=document.querySelectorAll('.staff-nav-link');const applyNav=(inGuild,staff)=>{navJoin.forEach(el=>el.style.display=inGuild?'none':'');staffLinks.forEach(el=>el.hidden=!staff);if(join){join.classList.toggle('jmc-join-hidden',inGuild);join.classList.add('jmc-join-ready')}};try{const cached=JSON.parse(sessionStorage.getItem('jmcHeaderState')||'null');if(cached)applyNav(!!cached.inGuild,false)}catch{}const btn=document.getElementById('jmcUserBtn'),menu=document.getElementById('jmcAccountMenu');btn?.addEventListener('click',e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open))});document.addEventListener('click',e=>{if(!box.contains(e.target)){menu?.classList.remove('open');btn?.setAttribute('aria-expanded','false')}});const notificationHash=()=>location.pathname.replace(/\/index\.html$/,'/').replace(/\/$/,'')==='/events'&&location.hash==='#notifications';
+const takeNotificationHash=()=>{if(notificationHash()){history.replaceState(history.state,'',location.pathname+location.search);return true}return false};
+const notificationIntentKey='jmc-open-notifications-after-login';
+function createNotificationDialog(){
+   const dialog=document.createElement('dialog');dialog.id='jmcNotificationsDialog';dialog.setAttribute('aria-labelledby','jmcNotificationsTitle');
+   dialog.innerHTML='<div class="notificationHeader"><h2 id="jmcNotificationsTitle">Notifications</h2><button type="button" class="notificationClose" aria-label="Close notifications"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><div class="notificationContent" aria-live="polite"></div>';
+   const css=document.createElement('style');css.textContent=`
+   #jmcNotificationsDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 32px);padding:22px;background:#101a15;color:#f1f6f0;border:1px solid #ffffff29;border-radius:17px;box-shadow:0 18px 70px #0009;font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712;z-index:100000;color-scheme:dark}
+   #jmcNotificationsDialog::backdrop{background:#000a}
+   #jmcNotificationsDialog *{box-sizing:border-box}
+   #jmcNotificationsDialog .notificationHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+   #jmcNotificationsDialog h2{margin:0;font-size:23px;line-height:1.2;color:#f5f7f1;letter-spacing:-.02em;text-transform:none}
+   #jmcNotificationsDialog h3{font-size:16px;line-height:1.3;margin:20px 0 6px;color:#f5f7f1;text-transform:none}
+   #jmcNotificationsDialog p{margin:6px 0 11px;color:#b7c6bc;font-size:14px;line-height:1.5}
+   #jmcNotificationsDialog .notificationClose{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff25;padding:0;line-height:1;background:#1b2920;color:#eff6eb;cursor:pointer;flex:none}
+   #jmcNotificationsDialog .notificationClose svg{display:block;pointer-events:none}
+   #jmcNotificationsDialog .notificationSwitch{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;padding:11px 12px;background:#12231a;color:#f1f6f0;border:1px solid #354a38;border-radius:9px;font:inherit;font-weight:700;text-align:left;cursor:pointer}
+   #jmcNotificationsDialog .notificationSwitch>span:first-child{overflow-wrap:anywhere;min-width:0}
+   #jmcNotificationsDialog .notificationTrack{width:36px;height:20px;background:#43554c;border-radius:12px;position:relative;flex:none}
+   #jmcNotificationsDialog .notificationTrack:after{content:'';width:14px;height:14px;background:#f1f5ef;position:absolute;left:3px;top:3px;border-radius:50%;transition:transform .15s}
+   #jmcNotificationsDialog [aria-checked=true] .notificationTrack{background:#92e840}
+   #jmcNotificationsDialog [aria-checked=true] .notificationTrack:after{transform:translateX(16px);background:#07100d}
+   #jmcNotificationsDialog .notificationSwitch+.notificationSwitch{margin-top:7px}
+   #jmcNotificationsDialog .notificationDate{display:block;font-size:12px;color:#a8b9ad;margin:3px 4px 10px}
+   #jmcNotificationsDialog .notificationAction{border:1px solid #63784d;background:#17251a;color:#b8f579;padding:9px 13px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
+   #jmcNotificationsDialog button:focus-visible{outline:2px solid #a1ee57;outline-offset:3px}
+   #jmcNotificationsDialog button:disabled{cursor:wait;opacity:.7}
+   #jmcNotificationsDialog .notificationError{color:#f5c9a9}
+   @media(max-width:480px){#jmcNotificationsDialog{padding:16px}}
+   `;if(!document.getElementById('jmcNotificationsDialogStyle')){css.id='jmcNotificationsDialogStyle';document.head.append(css)}document.body.append(dialog);
+   dialog.querySelector('.notificationClose').onclick=()=>dialog.close();
+   let outside=false;
+   const isOutside=e=>{const r=dialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
+   dialog.addEventListener('pointerdown',e=>{outside=e.isPrimary&&e.button===0&&e.target===dialog&&isOutside(e)});
+   dialog.addEventListener('pointercancel',()=>{outside=false});
+   dialog.addEventListener('click',e=>{if(outside&&e.target===dialog&&isOutside(e))dialog.close();outside=false});
+   return dialog;
+}
+function openGuestNotifications(){
+ takeNotificationHash();
+ if(document.getElementById('jmcNotificationsDialog')?.open)return;
+ const dialog=createNotificationDialog(),body=dialog.querySelector('.notificationContent');
+ const p=document.createElement('p');p.textContent='Log in with Discord to manage your notifications.';
+ const login=document.createElement('a');login.className='notificationAction';login.href=AUTH+'/login';login.textContent='Log In with Discord';login.addEventListener('click',()=>{try{sessionStorage.setItem(notificationIntentKey,String(Date.now()))}catch{}});
+ body.append(p,login);dialog.addEventListener('close',()=>{dialog.remove();box.querySelector('.jmc-login')?.focus()},{once:true});dialog.showModal();
+}
+window.jmcSession().then(d=>{window.jmcStatsIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.nickname||null}:null;window.jmcMascotIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||d.user.minecraftUuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.minecraftName||d.user.minecraftUsername||null,discordId:d.user.id||null,nickname:d.user.nickname||null,inGuild:!!d.user.in_jmc_discord}:null;document.dispatchEvent(new Event('jmc:stats-auth'));window.jmcPresenceUser=d.authenticated&&d.user?.in_jmc_discord===true?String(d.user.id):null;document.dispatchEvent(new Event('jmc:presence-auth'));if(!d.authenticated||!d.user){applyNav(false,false);try{sessionStorage.removeItem('jmcHeaderState')}catch{}if(notificationHash())openGuestNotifications();window.addEventListener('hashchange',()=>{if(notificationHash())openGuestNotifications()});return}const u=d.user;const eligible=window.jmcStaffEligible(d);
 const roleNames=(u.roles||[]).map(r=>String(r.name||r).trim().toLowerCase().replace(/[\s_-]+/g,''));
 window.jmcEventAccount={id:String(u.id||''),name:u.minecraft_username||u.minecraft_name||u.nickname||u.username,canPost:!!u.id&&u.in_jmc_discord===true&&u.timed_out!==true&&u.pending!==true&&roleNames.includes('whitelisted')&&!roleNames.includes('timeout')&&!roleNames.includes('timedout')};
 const pref='jmc-staff-view:'+String(u.id);
@@ -77,38 +123,7 @@ if(menu){
  function openNotifications(){
   menu.classList.remove('open');btn?.setAttribute('aria-expanded','false');
   if(!notificationDialog){
-   notificationDialog=document.createElement('dialog');notificationDialog.id='jmcNotificationsDialog';notificationDialog.setAttribute('aria-labelledby','jmcNotificationsTitle');
-   notificationDialog.innerHTML='<div class="notificationHeader"><h2 id="jmcNotificationsTitle">Notifications</h2><button type="button" class="notificationClose" aria-label="Close notifications"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><div class="notificationContent" aria-live="polite"></div>';
-   const css=document.createElement('style');css.textContent=`
-   #jmcNotificationsDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 32px);padding:22px;background:#101a15;color:#f1f6f0;border:1px solid #ffffff29;border-radius:17px;box-shadow:0 18px 70px #0009;font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712;z-index:100000;color-scheme:dark}
-   #jmcNotificationsDialog::backdrop{background:#000a}
-   #jmcNotificationsDialog *{box-sizing:border-box}
-   #jmcNotificationsDialog .notificationHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
-   #jmcNotificationsDialog h2{margin:0;font-size:23px;line-height:1.2;color:#f5f7f1;letter-spacing:-.02em;text-transform:none}
-   #jmcNotificationsDialog h3{font-size:16px;line-height:1.3;margin:20px 0 6px;color:#f5f7f1;text-transform:none}
-   #jmcNotificationsDialog p{margin:6px 0 11px;color:#b7c6bc;font-size:14px;line-height:1.5}
-   #jmcNotificationsDialog .notificationClose{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid #ffffff25;padding:0;line-height:1;background:#1b2920;color:#eff6eb;cursor:pointer;flex:none}
-   #jmcNotificationsDialog .notificationClose svg{display:block;pointer-events:none}
-   #jmcNotificationsDialog .notificationSwitch{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;padding:11px 12px;background:#12231a;color:#f1f6f0;border:1px solid #354a38;border-radius:9px;font:inherit;font-weight:700;text-align:left;cursor:pointer}
-   #jmcNotificationsDialog .notificationSwitch>span:first-child{overflow-wrap:anywhere;min-width:0}
-   #jmcNotificationsDialog .notificationTrack{width:36px;height:20px;background:#43554c;border-radius:12px;position:relative;flex:none}
-   #jmcNotificationsDialog .notificationTrack:after{content:'';width:14px;height:14px;background:#f1f5ef;position:absolute;left:3px;top:3px;border-radius:50%;transition:transform .15s}
-   #jmcNotificationsDialog [aria-checked=true] .notificationTrack{background:#92e840}
-   #jmcNotificationsDialog [aria-checked=true] .notificationTrack:after{transform:translateX(16px);background:#07100d}
-   #jmcNotificationsDialog .notificationSwitch+.notificationSwitch{margin-top:7px}
-   #jmcNotificationsDialog .notificationDate{display:block;font-size:12px;color:#a8b9ad;margin:3px 4px 10px}
-   #jmcNotificationsDialog .notificationAction{border:1px solid #63784d;background:#17251a;color:#b8f579;padding:9px 13px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
-   #jmcNotificationsDialog button:focus-visible{outline:2px solid #a1ee57;outline-offset:3px}
-   #jmcNotificationsDialog button:disabled{cursor:wait;opacity:.7}
-   #jmcNotificationsDialog .notificationError{color:#f5c9a9}
-   @media(max-width:480px){#jmcNotificationsDialog{padding:16px}}
-   `;document.head.append(css);document.body.append(notificationDialog);
-   notificationDialog.querySelector('.notificationClose').onclick=()=>notificationDialog.close();
-   let outside=false;
-   const isOutside=e=>{const r=notificationDialog.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};
-   notificationDialog.addEventListener('pointerdown',e=>{outside=e.isPrimary&&e.button===0&&e.target===notificationDialog&&isOutside(e)});
-   notificationDialog.addEventListener('pointercancel',()=>{outside=false});
-   notificationDialog.addEventListener('click',e=>{if(outside&&e.target===notificationDialog&&isOutside(e))notificationDialog.close();outside=false});
+   notificationDialog=createNotificationDialog();
    notificationDialog.addEventListener('close',()=>{notificationRequest++;btn?.focus()});
    window.addEventListener('pagehide',()=>{if(notificationDialog.open)notificationDialog.close()});
   }
@@ -170,6 +185,12 @@ if(menu){
   finally{notificationBusy=false;body.querySelectorAll('button').forEach(b=>b.disabled=false);if(notificationDialog.open&&request!==notificationRequest)loadNotifications()}
  }
  notifications.addEventListener('click',openNotifications);
+ const openNotificationLink=()=>{if(takeNotificationHash())openNotifications()};
+ window.addEventListener('hashchange',openNotificationLink);
+ document.addEventListener('jmc:open-notifications',openNotifications);
+ let pendingNotification=false;try{const t=Number(sessionStorage.getItem(notificationIntentKey));pendingNotification=t>0&&Date.now()-t>=0&&Date.now()-t<600000;sessionStorage.removeItem(notificationIntentKey)}catch{}
+ if(notificationHash()){openNotificationLink()}else if(pendingNotification){openNotifications()}
+
  const mini=accountSwitch('jmcMiniMeSwitch','Mini Me');
  const syncMini=()=>{
   let on=false;try{on=localStorage.getItem('jmc-mascot-visible')==='yes'}catch{}

@@ -2,10 +2,10 @@
 from pathlib import Path
 import re
 root = Path(__file__).resolve().parents[1]
-pages = [root / "index.html", root / "404.html", *root.glob("*/index.html"), root / "store/coming-soon/index.html"]
+pages = [root / "index.html", root / "404.html", *root.glob("*/index.html"), root / "store/coming-soon/index.html", *sorted(root.glob("preview/**/index.html"))]
 # The lightweight error page (and its preview) and legacy store redirect
 # intentionally have no site navigation or footer.
-standalone_pages = {"404.html", "404-preview/index.html", "store/coming-soon/index.html"}
+standalone_pages = {"404.html", "404-preview/index.html", "store/coming-soon/index.html", "history/index.html", "community/index.html", "preview/road-to-end-8f42c7/voting/index.html"}
 errors = []
 for page in pages:
     s = page.read_text()

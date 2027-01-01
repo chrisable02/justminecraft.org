@@ -33,7 +33,8 @@ for(const s of examples){s.photos=[];for(const i of s.items){i.quantity_unit=uni
 function seed(){return {shops:structuredClone(examples),requests:[],prefs:{},updates:[{id:'seed-update',shop_id:'example-wood',kind:'stock',summary:'Oak Logs price updated.',created:exampleTime-1800000},{id:'seed-update2',shop_id:'example-rocket',kind:'stock',summary:'Firework Rockets reported out of stock.',created:exampleTime-7200000}]}}
 let local;
 try{local=JSON.parse(localStorage.getItem(key))||JSON.parse(localStorage.getItem('jmc-shopping-demo-v2'))||seed();if(!Array.isArray(local.shops)||!Array.isArray(local.requests))local=seed();local.updates??=[];local.prefs??={};for(const shop of local.shops){shop.photos??=[];for(const item of shop.items){item.quantity_unit??=unitFor(item);if(item.type!=='service'&&item.stock==='low')item.stock='unknown';if(item.type!=='service'&&item.stock==='in'&&!localStorage.getItem(key))item.stock='unknown'}}local.updates=local.updates.filter(u=>!u.summary.includes('running low'));for(const r of local.requests)r.quantity_unit??=unitFor(r)}catch{local=seed()}
-let role='buyer',account=null,state={shops:[],requests:[]},tab=new URLSearchParams(location.search).get('tab')==='mine'?'mine':'browse',category='All',search='',busy=false,viewed=null;
+const QA_ROLE=['buyer','owner','coowner','manager','guest'].includes(new URLSearchParams(location.search).get('demo'))?new URLSearchParams(location.search).get('demo'):null;
+let role=QA_ROLE||'guest',previewIdentity=null,account=null,serverAccount=null,state={shops:[],requests:[]},tab=new URLSearchParams(location.search).get('tab')==='mine'?'mine':'browse',category='All',search='',busy=false,viewed=null;
 const content=$('#market-content'),dialog=$('#market-dialog'),body=$('#dialog-body'),status=$('#market-status');
 const marketId=()=>crypto.randomUUID();
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n}
@@ -44,10 +45,10 @@ function price(i){if(i.type==='service'&&i.unit==='Quote')return 'Request Quote'
 function primaryOwner(s){return !!account&&s.owner===account.id}
 function owner(s){return !!account&&!!s&&(primaryOwner(s)||(s.coowners||[]).some(x=>x.id===account.id))}
 function ownerNames(s){return [s.owner_name,...(s.coowners||[]).map(x=>x.name)].join(', ')}
-function canAct(){if(account?.canPost)return true;message('Switch to Shopper or Shop Owner in the preview, or log in with an eligible account.',true);return false}
+function canAct(){if(account?.canPost)return true;message('Log in with a whitelisted JMC account.',true);return false}
 function message(s,error=false){status.textContent=s;status.className=error?'error':''}
 function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{message('Browser storage is unavailable. Changes will last until you close this page.',true)}}
-function demoState(){account=role==='guest'?null:{id:role==='owner'?P:role==='manager'?M:role==='coowner'?O:B,name:role==='owner'?'Example Shopkeeper':role==='manager'?'Chrisable (Preview)':role==='coowner'?'Example Merchant':'Example Shopper',canPost:true,canManage:role==='manager'};state={shops:local.shops.filter(s=>!s.draft||owner(s)||account?.canManage),requests:account?local.requests.filter(r=>r.requester===account.id||owner(local.shops.find(s=>s.id===r.shop_id))):[],updates:(local.updates||[]).filter(u=>local.shops.some(s=>s.id===u.shop_id&&!s.draft)),preference:!!local.prefs?.[account?.id]};return state}
+function demoState(){account=previewIdentity&&!QA_ROLE?{...previewIdentity,canManage:previewIdentity.canManage&&window.jmcStaffView===true}:role==='guest'?null:{id:role==='owner'?P:role==='manager'?M:role==='coowner'?O:B,name:role==='owner'?'Example Shopkeeper':role==='manager'?'Chrisable (Preview)':role==='coowner'?'Example Merchant':'Example Shopper',canPost:true,canManage:role==='manager'};state={shops:local.shops.filter(s=>!s.draft||owner(s)||account?.canManage),requests:account?local.requests.filter(r=>r.requester===account.id||owner(local.shops.find(s=>s.id===r.shop_id))):[],updates:(local.updates||[]).filter(u=>local.shops.some(s=>s.id===u.shop_id&&!s.draft)),preference:!!local.prefs?.[account?.id]};return state}
 async function request(action,data={}){if(!live){
  if(!account?.canPost)throw Error('Sign in first.');
  if(action==='shop.save'){
@@ -84,10 +85,10 @@ async function request(action,data={}){if(!live){
  save();demoState();return state
  }
  const result=await fetch(api+'action',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data}),signal:AbortSignal.timeout(15000)});
- const json=await result.json();if(!result.ok)throw Error(json.error||'Request failed.');state=json;account=state.account;return state;
+ const json=await result.json();if(!result.ok)throw Error(json.error||'Request failed.');state=json;serverAccount=state.account;account=serverAccount?{...serverAccount,canManage:serverAccount.canManage&&window.jmcStaffView===true}:null;return state;
 }
 async function load(){
- if(live){const r=await fetch(api+'state',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Shopping is unavailable. Please retry.');state=await r.json();account=state.account}
+ if(live){const r=await fetch(api+'state',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Shopping is unavailable. Please retry.');state=await r.json();serverAccount=state.account;account=serverAccount?{...serverAccount,canManage:serverAccount.canManage&&window.jmcStaffView===true}:null}
  else demoState();
  render()
 }
@@ -110,7 +111,7 @@ function card(s,items){
  const tags=shopCategories(s);cover.append(node('span','cover-label',(s.draft?'Draft':tags[0]||'Shop')+(tags.length>1?' +'+(tags.length-1):'')));
  const b=node('div','card-body');add(b,node('h3','',s.name||'Untitled Shop'),node('div','shop-meta','By '+ownerNames(s)),categoryTags(s),node('p','description',s.description),node('div','shop-meta',displayLocation(s)));
  const its=node('div','shop-items');for(const i of items.slice(0,3))its.append(add(node('div','item-mini'),itemName(i),node('span','price',price(i)),badge(i.stock,i.type)));if(items.length>3)its.append(node('small','muted','+'+(items.length-3)+' more listings'));b.append(its);
- const actions=node('div','card-actions');if(s.draft)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'));else{actions.append(btn('View Shop',()=>showShop(s.id,tab==='browse'?search:''),'market-button primary'));if(owner(s)||account?.canManage)actions.append(btn('Edit Shop',()=>editShop(s.id)));}b.append(actions);if(tab==='manage'&&account?.canManage)b.append(btn('Change Owner',()=>chooseOwner(s),'market-button manage-owner'));
+ const actions=node('div','card-actions');if(s.draft)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'));else{actions.append(btn('View Shop',()=>showShop(s.id,tab==='browse'?search:''),'market-button primary'));if(owner(s)||tab==='manage'&&account?.canManage)actions.append(btn('Edit Shop',()=>editShop(s.id)));}b.append(actions);if(tab==='manage'&&account?.canManage)b.append(btn('Change Owner',()=>chooseOwner(s),'market-button manage-owner'));
  return add(el,cover,b)
 }
 function render(){
@@ -120,7 +121,7 @@ function render(){
  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});
  content.replaceChildren();
  if(tab==='browse'||tab==='mine'||tab==='manage'){
-  let shops=state.shops.filter(s=>(tab!=='browse'||!s.draft)&&(tab!=='mine'||owner(s))&&(tab!=='browse'||category==='All'||shopCategories(s).includes(category)||category==='Services'&&s.items.some(i=>i.type==='service'))).map(s=>({s,...(tab!=='browse'?{ok:true,items:s.items}:matches(s))})).filter(x=>x.ok);
+  let shops=state.shops.filter(s=>(!s.draft||owner(s)||account?.canManage)&&(tab!=='browse'||!s.draft)&&(tab!=='mine'||owner(s))&&(tab!=='browse'||category==='All'||shopCategories(s).includes(category)||category==='Services'&&s.items.some(i=>i.type==='service'))).map(s=>({s,...(tab!=='browse'?{ok:true,items:s.items}:matches(s))})).filter(x=>x.ok);
   const title=tab==='manage'?'Manage Shops':tab==='mine'?'My Shops':search.trim()?'Search Results':'All Shops';
   if(tab==='browse'&&!search.trim()&&category==='All')content.append(highlights());
   content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s'),tab==='manage'?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null));
@@ -152,7 +153,7 @@ function showShop(id,initialSearch=''){
  add(body,node('div','shop-meta','By '+ownerNames(s)),categoryTags(s),node('p','description',s.description),node('p','',displayLocation(s)));
  if(s.photos?.length){const stage=photoImg(s.photos[0],'shop-photo-stage',s.name),strip=node('div','photo-strip');const buttons=s.photos.map((p,k)=>{const b=btn('',()=>{stage.src=photoURL(p);buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(k===j)))},'photo-thumb');b.append(photoImg(p,'','Photo '+(k+1)));b.setAttribute('aria-label','View photo '+(k+1));b.setAttribute('aria-pressed',String(k===0));return b});strip.append(...buttons);body.append(stage,strip)}
  body.append(node('h3','','Items & Services'));
- const actions=node('div','catalog-actions');if(owner(s)||account?.canManage)actions.append(btn('Edit Shop',()=>editShop(id),'market-button primary'));else if(account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom / Bulk Order',()=>orderForm(s),'market-button primary'));if(actions.childNodes.length)body.append(actions);
+ const actions=node('div','catalog-actions');if(owner(s)||tab==='manage'&&account?.canManage)actions.append(btn('Edit Shop',()=>editShop(id),'market-button primary'));else if(account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom / Bulk Order',()=>orderForm(s),'market-button primary'));if(actions.childNodes.length)body.append(actions);
  const controls=node('div','catalog-controls'),[sw,query]=field('Search This Shop','search',(s.items.length>6&&s.items.some(i=>normalized(i.name+' '+i.item_id).includes(normalized(initialSearch)))?initialSearch:''),{placeholder:'Search items or services'}),[fw,filter]=field('Availability','select','all',{options:[['all','All Listings'],['item','Items & Blocks'],['custom','Custom Items'],['service','Services'],['in','Restocked / Available'],['out','Reported Out of Stock / Unavailable']]});if(s.items.length>6)body.append(add(controls,sw,fw));
  const list=node('div','detail-table'),pageControls=node('div','pagination');body.append(list,pageControls);
  let page=0;
@@ -258,13 +259,29 @@ function editShop(id,assigned=null){
  type.onchange=()=>{vanilla.close();icon.close();if(type.value==='service'&&(!icon.value||icon.value==='paper'))icon.value='grass_block';if(type.value==='custom'&&!icon.value)icon.value='paper';typeChange()};u.onchange=i.oninput=p.oninput=q.oninput=qu.onchange=typeChange;
  add(row,summary,add(node('div','editor-fields'),typeW,vanilla.box,iw,icon.box,add(node('div','field-grid'),pw,qw),uw,sw,btn('Remove Listing',()=>{if(editors.length<=1&&old&&!old.draft){formError(f,'A shop needs at least one listing.');return}editors.splice(editors.indexOf(obj),1);row.remove();refreshEditors()},'market-button listing-remove')));list.append(row);typeChange();refreshEditors()}
  (old?.items||[{}]).forEach((i,k,a)=>addItem(i,a.length<=3));eSearch.oninput=refreshEditors;
- listingsSection.append(btn('+ Add Listing',()=>{eSearch.value='';addItem();refreshEditors()},'market-button'));const finish=()=>{tab=account?.canManage?'manage':'mine';render();close()};const persist=(draft=false)=>{if(photoBusy)throw Error('Wait for photos to finish uploading.');if(!draft&&!editors.length)throw Error('Add at least one listing before publishing.');return mutate('shop.save',{draft,photos,id:old?.id,revision:old?.revision,owner_id:assigned?.id||undefined,...(coownerEditor?{coowner_ids:coownerEditor.ids()}:{}),name:n.value,description:d.value,...locationEditor.values(draft),...categoryEditor.values(draft),bulk:b.checked,custom:b.checked,items:editors.map(o=>{const {item,i,p,q,qu,s,type,u,vanilla,icon,row}=o,service=type.value==='service',standard=type.value==='vanilla',choice=standard?vanilla:icon;if(!draft&&!choice.value){eSearch.value='';refreshEditors();row.open=true;choice.focus();throw Error(standard?'Choose a Minecraft item or block for every listing.':'Choose an icon for every custom item or service.')}return {id:item.id,name:o.name(),listing_kind:type.value,type:service?'service':'item',unit:service?u.value:'',item_id:standard?vanilla.value:'',icon_id:choice.value,price:service&&u.value==='Quote'?0:Number(p.value),quantity:service?1:(Number(q.value)||(draft?1:0))*Number(qu.value),quantity_unit:service?1:Number(qu.value),stock:service?(s.value||'unknown'):'unknown'}})},draft?'Draft saved.':old&&!old.draft?'Shop updated.':'Shop listed.',finish)};formActions(f,old&&!old.draft?'Save Changes':'Publish Shop',()=>persist(false));f.querySelector('.form-actions').classList.add('shop-editor-actions');if(!old||old.draft){const draftButton=btn('Save Draft',async()=>{if(busy)return;draftButton.disabled=true;try{await persist(true)}catch(e){formError(f,e.message)}finally{draftButton.disabled=false}});const actions=f.querySelector('.form-actions');actions.insertBefore(draftButton,actions.lastElementChild);f.prepend(node('p','editor-intro','Save a draft and publish when your shop is ready.'))}f.addEventListener('invalid',e=>{const row=e.target.closest('details');if(row){eSearch.value='';refreshEditors();row.open=true}},true);body.append(f);
+ listingsSection.append(btn('+ Add Listing',()=>{eSearch.value='';addItem();refreshEditors()},'market-button'));const finish=()=>{tab=account?.canManage&&tab==='manage'?'manage':'mine';render();close()};const persist=(draft=false)=>{if(photoBusy)throw Error('Wait for photos to finish uploading.');if(!draft&&!editors.length)throw Error('Add at least one listing before publishing.');return mutate('shop.save',{draft,photos,id:old?.id,revision:old?.revision,owner_id:assigned?.id||undefined,...(coownerEditor?{coowner_ids:coownerEditor.ids()}:{}),name:n.value,description:d.value,...locationEditor.values(draft),...categoryEditor.values(draft),bulk:b.checked,custom:b.checked,items:editors.map(o=>{const {item,i,p,q,qu,s,type,u,vanilla,icon,row}=o,service=type.value==='service',standard=type.value==='vanilla',choice=standard?vanilla:icon;if(!draft&&!choice.value){eSearch.value='';refreshEditors();row.open=true;choice.focus();throw Error(standard?'Choose a Minecraft item or block for every listing.':'Choose an icon for every custom item or service.')}return {id:item.id,name:o.name(),listing_kind:type.value,type:service?'service':'item',unit:service?u.value:'',item_id:standard?vanilla.value:'',icon_id:choice.value,price:service&&u.value==='Quote'?0:Number(p.value),quantity:service?1:(Number(q.value)||(draft?1:0))*Number(qu.value),quantity_unit:service?1:Number(qu.value),stock:service?(s.value||'unknown'):'unknown'}})},draft?'Draft saved.':old&&!old.draft?'Shop updated.':'Shop listed.',finish)};formActions(f,old&&!old.draft?'Save Changes':'Publish Shop',()=>persist(false));f.querySelector('.form-actions').classList.add('shop-editor-actions');if(!old||old.draft){const draftButton=btn('Save Draft',async()=>{if(busy)return;draftButton.disabled=true;try{await persist(true)}catch(e){formError(f,e.message)}finally{draftButton.disabled=false}});const actions=f.querySelector('.form-actions');actions.insertBefore(draftButton,actions.lastElementChild);f.prepend(node('p','editor-intro','Save a draft and publish when your shop is ready.'))}f.addEventListener('invalid',e=>{const row=e.target.closest('details');if(row){eSearch.value='';refreshEditors();row.open=true}},true);body.append(f);
  if(old&&(primaryOwner(old)||account.canManage)){const removeLabel=old.draft?'Delete Draft':'Remove Shop';const del=btn(removeLabel,()=>{open(removeLabel);body.append(node('p','',old.draft?'Delete this draft?':'Remove this shop and close its outstanding requests?'));const form=node('form');formActions(form,removeLabel,()=>mutate('shop.remove',{id:old.id,revision:old.revision},'Shop removed.'),()=>editShop(old.id));body.append(form)});del.classList.add('destructive-action');const actions=f.querySelector('.form-actions');actions.prepend(del)}
 }
 $('#new-shop').onclick=()=>editShop();
 $('#search').addEventListener('input',e=>{search=e.target.value;tab='browse';render()});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
-$('#preview-role').onchange=e=>{role=e.target.value;tab='browse';demoState();message('');render();close()};
-if(live){$('#preview-banner').hidden=true}else{const bar=$('#preview-banner');bar.append(btn('Preview Notifications',()=>{open('Notifications');body.append(node('p','','Choose which private Discord notifications you receive. Everything is optional.'));const f=node('form');const [w,c]=field('Shop Updates','checkbox',state.preference);f.append(w,node('p','','Out of stock reports and custom / bulk orders for shops you own or co-own. Each owner opts in individually. No real messages are sent in preview.'));formActions(f,'Save Preferences',()=>mutate('preference',{enabled:c.checked},'Preview notification preferences saved.'));body.append(f)}))}
-
-load().catch(e=>message(e.message,true));
+// The same Account → Staff view setting used across JMC controls Manage.
+function syncView(){
+ if(live){account=serverAccount?{...serverAccount,canManage:serverAccount.canManage&&window.jmcStaffView===true}:null}
+ else demoState();
+ if(tab==='manage'&&!account?.canManage)tab='browse';
+ render();
+}
+document.addEventListener('jmc:staff-view',()=>{if(QA_ROLE&&!live)return;if(dialog.open&&account?.canManage&&window.jmcStaffView!==true)close();syncView()});
+async function initialize(){
+ if(!live&&!QA_ROLE&&window.jmcSession){
+  try{const d=await window.jmcSession(),u=d.user;const r=(u?.roles||[]).map(x=>String(x.name||x).trim().toLowerCase().replace(/[\s_-]+/g,''));
+   if(d.authenticated&&u?.in_jmc_discord===true&&!u.pending&&!u.timed_out&&!r.includes('timeout')&&!r.includes('timedout')){
+    previewIdentity={id:u.id,name:u.minecraft_username||u.minecraft_name||u.nickname||u.username,canPost:r.includes('whitelisted'),canManage:u.id==='439974580665188363'&&r.includes('admin')};
+    demoMembers.push({id:previewIdentity.id,name:previewIdentity.name});
+   }
+  }catch{}
+ }
+ await load();
+}
+initialize().catch(e=>message(e.message,true));

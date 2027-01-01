@@ -292,3 +292,14 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 .market .council-summary-link:hover{text-decoration:underline}
 .market .council-summary-post+.council-summary-post{border-top:1px solid #ffffff12;padding-top:8px}
 @media(max-width:740px){.market .council-summary{padding:14px;gap:10px}.market .council-summary-head{flex-wrap:wrap}.market .council-summary-head .market-button{width:auto}.market .council-summary-grid{grid-template-columns:minmax(0,1fr);gap:8px}.market .council-summary-label{flex-wrap:wrap}.market .council-summary-label small{white-space:normal}}
+
+/* Genuine JMC gallery artwork, focused on the right and faded into the copy. */
+.market-intro{isolation:isolate;background:#07100d;min-height:254px;display:flex;align-items:center}
+.market-intro::before{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:68%;background:linear-gradient(90deg,#07100d 0%,#07100de8 14%,#07100d78 40%,#07100d12 72%),linear-gradient(0deg,#07100d50 0%,transparent 32%,transparent 82%,#07100d34 100%),url('/assets/thumbs/s1-shopping-district.png.webp?v=3edd814d9bbb') center 52%/cover no-repeat}
+.market-intro>.market-container{z-index:1;display:block}
+.market-intro-copy{position:relative;max-width:620px}
+.market .market-intro p{max-width:560px;color:#bac9bf}
+.market-intro-credit{position:absolute;right:0;bottom:-29px;font-size:10px;letter-spacing:.045em;color:#f6faf7b8;text-shadow:0 1px 5px #000,0 0 5px #000}
+@media(min-width:1000px){.market-intro::before{width:65%;background-position:center,center,center 53%}}
+@media(max-width:740px){.market-intro{min-height:0;padding:29px 0 112px}.market-intro::before{width:100%;inset:0;background:linear-gradient(180deg,#07100d 0%,#07100d 48%,#07100dc9 67%,#07100d0a 100%),url('/assets/thumbs/s1-shopping-district.png.webp?v=3edd814d9bbb') center bottom/100% auto no-repeat}.market-intro-credit{bottom:-95px;right:0;font-size:10px}.market-intro-copy{max-width:100%}.market .market-intro p{max-width:100%;font-size:15px}}
+@media(forced-colors:active){.market-intro::before,.market-intro-credit{display:none}.market-intro{padding-bottom:29px}}

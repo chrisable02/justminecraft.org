@@ -182,7 +182,7 @@ function wantedSection(mine){
  const rows=node('div','wanted-list'),sorted=all.slice().sort((a,b)=>Number(wantedActive(b))-Number(wantedActive(a))||b.created-a.created);
  for(const w of sorted.slice(0,mine||wantedExpanded?sorted.length:3)){
   const open=wantedActive(w),status=open?'Open':w.status==='open'?'Expired':w.status==='fulfilled'?'Fulfilled':'Cancelled';
-  const card=node('article','wanted-row'),details=add(node('div','wanted-detail'),itemName(w),node('small','muted',(w.kind==='service'?'Service':quantityLabel(w.quantity,w.quantity_unit))+' · '+(w.price? paymentText(w.price,w.currency_id)+' total':'Negotiable')),playerLabel(w.requester_name,w.requester));
+  const card=node('article','wanted-row'),details=add(node('div','wanted-detail'),itemName(w),node('small','muted',(w.kind==='service'?'Service':quantityLabel(w.quantity,w.quantity_unit))+' · '+(w.price? paymentText(w.price,w.currency_id):'Negotiable')),playerLabel(w.requester_name,w.requester));
   if(w.note)details.append(node('p','wanted-note',w.note));
   if(open)details.append(node('small','muted','Expires '+dateLabel(w.expires)));else details.append(node('small','muted',status));
   if(w.mine&&open&&w.offers?.length)details.append(node('small','wanted-offers','Can help: '+w.offers.map(o=>o.account_name).join(', ')+' · Arrange the trade in-game.'));
@@ -211,7 +211,7 @@ function renderRequests(reqs,incoming){
  if(!reqs.length){content.append(empty('No requests yet',incoming?'Out of stock reports and order requests for your shops will appear here.':'Requests you send to shops will appear here.'));return}
  const list=node('div','request-list');for(const r of reqs){
   const c=node('article','request-card'),name=r.kind==='restock'?'Out of Stock Report':'Custom / Bulk Order';
-  add(c,add(node('div','row'),node('h3','',name+' · '+(r.item_name||'Custom Item')),node('span','badge '+(r.status==='declined'?'out':r.status==='open'?'low':''),statusLabels[r.status]||r.status)),add(node('div','shop-meta market-owners'),node('span','',r.shop_name),incoming?node('span','','· From'):null,incoming?playerLabel(r.requester_name,r.requester):null),r.quantity?node('div','description','Quantity: '+quantityLabel(r.quantity,r.quantity_unit)):null,r.offer_price?node('div','description','Offer: '+paymentText(r.offer_price,r.currency_id)+' total'):null,r.note?node('p','description',r.note):null);
+  add(c,add(node('div','row'),node('h3','',name+' · '+(r.item_name||'Custom Item')),node('span','badge '+(r.status==='declined'?'out':r.status==='open'?'low':''),statusLabels[r.status]||r.status)),add(node('div','shop-meta market-owners'),node('span','',r.shop_name),incoming?node('span','','· From'):null,incoming?playerLabel(r.requester_name,r.requester):null),r.quantity?node('div','description','Quantity: '+quantityLabel(r.quantity,r.quantity_unit)):null,r.offer_price?node('div','description','Offer: '+paymentText(r.offer_price,r.currency_id)):null,r.note?node('p','description',r.note):null);
   const row=node('div','row');
   if(incoming&&['open','accepted'].includes(r.status)){if(r.status==='open'&&r.kind!=='restock')row.append(btn('Accept',()=>changeStatus(r,'accepted')));row.append(btn(r.kind==='restock'?'Mark Restocked':'Mark Completed',()=>changeStatus(r,'completed'),'market-button primary'),btn('Decline',()=>changeStatus(r,'declined')))}
   if(!incoming&&r.status==='open')row.append(btn('Cancel Request',()=>changeStatus(r,'cancelled')));

@@ -2,6 +2,7 @@ import {itemNameFor} from './item-catalog.mjs';
 const SITE='https://justminecraft.org',HOST='auth.justminecraft.org',PREFIX='/preview/shopping-7c2e/api/';
 import {validateCategories,validateLocation,formatLocation,shopCategories} from './shop-fields.mjs';
 const stocks=['in','low','out','unknown'];
+const currency=x=>{const value=x===undefined?'diamond':x;check(typeof value==='string'&&!!itemNameFor(value),'Select a valid payment item.');return value};
 const qtyUnit=x=>option(x??1,[1,64,1728]);
 function qty(x,u){const n=int(x,1,172800000);check(n%u===0&&n/u<=100000,'Invalid quantity for selected unit.');return n}
 const qtyLabel=(n,u=1)=>String(n/u)+' '+(u===1728?'shulker':u===64?'stack':'item')+(n/u===1?'':'s');
@@ -45,11 +46,11 @@ async function state(env,a){
  const vis=[authorized,manager,authorized,authorized];
  const rs=await env.SHOP_DB.batch([
   db(env,'SELECT id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,updated,created,photos,draft FROM shops s WHERE removed=0 AND '+visible+' ORDER BY updated DESC,id LIMIT 300',...vis),
-  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 AND '+visible+' ORDER BY i.sort_order,i.name,i.id',...vis),
+  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.currency_id,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 AND '+visible+' ORDER BY i.sort_order,i.name,i.id',...vis),
   db(env,`SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>'' AND (r.requester=? OR ${ownership()}) ORDER BY r.created DESC LIMIT 300`,a?.canPost?a.id:'',a?.id||'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||''),
   db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 AND s.draft=0 ORDER BY u.created DESC,u.id LIMIT 5'),db(env,'SELECT co.* FROM shop_coowners co JOIN shops s ON s.id=co.shop_id WHERE s.removed=0 AND '+visible+' ORDER BY co.account_name,co.account_id',...vis),
-  db(env,"SELECT id,requester_name,item_id,quantity,quantity_unit,price,note,status,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
+  db(env,"SELECT id,requester_name,item_id,quantity,quantity_unit,price,currency_id,note,status,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
   db(env,"SELECT o.listing_id,o.account_name,o.account_id=? AS mine FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE w.status='open' AND w.expires>? AND ?<>'' AND (w.requester=? OR o.account_id=?) ORDER BY o.created",authorized,now(),authorized,authorized,authorized)
  ]);
  const [shops,items,requests,prefs,updates,coowners,wanted,offers]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
@@ -104,7 +105,7 @@ async function saveShop(env,a,b){
  check(Array.isArray(b.items)&&b.items.length>=(draft?0:1)&&b.items.length<=200,'Add between 1 and 200 listings.');
  const photos=b.photos??(old?JSON.parse(old.photos):[]);check(Array.isArray(photos)&&photos.length<=4&&new Set(photos).size===photos.length,'Use up to four unique shop photos.');
  const oldPhotos=old?JSON.parse(old.photos):[];for(const key of photos){id(key);if(!oldPhotos.includes(key)){const record=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',key);check(record?.uploader===a.id,'Invalid photo ownership.',403)}}
- const existing=old?await all(env,'SELECT id,name,stock,type,price,quantity,quantity_unit,unit,listing_kind,icon_id FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
+ const existing=old?await all(env,'SELECT id,name,stock,type,price,currency_id,quantity,quantity_unit,unit,listing_kind,icon_id FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
  for(const i of b.items){
   const itemId=i.id?id(i.id):crypto.randomUUID();check(!i.id||valid.has(itemId),'Invalid item ID.');check(!seen.has(itemId),'Duplicate item ID.');seen.add(itemId);
   const listing_kind=option(i.listing_kind,['vanilla','custom','service']),type=listing_kind==='service'?'service':'item';
@@ -112,7 +113,7 @@ async function saveShop(env,a,b){
   check(draft&&!icon_id||itemNameFor(icon_id),'Select a Minecraft 26.4 item or icon.');
   const name=listing_kind==='vanilla'?(itemNameFor(minecraft)||''):text(i.name,90,draft?0:1);
   const unit=type==='service'?option(i.unit,['Quote','Fixed Price','per hour','per trip','per visit','per project']):'';
-  items.push({id:itemId,name,item_id:minecraft,icon_id,listing_kind,price:type==='service'&&unit==='Quote'?0:int(i.price,0,100000),quantity:type==='service'?1:qty(i.quantity,qtyUnit(i.quantity_unit)),quantity_unit:type==='service'?1:qtyUnit(i.quantity_unit),stock:type==='service'?option(i.stock,stocks):(existing.find(x=>x.id===itemId&&x.type==='item')?.stock||'unknown'),type,unit})
+  items.push({id:itemId,name,item_id:minecraft,icon_id,listing_kind,price:type==='service'&&unit==='Quote'?0:int(i.price,0,100000),currency_id:currency(i.currency_id),quantity:type==='service'?1:qty(i.quantity,qtyUnit(i.quantity_unit)),quantity_unit:type==='service'?1:qtyUnit(i.quantity_unit),stock:type==='service'?option(i.stock,stocks):(existing.find(x=>x.id===itemId&&x.type==='item')?.stock||'unknown'),type,unit})
  }
  const statements=[];
  const created=old&&!old.draft?old.created:t;
@@ -132,12 +133,12 @@ async function saveShop(env,a,b){
 
  statements.push(db(env,'UPDATE items SET removed=1 WHERE shop_id=? AND '+guard,shopId,...args));
  // A single set-based upsert keeps large catalogs well below D1 statement/binding limits.
- statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,quantity,quantity_unit,stock,type,unit,listing_kind,icon_id,sort_order,removed)
- SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.quantity'),json_extract(value,'$.quantity_unit'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),json_extract(value,'$.listing_kind'),json_extract(value,'$.icon_id'),CAST(key AS INTEGER),0
+ statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,currency_id,quantity,quantity_unit,stock,type,unit,listing_kind,icon_id,sort_order,removed)
+ SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.currency_id'),json_extract(value,'$.quantity'),json_extract(value,'$.quantity_unit'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),json_extract(value,'$.listing_kind'),json_extract(value,'$.icon_id'),CAST(key AS INTEGER),0
  FROM json_each(?) WHERE ${guard}
- ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,quantity_unit=excluded.quantity_unit,stock=excluded.stock,type=excluded.type,unit=excluded.unit,listing_kind=excluded.listing_kind,icon_id=excluded.icon_id,sort_order=excluded.sort_order,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
+ ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,currency_id=excluded.currency_id,quantity=excluded.quantity,quantity_unit=excluded.quantity_unit,stock=excluded.stock,type=excluded.type,unit=excluded.unit,listing_kind=excluded.listing_kind,icon_id=excluded.icon_id,sort_order=excluded.sort_order,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
  const prior=new Map(existing.map(i=>[i.id,i])),bits=[];
- for(const i of items){const prev=prior.get(i.id);if(!prev)bits.push(i.name+' added');else{if(prev.name!==i.name||prev.listing_kind!==i.listing_kind||prev.icon_id!==i.icon_id)bits.push(i.name+' listing updated');if(prev.price!==i.price||prev.quantity!==i.quantity||prev.quantity_unit!==i.quantity_unit||prev.unit!==i.unit)bits.push(i.name+' pricing updated');if(i.type==='service'&&prev.stock!==i.stock)bits.push(i.name+' availability updated')}}
+ for(const i of items){const prev=prior.get(i.id);if(!prev)bits.push(i.name+' added');else{if(prev.name!==i.name||prev.listing_kind!==i.listing_kind||prev.icon_id!==i.icon_id)bits.push(i.name+' listing updated');if(prev.price!==i.price||prev.currency_id!==i.currency_id||prev.quantity!==i.quantity||prev.quantity_unit!==i.quantity_unit||prev.unit!==i.unit)bits.push(i.name+' pricing updated');if(i.type==='service'&&prev.stock!==i.stock)bits.push(i.name+' availability updated')}}
  for(const i of existing)if(!seen.has(i.id))bits.push(i.name+' removed');
  const summary=old&&!old.draft?bits.slice(0,3).concat(bits.length>3?[(bits.length-3)+' more changes']:[]).join(' · '):'New shop listed.';
  if(summary&&!draft)statements.push(db(env,'INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),shopId,old&&!old.draft?'stock':'new',summary,t,...args));
@@ -171,10 +172,10 @@ async function createRequest(env,a,b){
  requirePost(a);const s=await getShop(env,b.shop_id);check(!s.draft,'Shop not found.',404);check(!await isOwner(env,s,a.id),'You cannot request items from your own shop.',403);
  const kind=option(b.kind,['restock','bulk','custom']);check(kind==='restock'||s.bulk||s.custom,'Custom / bulk orders are disabled.');
  let item=null,itemName;if(kind!=='custom'){item=await first(env,'SELECT * FROM items WHERE id=? AND shop_id=? AND removed=0',id(b.item_id),s.id);check(item,'Item not found.',404);check(kind!=='restock'||item.type!=='service','Services cannot be restocked.');itemName=item.name}else itemName=text(b.item_name,90,1);
- const quantity_unit=kind==='restock'||item?.type==='service'?1:qtyUnit(b.quantity_unit),quantity=kind==='restock'?0:qty(b.quantity,quantity_unit),note=kind==='restock'?'':text(b.note,600),requestId=crypto.randomUUID(),t=now();
+ const quantity_unit=kind==='restock'||item?.type==='service'?1:qtyUnit(b.quantity_unit),quantity=kind==='restock'?0:qty(b.quantity,quantity_unit),note=kind==='restock'?'':text(b.note,600),offer=kind==='restock'?0:int(b.offer_price??0,0,100000),payment=kind==='restock'?'diamond':currency(b.currency_id),requestId=crypto.randomUUID(),t=now();
  // Limit duplicate restocks and order spam atomically at insertion. Ownership and visibility are rechecked.
- const sql="INSERT OR IGNORE INTO requests(id,shop_id,item_id,item_name,shop_name,requester,requester_name,kind,quantity,quantity_unit,note,status,created,updated) SELECT ?,?,?,?,?,?,?,?,?,?,?,'open',?,? WHERE EXISTS(SELECT 1 FROM shops WHERE id=? AND owner<>? AND NOT EXISTS(SELECT 1 FROM shop_coowners WHERE shop_id=shops.id AND account_id=?) AND removed=0 AND draft=0 AND (?='restock' OR bulk=1 OR custom=1) AND (?='restock' OR bulk=1 OR custom=1)) AND (? IS NULL OR EXISTS(SELECT 1 FROM items WHERE id=? AND shop_id=? AND removed=0)) AND (SELECT COUNT(*) FROM requests WHERE requester=? AND created>?)<20 AND (SELECT COUNT(*) FROM requests WHERE requester=? AND shop_id=? AND status IN('open','accepted'))<10";
- const results=await env.SHOP_DB.batch([db(env,sql,requestId,s.id,item?.id||null,itemName,s.name,a.id,a.name,kind,quantity,quantity_unit,note,t,t,s.id,a.id,a.id,kind,kind,item?.id||null,item?.id||null,s.id,a.id,t-86400000,a.id,s.id),
+ const sql="INSERT OR IGNORE INTO requests(id,shop_id,item_id,item_name,shop_name,requester,requester_name,kind,quantity,quantity_unit,note,currency_id,offer_price,status,created,updated) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?,? WHERE EXISTS(SELECT 1 FROM shops WHERE id=? AND owner<>? AND NOT EXISTS(SELECT 1 FROM shop_coowners WHERE shop_id=shops.id AND account_id=?) AND removed=0 AND draft=0 AND (?='restock' OR bulk=1 OR custom=1) AND (?='restock' OR bulk=1 OR custom=1)) AND (? IS NULL OR EXISTS(SELECT 1 FROM items WHERE id=? AND shop_id=? AND removed=0)) AND (SELECT COUNT(*) FROM requests WHERE requester=? AND created>?)<20 AND (SELECT COUNT(*) FROM requests WHERE requester=? AND shop_id=? AND status IN('open','accepted'))<10";
+ const results=await env.SHOP_DB.batch([db(env,sql,requestId,s.id,item?.id||null,itemName,s.name,a.id,a.name,kind,quantity,quantity_unit,note,payment,offer,t,t,s.id,a.id,a.id,kind,kind,item?.id||null,item?.id||null,s.id,a.id,t-86400000,a.id,s.id),
  db(env,"INSERT INTO deliveries(request_id,account_id,created,updated) SELECT ?,p.account_id,?,? FROM preferences p WHERE ?=1 AND p.enabled=1 AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND (p.account_id=? OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=? AND co.account_id=p.account_id))",requestId,t,t,+(env.DELIVERY_ENABLED==='true'),requestId,s.owner,s.id),
  ...(kind==='restock'?[db(env,"INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,'stock',?,? WHERE EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",crypto.randomUUID(),s.id,item.name+' reported out of stock.',t,requestId,item.id),db(env,"UPDATE shops SET revision=revision+1 WHERE id=? AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",s.id,requestId,item.id),db(env,"UPDATE items SET stock='out' WHERE id=? AND shop_id=? AND removed=0 AND EXISTS(SELECT 1 FROM requests WHERE id=?)",item.id,s.id,requestId)]:[])]);
  check(results[0].meta.changes===1,'Request already pending, shop changed, or request limit reached.',409)
@@ -196,13 +197,13 @@ async function wantedAction(env,a,b){
  requirePost(a);const t=now();
  if(b.action==='wanted.create'){
   const item=text(b.item_id,100,1);check(itemNameFor(item),'Select a Minecraft item.');
-  const unit=qtyUnit(b.quantity_unit),quantity=qty(b.quantity,unit),price=int(b.price,0,100000),note=text(b.note,240);
-  const r=await run(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,quantity,quantity_unit,price,note,created,expires)
-   SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND status='open' AND expires>?)<3
+  const unit=qtyUnit(b.quantity_unit),quantity=qty(b.quantity,unit),price=int(b.price,0,100000),payment=currency(b.currency_id),note=text(b.note,240);
+  const r=await run(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,quantity,quantity_unit,price,currency_id,note,created,expires)
+   SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND status='open' AND expires>?)<3
    AND (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND created>?)<10
    AND NOT EXISTS(SELECT 1 FROM wanted_listings WHERE requester=? AND item_id=? AND status='open' AND expires>?)
    AND (SELECT COUNT(*) FROM wanted_listings WHERE status='open' AND expires>?)<300`,
-   crypto.randomUUID(),a.id,a.name,item,quantity,unit,price,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,item,t,t);
+   crypto.randomUUID(),a.id,a.name,item,quantity,unit,price,payment,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,item,t,t);
   check(r.meta.changes===1,'Limit reached or an active request for this item already exists.',409);
  }else if(b.action==='wanted.close'){
   const status=option(b.status,['fulfilled','cancelled']);

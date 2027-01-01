@@ -179,3 +179,7 @@ html body #market-dialog .shop-editor-actions>button.primary:hover{background:#a
 #market-dialog .wanted-suggestions:not(:empty){padding:12px;border:1px solid #365143;border-radius:8px;background:#14241a;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #market-dialog .wanted-suggestions strong,#market-dialog .wanted-suggestions p{width:100%;margin:0}
 @media(max-width:600px){.market .wanted-section{padding:14px}.market .wanted-row{align-items:flex-start;flex-direction:column}.market .wanted-actions{justify-content:flex-start}.market .wanted-section>.section-head{gap:6px;flex-wrap:wrap}}
+#market-dialog .payment-fields{display:grid;grid-template-columns:minmax(96px,.6fr) minmax(0,1.4fr);gap:12px;align-items:start}
+#market-dialog .payment-fields[hidden]{display:none!important}
+#market-dialog .payment-fields .item-picker{min-width:0;margin:0}
+@media(max-width:450px){#market-dialog .payment-fields{grid-template-columns:minmax(0,1fr)}}

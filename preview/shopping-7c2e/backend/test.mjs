@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -152,3 +152,17 @@ assert.ok(!(await call(null,null)).wanted.some(x=>x.id===expired.id));
 await call('b','wanted.offer',{id:expired.id,enabled:true},409);
 await call('a','wanted.create',{...wanted,item_id:'white_dye'});
 console.log('Wanted listings permission, limits, expiration, private offers and lifecycle passed');
+
+// Item-based barter: default and validated alternatives, change feed, and order offers.
+assert.equal((await call(null,null)).shops.find(x=>x.id===listing.id)?.items[0]?.currency_id??'diamond','diamond');
+await call('a','shop.save',{...shop,items:[{...shop.items[0],currency_id:'not_real'}]},400);
+let barter=await call('a','shop.save',{...shop,name:'Barter Shop',items:[{...shop.items[0],currency_id:'gold_ingot'},{...shop.items[0],item_id:'spruce_log',currency_id:'iron_block'},{...shop.items[0],item_id:'birch_log',currency_id:'wither_skeleton_skull'},{...shop.items[0],item_id:'jungle_log',currency_id:'beacon'}]});
+let bs=barter.shops.find(x=>x.name==='Barter Shop');assert.deepEqual(bs.items.map(x=>x.currency_id),['gold_ingot','iron_block','wither_skeleton_skull','beacon']);
+barter=await call('a','shop.save',{...shop,id:bs.id,revision:bs.revision,name:bs.name,items:bs.items.map((x,k)=>({...x,currency_id:k===0?'emerald':x.currency_id}))});
+assert.ok(barter.updates.some(x=>x.shop_id===bs.id&&x.summary.includes('pricing updated')));
+await call('b','request.create',{shop_id:bs.id,kind:'custom',item_name:'Logs',quantity:64,quantity_unit:64,offer_price:2,currency_id:'beacon',note:''});
+assert.ok((await call('a',null)).requests.some(x=>x.shop_id===bs.id&&x.offer_price===2&&x.currency_id==='beacon'));
+await call('b','wanted.create',{...wanted,currency_id:'invalid'},400);
+let bw=(await call('b','wanted.create',{...wanted,currency_id:'iron_block'})).wanted.find(x=>x.mine);assert.equal(bw.currency_id,'iron_block');
+assert.equal((await call(null,null)).wanted.find(x=>x.id===bw.id).currency_id,'iron_block');
+console.log('Payment item defaults, validation, barter and order offer persistence passed');

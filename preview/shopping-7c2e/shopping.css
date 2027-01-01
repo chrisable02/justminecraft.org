@@ -212,3 +212,7 @@ html body #market-dialog .form-actions>button.primary:hover{background:#a7f568;c
 html body #market-dialog button.picker-selection{background:#0c1812!important;border-color:#ffffff25!important;color:#f4f7f2!important;font-weight:400!important;min-height:46px!important;height:46px!important;padding:8px 12px!important;border-radius:var(--jmc-control-radius,10px)!important}
 html body #market-dialog button.picker-selection:hover{border-color:var(--jmc-control-border,#8bea3559)!important}
 html body #market-dialog label :is(input:not([type=checkbox]),select){background:#0c1812;border-color:#ffffff25;border-radius:var(--jmc-control-radius,10px)}
+
+/* Keep the item picker, dialog and page scroll positions independent. */
+#market-dialog,#market-dialog .picker-results{overscroll-behavior-y:contain}
+html:has(#market-dialog[open]){overflow-y:hidden}

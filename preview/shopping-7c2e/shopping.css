@@ -183,3 +183,28 @@ html body #market-dialog .shop-editor-actions>button.primary:hover{background:#a
 #market-dialog .payment-fields[hidden]{display:none!important}
 #market-dialog .payment-fields .item-picker{min-width:0;margin:0}
 @media(max-width:450px){#market-dialog .payment-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Shared dialog field rhythm: labels and controls align regardless of widget type. */
+#market-dialog .payment-fields{align-items:start;gap:12px;margin:12px 0}
+#market-dialog .payment-fields>label,#market-dialog .payment-fields>.item-picker{margin:0}
+#market-dialog .payment-fields>label,#market-dialog .picker-label{font-size:13px;font-weight:650;line-height:20px;color:#becdc4}
+#market-dialog .payment-fields>label input{margin-top:6px}
+#market-dialog label :is(input:not([type=checkbox]),select){min-height:46px;line-height:1.4}
+html body #market-dialog button.picker-selection{display:flex;align-items:center;justify-content:flex-start;min-height:46px;padding:10px 14px;border:1px solid #3a5142;border-radius:9px;background:#08130d;color:#eef6eb;font-size:14px;font-weight:500;line-height:1.4;text-align:left}
+html body #market-dialog button.picker-selection:hover{border-color:var(--jmc-accent,#8bea35)}
+html body #market-dialog button.picker-selection .picker-chevron{margin-left:auto;color:#a9b9af}
+html body #market-dialog .picker-option{font-weight:500;text-align:left}
+html body #market-dialog .form-actions>button.primary{background:var(--jmc-accent,#8bea35);color:#102006;border-color:var(--jmc-accent,#8bea35)}
+html body #market-dialog .form-actions>button.primary:hover{background:#a7f568;color:#102006}
+.market .item-mini{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:5px 8px}
+.market .item-mini .item-name{grid-column:1;min-width:0}
+.market .item-mini .price{grid-column:2;max-width:128px;margin:0;text-align:right}
+.market .item-mini .badge{grid-column:1/-1;justify-self:start;margin-left:33px;padding:3px 7px;white-space:normal}
+.market-player{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;vertical-align:middle;overflow-wrap:anywhere}
+.market-player-head{display:block;width:20px;height:20px;flex:none;border-radius:3px;image-rendering:pixelated;object-fit:contain}
+.market-owners{display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px}
+.market-highlight-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.market-highlight-meta .market-owners{font:inherit}
+.market .wanted-detail>.market-player{font-size:13px;color:#a5b5ab}
+#market-dialog .coowner-chip .market-player-head,#market-dialog .owner-results .market-player-head{width:18px;height:18px}
+@media(max-width:450px){#market-dialog .payment-fields{gap:10px}}

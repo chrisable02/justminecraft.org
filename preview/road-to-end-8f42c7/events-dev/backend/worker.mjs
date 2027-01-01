@@ -79,14 +79,15 @@ async function state(env,a,staff){
   db(env,`SELECT b.competition_id,b.choices,b.revision FROM ballots b JOIN competitions c ON c.id=b.competition_id LEFT JOIN events e ON e.id=c.event_id WHERE b.voter=? AND c.archived=0 AND (c.event_id IS NULL OR (e.removed=0 AND e.cancel=0))`,a?.id||''),
   db(env,`SELECT b.competition_id,j.value AS entry_id,sum(3-cast(j.key AS integer)) AS points FROM ballots b JOIN competitions c ON c.id=b.competition_id,json_each(b.choices) j JOIN entries en ON en.id=j.value AND en.competition_id=b.competition_id AND en.withdrawn=0 WHERE ${visiblePhaseSql} GROUP BY b.competition_id,j.value`,+staff,now),
   db(env,`SELECT b.competition_id,count(*) AS n FROM ballots b JOIN competitions c ON c.id=b.competition_id WHERE ${visiblePhaseSql} GROUP BY b.competition_id`,+staff,now),
-  db(env,'SELECT id,title,winners,note,created FROM historical_results ORDER BY created DESC')
+  db(env,'SELECT id,title,winners,note,created FROM historical_results ORDER BY created DESC'),
+  db(env,'SELECT * FROM featured_banner WHERE id=1')
  ];
  if(staff)queries.push(
   db(env,'SELECT id,event_id AS eventId,event_id AS target,reason,message,message AS t,name AS by,created AS at FROM reports WHERE resolved IS NULL ORDER BY created DESC'),
   db(env,'SELECT id,name,action,target,detail,created FROM history ORDER BY created DESC,id LIMIT 200')
  );
  const result=await env.EVENTS_DB.batch(queries);
- const [eventRows,rsvpRows,updateRows,comps,entryRows,mine,rankRows,countRows,archive,reports=[],history=[]]=result.map(r=>r.results||[]);
+ const [eventRows,rsvpRows,updateRows,comps,entryRows,mine,rankRows,countRows,archive,bannerRows,reports=[],history=[]]=result.map(r=>r.results||[]);
  const group=(items,key)=>{const m=new Map;for(const item of items){const k=item[key];if(!m.has(k))m.set(k,[]);m.get(k).push(item)}return m};
  const entries=group(entryRows,'competition_id'),rsvps=group(rsvpRows,'event_id'),updates=group(updateRows,'event_id'),ranks=group(rankRows,'competition_id'),counts=new Map(countRows.map(x=>[x.competition_id,x.n])),ballots=new Map(mine.map(x=>[x.competition_id,x])),rsvp={};
  for(const r of rsvpRows)if(a?.id===r.account_id)rsvp[r.event_id]=r.status;
@@ -116,7 +117,9 @@ async function state(env,a,staff){
    standings:e.legacy_standings==='[]'||hasComp.has(e.id)?[]:staff||ended?parse(e.legacy_standings):[],
    legacy_standings:undefined,recap:staff||ended&&(!hasComp.has(e.id)||competition?.effectivePhase==='results')?e.recap:''};
  });
- return {historicalEntryEditing:true,account:a,reminders:await reminderState(env,a,staff),events,rsvp,competition:official?buildComp(official):null,archive,reports,history:history.map(h=>({...h,detail:parse(h.detail)})),serverNow:now};
+ const banner=bannerRows[0],target=banner?.event_id?events.find(e=>e.id===banner.event_id&&!e.cancel&&e.start+e.duration*60000>now):null;
+ const featuredBanner={revision:banner?.revision??1,configuredTarget:banner?.event_id??null,target:target?.id??null,unavailableTarget:!!banner?.event_id&&!target,tag:banner?.tag??official?.featured_tag??'Season 7 · Official JMC Event',title:banner?.title??official?.featured_title??'',description:banner?.description??official?.featured_description??(official?.id==='nether-hub'?'Submit your Nether hub design in Creative. The winning design will be used in Survival.':'View entries, voting dates and results.'),imageMode:banner?.image_mode??'default',image:banner?.image??null};
+ return {historicalEntryEditing:true,featuredBanner,canDuplicateEvents:true,account:a,reminders:await reminderState(env,a,staff),events,rsvp,competition:official?buildComp(official):null,archive,reports,history:history.map(h=>({...h,detail:parse(h.detail)})),serverNow:now};
 }
 async function roadmap(env,a){
  const c=await official(env);
@@ -218,7 +221,7 @@ async function upload(request,env,a){
 async function serveMedia(env,id){
  identifier(id);check(UUID.test(id),'Image unavailable.',404);
  const url=API+'media/'+id;
- const ref=await first(env,`SELECT 1 AS ok FROM events WHERE removed=0 AND photo=? UNION ALL SELECT 1 FROM entries en JOIN competitions c ON c.id=en.competition_id LEFT JOIN events e ON e.id=c.event_id WHERE en.withdrawn=0 AND (c.event_id IS NULL OR e.removed=0 AND e.cancel=0) AND EXISTS(SELECT 1 FROM json_each(en.photos) WHERE value=?) UNION ALL SELECT 1 FROM historical_results h,json_each(CASE WHEN json_valid(h.note) THEN h.note ELSE '{}' END,'$.entries') e,json_each(e.value,'$.photos') p WHERE p.value=? LIMIT 1`,url,url,url);
+ const ref=await first(env,`SELECT 1 AS ok FROM events WHERE removed=0 AND photo=? UNION ALL SELECT 1 FROM entries en JOIN competitions c ON c.id=en.competition_id LEFT JOIN events e ON e.id=c.event_id WHERE en.withdrawn=0 AND (c.event_id IS NULL OR e.removed=0 AND e.cancel=0) AND EXISTS(SELECT 1 FROM json_each(en.photos) WHERE value=?) UNION ALL SELECT 1 FROM historical_results h,json_each(CASE WHEN json_valid(h.note) THEN h.note ELSE '{}' END,'$.entries') e,json_each(e.value,'$.photos') p WHERE p.value=? UNION ALL SELECT 1 FROM featured_banner WHERE id=1 AND image_mode='custom' AND image=? LIMIT 1`,url,url,url,url);
  check(ref,'Image unavailable.',404);
  const m=await first(env,'SELECT mime,size FROM media WHERE id=? AND ready=1',id);
  check(m,'Image unavailable.',404);
@@ -300,6 +303,18 @@ async function featured(env,a,b){
  const q=db(env,'UPDATE competitions SET featured_tag=?,featured_title=?,featured_description=?,revision=revision+1,updated=? WHERE id=? AND revision=? AND event_id IS NULL AND archived=0',tag,title,description,Date.now(),c.id,c.revision);
  const out=await env.EVENTS_DB.batch([q,audit(env,a,'competition.featured',c.id,{tag,title,description},true)]);ensureChanged(out[0]);
 }
+async function saveBanner(env,a,b){
+ requireStaff(a);
+ const row=await first(env,'SELECT * FROM featured_banner WHERE id=1');
+ check(row&&expectedRevision(b,row.revision)===row.revision,'Banner changed in another session. Refresh and try again.',409);
+ const target=b.target===null?null:identifier(b.target);
+ if(target){const e=await event(env,target);check(!e.cancel&&!played(e),'Choose an upcoming event.',409);}
+ const tag=txt(b.tag,80),title=txt(b.title,90),description=txt(b.description,350),mode=enumVal(b.imageMode,['default','none','custom']);
+ let image=null;
+ if(mode==='custom')image=(await mediaIds(env,a,[b.image],row.image?[row.image]:[]))[0];
+ const q=db(env,`UPDATE featured_banner SET event_id=?,tag=?,title=?,description=?,image_mode=?,image=?,revision=revision+1 WHERE id=1 AND revision=? AND (? IS NULL OR EXISTS(SELECT 1 FROM events WHERE id=? AND removed=0 AND cancel=0 AND start+duration*60000>${MS_NOW}))`,target,tag,title,description,mode,image,row.revision,target,target);
+ const out=await env.EVENTS_DB.batch([q,audit(env,a,'banner.save',target||'official',{tag,title,description,imageMode:mode},true)]);ensureChanged(out[0]);
+}
 async function archiveCompetition(env,a,b){
  requireStaff(a);const c=await comp(env,b.competitionId);check(c.phase==='results','Publish results before archiving.',409);
  const q=db(env,"UPDATE competitions SET archived=1,revision=revision+1,updated=? WHERE id=? AND phase='results' AND archived=0",Date.now(),c.id);
@@ -334,13 +349,22 @@ function recurrence(start,repeat){
 async function saveEvent(env,a,b){
  requireAccount(a);const o=b.event;check(o&&typeof o==='object'&&!Array.isArray(o),'Event required.');
  const old=b.id?await event(env,b.id):null;
+ let source=null;
+ if(b.duplicateSource!==undefined){
+   check(!old,'A duplicate must be a new event.');
+   requireAllowed(a);
+   source=await event(env,b.duplicateSource);requireManager(a,source);
+   check(played(source)||source.cancel,'Choose a past event.',409);
+   check(b.confirmDuplicate===true,'Confirm publishing the new event.');
+   check(o.repeat==='Once','Duplicates are single events.');
+ }
  const staff=!!old&&a.isStaff;
  if(old){requireManager(a,old);check(expectedRevision(b,expectedRevision(o,old.revision))===old.revision,'Event changed in another session. Refresh and try again.',409);if(!staff)check(!played(old)&&!old.cancel,'Finished or cancelled events cannot be reopened by hosts.',409);}else requireAllowed(a);
  const data=validateEvent(o,old,staff);
  let photo=old?.photo??null;
  if(Object.hasOwn(o,'photo')){
   if(o.photo===null)photo=null;
-  else photo=(await mediaIds(env,a,[o.photo],old?.photo?[old.photo]:[]))[0];
+  else photo=(await mediaIds(env,a,[o.photo],old?.photo?[old.photo]:source?.photo?[source.photo]:[]))[0];
  }
  let host=old?.host??a.name,owner=old?.owner??a.id,featured=old?.featured??0,cancel=old?.cancel??0,recap=old?.recap??'',standings=old?.legacy_standings??'[]';
  if(staff){
@@ -405,7 +429,7 @@ async function saveEvent(env,a,b){
   const bound=[];cols.forEach((k,j)=>{if(k==='duration')bound.push(a.id,a.id);bound.push(vals[j])});
   return db(env,`INSERT INTO events(${colsSql}) VALUES(${valsSql})`,...bound,i===0?createdId:crypto.randomUUID(),owner,host,photo,now,now);
  });
- stmts.push(audit(env,a,'event.create',createdId,{name:data.name,repeats:starts.length}));
+ stmts.push(audit(env,a,source?'event.duplicate':'event.create',createdId,{name:data.name,repeats:starts.length,...(source?{source:source.id}:{})}));
  try{await env.EVENTS_DB.batch(stmts)}catch{fail(409,'Could not save events; refresh and check your upcoming event limit.')}
  return createdId
 }
@@ -469,6 +493,7 @@ async function action(request,env,a,url){
   case 'ballot.save':await ballot(env,a,b);break;
   case 'competition.settings':await settings(env,a,b);break;
    case 'competition.featured':await featured(env,a,b);break;
+   case 'banner.save':await saveBanner(env,a,b);break;
    case 'reminder.preference':await changeReminder(env,a,b,check);break;
    case 'reminder.settings':await changeReminderSettings(env,a,b,check);break;
    case 'reminder.test':await sendTestReminder(env,a,check);return json({ok:true});

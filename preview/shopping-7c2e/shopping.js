@@ -210,14 +210,15 @@ function render(){
 }
 function councilSummary(){
  const wrap=node('section','council-summary'),rules=state.shoppingRules||{},posts=[...(state.shoppingAnnouncements||[])].sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)).slice(0,2);
- const show=()=>{tab='council';render();content.scrollIntoView({block:'start',behavior:'instant'})};
- const head=add(node('div','council-summary-head'),node('h2','','Shopping District Updates'),btn('Rules & Updates',show,'market-button'));
+ const show=(target)=>{message('');tab='council';render();const el=target?document.getElementById(target):null;(el||content).scrollIntoView({block:'start',behavior:'instant'})};
+ const head=add(node('div','council-summary-head'),node('h2','','Shopping District'));
  const grid=node('div','council-summary-grid');
  const excerpt=(value)=>String(value||'').trim().replace(/\s+/g,' ');
- const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),rules.body?btn('View Rules',show,'council-summary-link'):null);
+ const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),btn('View Rules',()=>show('shopping-rules'),'council-summary-link'));
  const announcements=add(node('div','council-summary-card'),node('h3','','Announcements'));
  if(!posts.length)announcements.append(node('p','council-summary-excerpt','No announcements yet.'));
- for(const post of posts){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,show,'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));announcements.append(row)}
+ for(const post of posts){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,()=>show('shopping-announcement-'+post.id),'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));announcements.append(row)}
+ announcements.append(btn('View All Announcements',()=>show('shopping-announcements'),'council-summary-link'));
  return add(wrap,head,add(grid,rulesCard,announcements));
 }
 function councilPanel(manage){
@@ -229,13 +230,16 @@ function councilPanel(manage){
   wrap.append(section('Shopping Council',''),node('p','council-lead','The Shopping District is managed by the Shopping Council, led by spookip.'));
  }
  const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),manage?btn('Edit Rules',()=>editRules(),'market-button'):null));
+ if(!manage)rulesBox.id='shopping-rules';
  rulesBox.append(node('p','council-body',rules.body||'The Shopping Council has not published rules here yet.'));
  if(rules.updated)rulesBox.append(node('small','muted','Updated '+dateLabel(rules.updated)+(rules.author_name?' · '+rules.author_name:'')));
  wrap.append(rulesBox);
  const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'post':'posts')));
+ if(!manage)posts.id='shopping-announcements';
  if(!announcements.length)posts.append(empty('No announcements yet','Updates from the Shopping Council will appear here.'));
  for(const post of announcements){
   const article=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','',post.title),node('small','muted',dateLabel(post.created))),node('small','muted','By '+(post.author_name||'Shopping Council')),node('p','council-body',post.body));
+  if(!manage)article.id='shopping-announcement-'+post.id;
   if(post.updated>post.created)article.append(node('small','muted','Updated '+dateLabel(post.updated)));
   if(manage)article.append(add(node('div','council-post-actions'),btn('Edit',()=>editAnnouncement(post)),btn('Remove',()=>removeAnnouncement(post),'market-button danger')));
   posts.append(article);

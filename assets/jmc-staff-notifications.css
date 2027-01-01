@@ -1,0 +1,26 @@
+#staffNotificationsBtn[hidden],#staffNotificationsPanel[hidden]{display:none!important}
+#staffNotificationsPanel{min-width:0}
+#staffNotificationsPanel .notification-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#staffNotificationsPanel .notification-card{min-width:0;padding:18px;border:1px solid var(--line,#2b4838);border-radius:12px;background:#0d1b14}
+#staffNotificationsPanel .notification-card h3{margin:0 0 8px;font-size:1.1rem}
+#staffNotificationsPanel .notification-card p{margin:6px 0 12px;color:var(--muted,#a1b6a8);font-size:.91rem}
+#staffNotificationsPanel .notification-wide{grid-column:1/-1}
+#staffNotificationsPanel label{display:block;font-weight:700;font-size:.9rem}
+#staffNotificationsPanel input:not([type=checkbox]),#staffNotificationsPanel select,#staffNotificationsPanel textarea{display:block;width:100%;box-sizing:border-box;background:#081510;color:var(--text,#edf6eb);border:1px solid #375744;border-radius:8px;padding:9px 10px;font:inherit;margin:5px 0 10px}
+#staffNotificationsPanel input[type=checkbox]{accent-color:#91eb35;margin-right:6px}
+#staffNotificationsPanel textarea{resize:vertical;min-height:155px}
+#staffNotificationsPanel .notification-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+#staffNotificationsPanel button{font:inherit;font-size:.87rem;font-weight:700;background:#1a3022;color:#d9ebdb;border:1px solid #385744;border-radius:8px;padding:9px 12px;cursor:pointer}
+#staffNotificationsPanel button.primary{background:#87ce38;color:#0b1706;border-color:#87ce38}
+#staffNotificationsPanel button:disabled{opacity:.45;cursor:not-allowed}
+#staffNotificationsPanel button:focus-visible,#staffNotificationsPanel input:focus-visible,#staffNotificationsPanel select:focus-visible,#staffNotificationsPanel textarea:focus-visible{outline:2px solid #91eb35;outline-offset:2px}
+#staffNotificationsPanel .template-token{font-family:monospace;font-size:.82rem;padding:5px 8px}
+#staffNotificationsPanel .template-preview{background:#292b30;color:#ecedf0;border-radius:10px;padding:16px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:system-ui,sans-serif;min-height:125px;font-size:.9rem}
+#staffNotificationsPanel .template-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#staffNotificationsPanel .notification-counts{display:grid;grid-template-columns:1fr auto;gap:8px;font-size:.88rem}
+#staffNotificationsPanel .notification-counts strong{text-align:right}
+#staffNotificationsPanel .notification-status{min-height:1.25rem;color:#c6dfb7;font-size:.9rem;overflow-wrap:anywhere}
+#staffNotificationsPanel .notification-status[data-error=true]{color:#ffb4b4}
+#staffNotificationsPanel .notification-note{font-size:.82rem;color:var(--muted,#a1b6a8)}
+@media(max-width:760px){#staffNotificationsPanel .notification-grid,#staffNotificationsPanel .template-fields{grid-template-columns:minmax(0,1fr)}#staffNotificationsPanel .notification-card{padding:14px}}
+#staffNotificationsPanel #notifContent[hidden]{display:none!important}

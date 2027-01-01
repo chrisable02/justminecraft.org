@@ -45,7 +45,7 @@ async function state(env,a){
  const vis=[authorized,manager,authorized,authorized];
  const rs=await env.SHOP_DB.batch([
   db(env,'SELECT id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,updated,created,photos,draft FROM shops s WHERE removed=0 AND '+visible+' ORDER BY updated DESC,id LIMIT 300',...vis),
-  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 AND '+visible+' ORDER BY i.name,i.id',...vis),
+  db(env,'SELECT i.id,i.shop_id,i.name,i.item_id,i.price,i.quantity,i.quantity_unit,i.stock,i.type,i.unit,i.listing_kind,i.icon_id FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.removed=0 AND s.removed=0 AND '+visible+' ORDER BY i.sort_order,i.name,i.id',...vis),
   db(env,`SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE ?<>'' AND (r.requester=? OR ${ownership()}) ORDER BY r.created DESC LIMIT 300`,a?.canPost?a.id:'',a?.id||'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled FROM preferences WHERE account_id=?',a?.id||''),
   db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 AND s.draft=0 ORDER BY u.created DESC,u.id LIMIT 5'),db(env,'SELECT co.* FROM shop_coowners co JOIN shops s ON s.id=co.shop_id WHERE s.removed=0 AND '+visible+' ORDER BY co.account_name,co.account_id',...vis)
@@ -129,10 +129,10 @@ async function saveShop(env,a,b){
 
  statements.push(db(env,'UPDATE items SET removed=1 WHERE shop_id=? AND '+guard,shopId,...args));
  // A single set-based upsert keeps large catalogs well below D1 statement/binding limits.
- statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,quantity,quantity_unit,stock,type,unit,listing_kind,icon_id,removed)
- SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.quantity'),json_extract(value,'$.quantity_unit'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),json_extract(value,'$.listing_kind'),json_extract(value,'$.icon_id'),0
+ statements.push(db(env,`INSERT INTO items(id,shop_id,name,item_id,price,quantity,quantity_unit,stock,type,unit,listing_kind,icon_id,sort_order,removed)
+ SELECT json_extract(value,'$.id'),?,json_extract(value,'$.name'),json_extract(value,'$.item_id'),json_extract(value,'$.price'),json_extract(value,'$.quantity'),json_extract(value,'$.quantity_unit'),json_extract(value,'$.stock'),json_extract(value,'$.type'),json_extract(value,'$.unit'),json_extract(value,'$.listing_kind'),json_extract(value,'$.icon_id'),CAST(key AS INTEGER),0
  FROM json_each(?) WHERE ${guard}
- ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,quantity_unit=excluded.quantity_unit,stock=excluded.stock,type=excluded.type,unit=excluded.unit,listing_kind=excluded.listing_kind,icon_id=excluded.icon_id,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
+ ON CONFLICT(id) DO UPDATE SET name=excluded.name,item_id=excluded.item_id,price=excluded.price,quantity=excluded.quantity,quantity_unit=excluded.quantity_unit,stock=excluded.stock,type=excluded.type,unit=excluded.unit,listing_kind=excluded.listing_kind,icon_id=excluded.icon_id,sort_order=excluded.sort_order,removed=0 WHERE items.shop_id=excluded.shop_id`,shopId,JSON.stringify(items),...args));
  const prior=new Map(existing.map(i=>[i.id,i])),bits=[];
  for(const i of items){const prev=prior.get(i.id);if(!prev)bits.push(i.name+' added');else{if(prev.name!==i.name||prev.listing_kind!==i.listing_kind||prev.icon_id!==i.icon_id)bits.push(i.name+' listing updated');if(prev.price!==i.price||prev.quantity!==i.quantity||prev.quantity_unit!==i.quantity_unit||prev.unit!==i.unit)bits.push(i.name+' pricing updated');if(i.type==='service'&&prev.stock!==i.stock)bits.push(i.name+' availability updated')}}
  for(const i of existing)if(!seen.has(i.id))bits.push(i.name+' removed');

@@ -103,3 +103,13 @@ html{overflow-y:scroll;scrollbar-gutter:stable}body{margin:0;background:#07100d;
 #market-dialog .close-button[hidden]{display:none!important}
 
 #market-dialog .summary-icon{display:inline-flex;vertical-align:middle;margin-left:9px;line-height:1}#market-dialog .summary-icon:empty{display:none}#market-dialog .form-actions .destructive-action{margin-right:auto;color:#eeb7ac;border-color:#70453b;background:#35231e}#market-dialog .form-actions .destructive-action:hover{color:#ffe0da;border-color:#c37462}@media(max-width:480px){#market-dialog .form-actions .destructive-action{margin-right:0}#market-dialog .form-actions{justify-content:flex-end}}
+
+/* Reorder only via the grip, leaving listing disclosure and inputs unchanged. */
+#market-dialog details.order-editor{position:relative}
+#market-dialog .item-summary{padding-right:52px;min-height:54px}
+#market-dialog .listing-drag-handle{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:34px;height:36px;min-height:36px;padding:0;background:transparent;border:1px solid transparent;border-radius:7px;color:#a9b9af;cursor:grab;touch-action:none}
+#market-dialog .listing-drag-handle:hover,#market-dialog .listing-drag-handle:focus-visible{color:#b6ee89;background:#213629;border-color:#49654e}
+#market-dialog .listing-drag-handle:disabled{opacity:.35;cursor:default}
+#market-dialog .listing-dragging{outline:2px solid #a4ed57;background:#1b3022}
+#market-dialog .sorting,#market-dialog .sorting *{cursor:grabbing;user-select:none}
+#market-dialog .sort-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

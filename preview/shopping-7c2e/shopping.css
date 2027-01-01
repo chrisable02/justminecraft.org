@@ -113,3 +113,22 @@ html{overflow-y:scroll;scrollbar-gutter:stable}body{margin:0;background:#07100d;
 #market-dialog .listing-dragging{outline:2px solid #a4ed57;background:#1b3022}
 #market-dialog .sorting,#market-dialog .sorting *{cursor:grabbing;user-select:none}
 #market-dialog .sort-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* Shop editor: one clearly separated action bar and perfectly centered grips. */
+#market-dialog .item-summary{position:relative;min-height:56px;padding-right:62px;box-sizing:border-box}
+html body #market-dialog button.listing-drag-handle{position:absolute;top:50%;right:10px;transform:translateY(-50%)!important;box-sizing:border-box;display:grid!important;place-items:center!important;width:36px!important;min-width:36px!important;height:40px!important;min-height:40px!important;padding:0!important;margin:0!important;line-height:1!important;border-radius:8px;background:#16271d!important;border:1px solid #344c3b!important;color:#a9b9af!important;box-shadow:none!important}
+html body #market-dialog button.listing-drag-handle svg{display:block!important;width:14px!important;height:20px!important;padding:0!important;margin:0!important;flex:none;pointer-events:none}
+html body #market-dialog button.listing-drag-handle:hover,html body #market-dialog button.listing-drag-handle:focus-visible{color:#c4eea4!important;background:#22392a!important;border-color:#6b8d61!important}
+html body #market-dialog button.listing-drag-handle:disabled{opacity:.35}
+#market-dialog .shop-editor-actions{display:flex;align-items:center;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);flex-wrap:wrap}
+html body #market-dialog .shop-editor-actions>button{box-sizing:border-box;min-height:44px!important;padding:10px 18px!important;border-radius:9px!important;white-space:nowrap;font-size:14px!important}
+html body #market-dialog .shop-editor-actions>button.destructive-action{margin-right:0;background:transparent!important;color:#e6a79b!important;border:1px solid #78493f!important;box-shadow:none!important}
+html body #market-dialog .shop-editor-actions>button.destructive-action:hover{background:#38251f!important;color:#ffd1c8!important;border-color:#c17b6d!important}
+html body #market-dialog .shop-editor-actions>button.market-button:first-child,html body #market-dialog .shop-editor-actions>button.destructive-action+button{margin-right:auto}
+html body #market-dialog .shop-editor-actions>button.primary{background:#8bea35!important;color:#10200b!important;border-color:#8bea35!important}
+html body #market-dialog .shop-editor-actions>button.primary:hover{background:#a4f26b!important;border-color:#a4f26b!important}
+@media(max-width:600px){
+ #market-dialog .shop-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html body #market-dialog .shop-editor-actions>button{width:100%;margin:0!important;white-space:normal;padding:9px 7px!important}
+ #market-dialog .shop-editor-actions>button.primary:last-child:nth-child(odd){grid-column:1/-1}
+}

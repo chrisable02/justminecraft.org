@@ -7,15 +7,16 @@ export function validateCategories(value){
 export function validateLocation(value){
  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Choose a location type.');
  if(value.mode==='arrangement')return {mode:'arrangement'};
- if(value.mode!=='physical'||!dimensions.some(([k])=>k===value.dimension))throw Error('Choose a valid dimension.');
+ if(value.mode!=='physical')throw Error('Choose a valid location type.');
+ if(value.dimension!=null&&!dimensions.some(([k])=>k===value.dimension))throw Error('Invalid legacy dimension.');
  const coord=(n,label,min,max)=>{if(!Number.isSafeInteger(n)||n<min||n>max)throw Error(label+' must be a whole number between '+min+' and '+max+'.');return n};
  const x=coord(value.x,'X',-30000000,30000000),z=coord(value.z,'Z',-30000000,30000000),y=value.y==null?null:coord(value.y,'Y',-64,value.dimension==='nether'?255:319);
  if(typeof (value.landmark??'')!=='string'||value.landmark?.trim().length>40)throw Error('Landmark must be 40 characters or fewer.');
- return {mode:'physical',dimension:value.dimension,x,y,z,landmark:(value.landmark||'').trim()};
+ return {mode:'physical',...(value.dimension?{dimension:value.dimension}:{}),x,y,z,landmark:(value.landmark||'').trim()};
 }
 export function formatLocation(l){
  if(l.mode==='arrangement')return 'By Arrangement';
- return [l.landmark,dimensions.find(([k])=>k===l.dimension)?.[1],`X: ${l.x}${l.y==null?'':', Y: '+l.y}, Z: ${l.z}`].filter(Boolean).join(' · ');
+ return [l.landmark,`X: ${l.x}${l.y==null?'':', Y: '+l.y}, Z: ${l.z}`].filter(Boolean).join(' · ');
 }
 export function shopCategories(s){return Array.isArray(s?.categories)&&s.categories.length?s.categories:[s?.category].filter(c=>categories.includes(c))}
 export function legacyLocation(s){

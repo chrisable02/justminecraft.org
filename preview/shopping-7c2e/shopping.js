@@ -1,4 +1,4 @@
-import {categories as shopCategoryOptions, dimensions, validateCategories, validateLocation, formatLocation, shopCategories, legacyLocation} from './backend/shop-fields.mjs?v=4';
+import {categories as shopCategoryOptions, validateCategories, validateLocation, formatLocation, shopCategories, legacyLocation} from './backend/shop-fields.mjs?v=7';
 import {itemCatalog,itemNameFor} from './backend/item-catalog.mjs?v=5';
 import {localIcons} from './item-icon-positions.mjs?v=5';
 const catalogEntries=Object.entries(itemCatalog).sort((a,b)=>a[1].localeCompare(b[1]));
@@ -173,13 +173,13 @@ function orderForm(s){
 async function compressPhoto(file){if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error('Choose a PNG, JPEG or WebP under 20 MB.');const bitmap=await createImageBitmap(file);try{const c=document.createElement('canvas');let scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));for(let attempt=0;attempt<7;attempt++){c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);const url=c.toDataURL('image/webp',Math.max(.55,.82-attempt*.05));if(url.startsWith('data:image/webp;base64,')&&url.length<=210000)return url;scale*=.8}throw Error('This photo could not be compressed. Try a smaller image.')}finally{bitmap.close()}}
 function locationFields(old){
  const initial=legacyLocation(old),box=node('fieldset','shop-form-section');box.append(node('legend','','Location'),node('p','muted','Use your in-game coordinates (F3). If you provide a service without a fixed shop, choose By Arrangement.'));
- const [mw,m]=field('Location Type','select',initial.mode,{options:[['physical','Physical Shop'],['arrangement','By Arrangement']]}),[dw,d]=field('Dimension','select',initial.dimension||'overworld',{options:dimensions});
+ const [mw,m]=field('Location Type','select',initial.mode,{options:[['physical','Physical Shop'],['arrangement','By Arrangement']]});
  const coord=(label,value,min,max)=>field(label,'number',value??'',{step:1,min,max,placeholder:'e.g. '+(label==='Y (Optional)'?'64':'-120')});
  const [xw,x]=coord('X',initial.x,-30000000,30000000),[yw,y]=coord('Y (Optional)',initial.y,-64,319),[zw,z]=coord('Z',initial.z,-30000000,30000000),[lw,l]=field('Landmark / District (Optional)','text',initial.landmark||'',{maxLength:40,placeholder:'e.g. Shopping District'});
- const physical=add(node('div','location-physical'),dw,add(node('div','coordinate-fields'),xw,yw,zw),lw),preview=node('p','location-preview');
- const read=()=>validateLocation({mode:m.value,dimension:d.value,x:x.value===''?null:Number(x.value),y:y.value===''?null:Number(y.value),z:z.value===''?null:Number(z.value),landmark:l.value});
- function refresh(){const active=m.value==='physical';physical.hidden=!active;for(const el of [d,x,y,z,l])el.disabled=!active;x.required=z.required=active;y.max=d.value==='nether'?255:319;try{preview.textContent='Displayed as: '+formatLocation(read())}catch{preview.textContent='Enter the dimension and coordinates to preview the location.'}}
- for(const el of [m,d,x,y,z,l])el.addEventListener('input',refresh);for(const el of [m,d])el.addEventListener('change',refresh);refresh();add(box,mw,physical,preview);
+ const physical=add(node('div','location-physical'),add(node('div','coordinate-fields'),xw,yw,zw),lw),preview=node('p','location-preview');
+ const read=()=>validateLocation({mode:m.value,x:x.value===''?null:Number(x.value),y:y.value===''?null:Number(y.value),z:z.value===''?null:Number(z.value),landmark:l.value});
+ function refresh(){const active=m.value==='physical';physical.hidden=!active;for(const el of [x,y,z,l])el.disabled=!active;x.required=z.required=active;try{preview.textContent='Displayed as: '+formatLocation(read())}catch{preview.textContent='Enter the coordinates to preview the location.'}}
+ for(const el of [m,x,y,z,l])el.addEventListener('input',refresh);for(const el of [m])el.addEventListener('change',refresh);refresh();add(box,mw,physical,preview);
  return {box,values(){const location_details=read();return {location_details,location:formatLocation(location_details)}}};
 }
 function categoryFields(old){

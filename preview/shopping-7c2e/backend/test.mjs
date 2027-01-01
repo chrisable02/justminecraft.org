@@ -178,3 +178,13 @@ await call('b','wanted.offer',{id:sw.id,enabled:true});
 assert.equal((await call('c',null)).wanted.find(x=>x.id===sw.id).offers[0].account_name,'Shopper');
 await call('c','wanted.close',{id:sw.id,status:'fulfilled'});
 console.log('Wanted service requests share limits, offer privacy and lifecycle');
+
+// A rolling daily posting cap applies even after fulfilment, cancellation, or expiry.
+let d=(await call('c','wanted.create',{...serviceWanted,title:'Fourth daily request'})).wanted.find(x=>x.title==='Fourth daily request');
+await call('c','wanted.close',{id:d.id,status:'cancelled'});
+d=(await call('c','wanted.create',{...serviceWanted,title:'Fifth daily request'})).wanted.find(x=>x.title==='Fifth daily request');
+await call('c','wanted.close',{id:d.id,status:'cancelled'});
+await call('c','wanted.create',{...serviceWanted,title:'Sixth daily request'},429);
+sql.prepare('UPDATE wanted_listings SET created=created-86400001 WHERE requester=?').run(C);
+await call('c','wanted.create',{...serviceWanted,title:'Next day request'});
+console.log('Five per rolling 24 hours enforced independently of active limit');

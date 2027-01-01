@@ -17,7 +17,7 @@ Listing types are Item/Block (official Java 26.4 item definition and display nam
 
 Private shop drafts support incomplete descriptions, categories, locations and listings. Owners and co-owners can resume and publish; only the primary owner or Chrisable can delete. No draft appears in public search, highlights, shop updates or order requests. Draft photos remain private. Publishing creates the public listing date and feed entry.
 
-Wanted Listings are a secondary section, with three active requests per account, one per item, seven-day expiry, an additional daily spam limit, catalog item validation and total diamond offer (zero means negotiable). Users can offer help or withdraw; only the requester sees other offer names and can mark the request fulfilled or cancelled. No DMs or payments are sent. Expired/closed requests are not publicly returned. Migration 0009 creates separate tables.
+Wanted Listings are a secondary section, with three active requests per account, one per item, seven-day expiry, five new posts per rolling 24 hours (limits only surfaced on rejection), catalog item validation and total diamond offer (zero means negotiable). Users can offer help or withdraw; only the requester sees other offer names and can mark the request fulfilled or cancelled. No DMs or payments are sent. Expired/closed requests are not publicly returned. Migration 0009 creates separate tables.
 
 Migration 0010 adds catalog-validated payment items to fixed-price items/services, Wanted Listings and optional custom/bulk offers. Existing rows default to diamonds. Amounts are exact counts of the selected payment item, not exchange rates. Zero remains free for shop prices and negotiable for offers.
 

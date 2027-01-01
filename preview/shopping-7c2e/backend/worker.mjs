@@ -200,11 +200,17 @@ async function wantedAction(env,a,b){
   const unit=kind==='service'?1:qtyUnit(b.quantity_unit),quantity=kind==='service'?1:qty(b.quantity,unit),price=int(b.price,0,100000),payment=currency(b.currency_id),note=text(b.note,600,kind==='service'?1:0);
   const r=await run(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,created,expires)
    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND status='open' AND expires>?)<3
-   AND (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND created>?)<10
+   AND (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND created>?)<5
    AND NOT EXISTS(SELECT 1 FROM wanted_listings WHERE requester=? AND kind=? AND ((kind='item' AND item_id=?) OR (kind='service' AND lower(title)=lower(?))) AND status='open' AND expires>?)
    AND (SELECT COUNT(*) FROM wanted_listings WHERE status='open' AND expires>?)<300`,
    crypto.randomUUID(),a.id,a.name,item,kind,title,quantity,unit,price,payment,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,kind,item,title,t,t);
-  check(r.meta.changes===1,'Limit reached or an active request for this item already exists.',409);
+  if(r.meta.changes!==1){
+   const recent=await first(env,'SELECT COUNT(*) AS n FROM wanted_listings WHERE requester=? AND created>?',a.id,t-86400000);
+   check(recent.n<5,'You can post up to five requests in 24 hours. Try again later.',429);
+   const active=await first(env,"SELECT COUNT(*) AS n FROM wanted_listings WHERE requester=? AND status='open' AND expires>?",a.id,t);
+   check(active.n<3,'You can have up to three active requests at a time.',409);
+   throw new Failure(409,'An active duplicate request exists or the community request limit has been reached.');
+  }
  }else if(b.action==='wanted.close'){
   const status=option(b.status,['fulfilled','cancelled']);
   const r=await run(env,"UPDATE wanted_listings SET status=? WHERE id=? AND requester=? AND status='open' AND expires>?",status,id(b.id),a.id,t);

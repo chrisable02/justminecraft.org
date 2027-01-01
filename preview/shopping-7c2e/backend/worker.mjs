@@ -72,6 +72,7 @@ function validateDraftLocation(value){const l=validateLocation({...value,x:value
 async function saveShop(env,a,b){
  requirePost(a);const old=b.id?await getShop(env,b.id):null;
  if(old){check(await isOwner(env,old,a.id)||a.canManage,'Only a shop owner or Chrisable may edit it.',403);check(int(b.revision,1,1e9)===old.revision,'Shop changed. Refresh and try again.',409)}
+ if(b.owner_id!==undefined)check(!old&&a.canManage,'Ownership can only be assigned through Manage.',403);
  let assigned={id:old?.owner||a.id,name:old?.owner_name||a.name};
  if(!old&&b.owner_id&&b.owner_id!==a.id){
   check(a.canManage,'Only Chrisable can list shops for other players.',403);
@@ -124,7 +125,7 @@ async function saveShop(env,a,b){
  if(b.coowner_ids!==undefined){
   statements.push(db(env,'DELETE FROM shop_coowners WHERE shop_id=? AND '+guard,shopId,...args));
   statements.push(db(env,`INSERT INTO shop_coowners(shop_id,account_id,account_name) SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.name') FROM json_each(?) WHERE ${guard}`,shopId,JSON.stringify(coowners),...args));
-  if(JSON.stringify(existingOwners.map(x=>x.id).sort())!==JSON.stringify(coowners.map(x=>x.id).sort()))statements.push(db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,'shop.coowners_changed',shopId,t));
+  if(JSON.stringify(existingOwners.map(x=>x.id).sort())!==JSON.stringify(coowners.map(x=>x.id).sort()))statements.push(db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,'shop.coowners_changed',shopId,t,...args));
  }
 
  statements.push(db(env,'UPDATE items SET removed=1 WHERE shop_id=? AND '+guard,shopId,...args));
@@ -141,6 +142,23 @@ async function saveShop(env,a,b){
  statements.push(db(env,"UPDATE requests SET status='cancelled',updated=? WHERE shop_id=? AND status IN('open','accepted') AND item_id IN(SELECT id FROM items WHERE shop_id=? AND removed=1) AND "+guard,t,shopId,shopId,...args));
  if(a.canManage&&assigned.id!==a.id)statements.push(db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,old?'shop.edit_for_member':'shop.create_for_member',shopId,t,...args));
  const r=await env.SHOP_DB.batch(statements);check(r[0].meta.changes===1,old?'Shop changed. Refresh and try again.':'Shop limit reached.',409)
+}
+async function transferShop(env,a,b){
+ requirePost(a);check(a.canManage,'Not authorized.',403);
+ const shop=await getShop(env,b.id),revision=int(b.revision,1,1e9);
+ check(shop.revision===revision,'Shop changed. Refresh and try again.',409);
+ check(typeof b.owner_id==='string'&&snow.test(b.owner_id)&&shop.owner!==b.owner_id,'Choose a different owner.');
+ check(env.JMC_REMINDER_BOT_TOKEN&&snow.test(env.JMC_REMINDER_GUILD_ID||''),'Member verification not configured.',503);
+ const member=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/members/'+b.owner_id),roles=await discord(env,'/guilds/'+env.JMC_REMINDER_GUILD_ID+'/roles');
+ check(member.user?.id===b.owner_id&&await eligibleMember(env,member,roles),'Player must be an active whitelisted JMC member.',403);
+ const name=String(member.nick||member.user.global_name||member.user.username||'Member').slice(0,100),t=now(),mutation=crypto.randomUUID();
+ const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND owner=? AND revision=? AND mutation=? AND removed=0)',args=[shop.id,b.owner_id,revision+1,mutation];
+ const r=await env.SHOP_DB.batch([
+  db(env,'UPDATE shops SET owner=?,owner_name=?,revision=revision+1,mutation=?,updated=? WHERE id=? AND owner=? AND revision=? AND removed=0 AND (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10',b.owner_id,name,mutation,t,shop.id,shop.owner,revision,b.owner_id),
+  db(env,'DELETE FROM shop_coowners WHERE shop_id=? AND account_id=? AND '+guard,shop.id,b.owner_id,...args),
+  db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,'shop.owner_changed',shop.id,t,...args)
+ ]);
+ check(r[0].meta.changes===1,'Shop changed or new owner has reached the shop limit.',409);
 }
 async function removeShop(env,a,b){
  requirePost(a);const s=await getShop(env,b.id);check(s.owner===a.id||a.canManage,'Only the owner or Chrisable may remove a shop.',403);check(int(b.revision,1,1e9)===s.revision,'Shop changed.',409);
@@ -176,6 +194,7 @@ async function action(request,env,a){
  const raw=await request.text();check(raw.length<=196608,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
  switch(b.action){
  case 'shop.save':await saveShop(env,a,b);break;
+ case 'shop.transfer':await transferShop(env,a,b);break;
  case 'shop.remove':await removeShop(env,a,b);break;
  case 'request.create':await createRequest(env,a,b);break;
  case 'item.restock':await restockItem(env,a,b);break;

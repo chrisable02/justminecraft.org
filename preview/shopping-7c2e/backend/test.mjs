@@ -96,6 +96,23 @@ assert.equal((await call(null,null)).shops.find(x=>x.id===draft.id).name,'Ready 
 await call('a','shop.save',{...shop,draft:true,id:published.id,revision:published.revision,items:published.items},409);
 s=await call('a','shop.save',{...incomplete,items:[],coowner_ids:[]});draft=s.shops.find(x=>x.draft);await call('a','shop.remove',{id:draft.id,revision:draft.revision});assert.ok(!(await call('a',null)).shops.some(x=>x.id===draft.id));
 
+// Management-only transfer works on published shops and private drafts.
+let transfer=await call('a','shop.save',{...shop,name:'Transfer test',coowner_ids:[B]});
+let target=transfer.shops.find(x=>x.name==='Transfer test');
+await call('a','shop.transfer',{id:target.id,revision:target.revision,owner_id:B},403);
+await call('c','shop.transfer',{id:target.id,revision:target.revision,owner_id:B},403);
+await call('owner','shop.transfer',{id:target.id,revision:target.revision+1,owner_id:B},409);
+transfer=await call('owner','shop.transfer',{id:target.id,revision:target.revision,owner_id:B});
+target=transfer.shops.find(x=>x.id===target.id);assert.equal(target.owner,B);assert.equal(target.coowners.length,0);
+await call('a','shop.save',{...shop,id:target.id,revision:target.revision,items:target.items},403);
+await call('b','shop.save',{...shop,id:target.id,revision:target.revision,items:target.items,owner_id:A},403);
+transfer=await call('a','shop.save',{...incomplete,items:[],coowner_ids:[],name:'Transfer draft'});
+target=transfer.shops.find(x=>x.name==='Transfer draft');
+await call('owner','shop.transfer',{id:target.id,revision:target.revision,owner_id:B});
+assert.ok(!(await call('a',null)).shops.some(x=>x.id===target.id));
+assert.equal((await call('b',null)).shops.find(x=>x.id===target.id).owner,B);
+assert.ok(!(await call(null,null)).shops.some(x=>x.id===target.id));
+console.log('Management-only ownership transfer passed');
 globalThis.fetch=realFetch;
 console.log('Passed ownership, delegated listings, role gates, origin, request deduplication, private history, inventory revisions, moderation and preview delivery checks.');
 

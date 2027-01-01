@@ -175,7 +175,7 @@ function locationFields(old){
  const initial=legacyLocation(old),box=node('fieldset','shop-form-section');box.append(node('legend','','Location'),node('p','muted','Use your in-game coordinates (F3). If you provide a service without a fixed shop, choose By Arrangement.'));
  const [mw,m]=field('Location Type','select',initial.mode,{options:[['physical','Physical Shop'],['arrangement','By Arrangement']]});
  const coord=(label,value,min,max)=>field(label,'number',value??'',{step:1,min,max,placeholder:'e.g. '+(label==='Y (Optional)'?'64':'-120')});
- const [xw,x]=coord('X',initial.x,-30000000,30000000),[yw,y]=coord('Y (Optional)',initial.y,-64,319),[zw,z]=coord('Z',initial.z,-30000000,30000000),[lw,l]=field('Landmark / District (Optional)','text',initial.landmark||'',{maxLength:40,placeholder:'e.g. Shopping District'});
+ const [xw,x]=coord('X',initial.x,-30000000,30000000),[yw,y]=coord('Y (Optional)',initial.y,-64,319),[zw,z]=coord('Z',initial.z,-30000000,30000000),[lw,l]=field('Landmark / District (Optional)','text',old?(initial.landmark||''):'Shopping District',{maxLength:40,placeholder:'e.g. Shopping District'});
  const physical=add(node('div','location-physical'),add(node('div','coordinate-fields'),xw,yw,zw),lw),preview=node('p','location-preview');
  const read=()=>validateLocation({mode:m.value,x:x.value===''?null:Number(x.value),y:y.value===''?null:Number(y.value),z:z.value===''?null:Number(z.value),landmark:l.value});
  function refresh(){const active=m.value==='physical';physical.hidden=!active;for(const el of [x,y,z,l])el.disabled=!active;x.required=z.required=active;try{preview.textContent='Displayed as: '+formatLocation(read())}catch{preview.textContent='Enter the coordinates to preview the location.'}}

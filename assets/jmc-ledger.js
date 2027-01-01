@@ -27,7 +27,7 @@
   function when(v) { const d=parseTime(v);return Number.isFinite(+d)?{time:timeFmt.format(d),date:dateFmt.format(d),utc:d.toISOString()}:{time:String(v??''),date:'',utc:String(v??'')}; }
   const status = (message,kind='') => { $('status').textContent=message;$('status').dataset.kind=kind; };
   let meta=null,rows=[],pages=[],query=null,cursor=null,currentBefore=null,more=false,partial=false;
-  let controller=null,generation=0,live=false,timer=null,busy=false,last=0,hasSearched=false;
+  let controller=null,generation=0,live=false,timer=null,busy=false,last=0,hasSearched=false,stale=false;
   let icons=null,iconPromise=null,renderedRows=null,renderedIcons=null;
   let liveEmpty=0,apiVersion=1,forceMeta=false,liveTarget=null,liveFilters=new URLSearchParams();
   const preference=(key,fallback)=>{try{const v=localStorage.getItem('jmc-ledger-'+key);return v===null?fallback:v==='1';}catch{return fallback;}};
@@ -140,10 +140,7 @@
     icon.setAttribute('aria-hidden','true');
     if(!/^[a-zA-Z0-9_]{1,16}$/.test(String(v||''))){icon.textContent='·';return icon;}
     icon.textContent=String(v).charAt(0).toUpperCase();
-    const img=node('img');img.alt='';img.width=24;img.height=24;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-    img.onerror=()=>{icon.textContent=String(v).charAt(0).toUpperCase();};
-    // Reuse the skin-face provider already used by JMC, without sending any record or location data.
-    img.src='https://crafthead.net/helm/'+encodeURIComponent(v)+'/64';icon.replaceChildren(img);
+    // Private investigation rows use initials; do not disclose searched names to another service.
     return icon;
   }
   const cancel=()=>{generation++;controller?.abort();controller=null;clearTimeout(timer);timer=null;busy=false;$('search').disabled=false;};
@@ -157,14 +154,15 @@
   function stopLive() {live=false;liveTarget=null;liveFilters=new URLSearchParams();clearTimeout(timer);timer=null;updateLiveButton();}
   function hideDetail(){detailRequest++;detailController?.abort();if($('detail').open)$('detail').close();$('detail-body').replaceChildren();}
   function clearData(){
-    lookup.clear();meta=null;rows=[];pages=[];query=null;cursor=null;currentBefore=null;more=false;partial=false;forceMeta=false;hasSearched=false;
+    lookup.clear();meta=null;rows=[];pages=[];query=null;cursor=null;currentBefore=null;more=false;partial=false;forceMeta=false;hasSearched=false;stale=false;
     expandedGroups.clear();hideDetail();for(const key of Object.keys(fields)){if(combos.has(key))combos.get(key).populate([]);else {$(key).replaceChildren();option($(key),'','Any');}}
     rowNodes.clear();renderedRows=null;render();stopLive();
   }
   async function get(path,signal){
     const res=await fetch(api+path,{credentials:'include',cache:'no-store',signal,redirect:'error'});
+    if([401,403].includes(res.status)){clearData();window.jmcStaffDenied?.();throw Error('Staff authorization required.');}
     let data;try{data=await res.json();}catch{throw Error('Ledger service unavailable.');}
-    if(!res.ok){if(res.status===401||res.status===403)clearData();throw Error(data.error||'Ledger request failed.');}
+    if(!res.ok){throw Error(data.error||'Ledger request failed.');}
     return data;
   }
   function option(select,value,label){const o=node('option','',label);o.value=value;select.append(o);}
@@ -179,7 +177,7 @@
     let entries=[],shown=[],highlight=-1;
     function close(){dropdown.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');highlight=-1;}
     function setHighlight(i){highlight=i;const options=dropdown.querySelectorAll('[role=option]');options.forEach((e,j)=>e.setAttribute('aria-selected',String(i===j)));if(i>=0&&options[i]){input.setAttribute('aria-activedescendant',options[i].id);options[i].scrollIntoView({block:'nearest'});}else input.removeAttribute('aria-activedescendant');}
-    function selectEntry(entry){select.replaceChildren();option(select,'','Any');if(entry)option(select,String(entry.id),nameFor(field,entry.name));select.value=entry?String(entry.id):'';input.value=entry?nameFor(field,entry.name):'';input.setAttribute('aria-invalid','false');close();updateLiveButton();}
+    function selectEntry(entry){select.replaceChildren();option(select,'','Any');if(entry)option(select,String(entry.id),nameFor(field,entry.name));select.value=entry?String(entry.id):'';input.value=entry?nameFor(field,entry.name):'';input.setAttribute('aria-invalid','false');close();updateLiveButton();filtersChanged();}
     function find(value){const term=normalized(value);return entries.find(e=>normalized(e.name)===term||normalized(nameFor(field,e.name))===term);}
     function open(showAll=false) {
       const term=showAll?'':normalized(input.value);
@@ -273,7 +271,7 @@
   function mapUrl(r){
     const id=mapIds.get(strip(r.world));
     if(!id||![r.x,r.y,r.z].every(Number.isInteger))return null;
-    return 'http://play.justminecraft.org:8100/#'+[id,r.x,r.y,r.z,150,0,0.8,0,0,'perspective'].join(':');
+    return 'https://map.justminecraft.org/#'+[id,r.x,r.y,r.z,150,0,0.8,0,0,'perspective'].join(':');
   }
   function mapLink(r,detailed=false){
     const url=mapUrl(r);if(!url)return null;
@@ -362,7 +360,7 @@
     panel.classList.toggle('ledger-compact',compact);
     $('group').setAttribute('aria-pressed',String(groupRepeats));$('compact').setAttribute('aria-pressed',String(compact));
     $('preset').disabled=busy||!meta;
-    $('prev').disabled=live||pages.length===0||busy;$('next').disabled=live||!more||busy;
+    $('prev').disabled=stale||live||pages.length===0||busy;$('next').disabled=stale||live||!more||busy;
     $('limit').disabled=live||busy;updateLiveButton();
     $('reset').disabled=busy;$('refresh').disabled=busy;$('live').disabled=busy&&!live;
     $('next').textContent=partial?'Continue Search':'Next';
@@ -374,7 +372,7 @@
   async function run(work){
     cancel();const seq=generation,c=new AbortController();controller=c;busy=true;$('search').disabled=true;render();
     try{await work(c.signal,()=>seq===generation&&active());}
-    catch(err){if(seq===generation&&err.name!=='AbortError'){stopLive();status(err.message||'Request failed.','error');}}
+    catch(err){if(seq===generation&&err.name!=='AbortError'){stopLive();stale=hasSearched;status((stale?'Showing previous results. ':'')+(err.message||'Request failed.'),'error');}}
     finally{if(seq===generation){busy=false;controller=null;$('search').disabled=false;render();}}
   }
   async function ensureMeta(signal,valid){
@@ -426,7 +424,7 @@
       if(before!==null)q.set('before',before);
       const data=await get('/search?'+q,signal);if(!valid())return;
       if(fresh){query=new URLSearchParams(q);query.delete('before');pages=[];}else if(nextPage)pages.push(currentBefore);else if(previous)pages.pop();
-      expandedGroups.clear();currentBefore=before;rows=data.rows;cursor=data.cursor;more=data.more;partial=Boolean(data.partial);hasSearched=true;
+      stale=false;expandedGroups.clear();currentBefore=before;rows=data.rows;cursor=data.cursor;more=data.more;partial=Boolean(data.partial);hasSearched=true;
       status(partial?'Search paused at its safety limit. Continue Search to check older records.':rows.length?'Search complete.':'No matching records.');render();$('scroll').scrollTop=0;
     });
   }
@@ -458,17 +456,18 @@
       const params=new URLSearchParams({limit:'50'});for(const [k,v] of filters)params.set(k,v);
       // Anchor history to the dedicated live high-water mark so even a burst
       // during the initial search cannot skip any later live records.
+      if(!Number.isSafeInteger(Number(h.latest_id))||Number(h.latest_id)<0||Number(h.latest_id)>=Number.MAX_SAFE_INTEGER)throw Error('Ledger cursor exceeds safe browser precision.');
       params.set('before',String(Number(h.latest_id)+1));
       const data=await get('/search?'+params,signal);if(!valid())return;
       liveTarget=player?{id:player,name:selected?.name||'Selected Player'}:null;liveFilters=filters;
-      expandedGroups.clear();last=Number(h.latest_id);rows=data.rows;more=false;partial=false;pages=[];query=null;live=true;hasSearched=true;
+      stale=false;expandedGroups.clear();last=Number(h.latest_id);rows=data.rows;more=false;partial=false;pages=[];query=null;live=true;hasSearched=true;
       const caption=liveTarget?'Watching '+liveTarget.name+(filters.size>1?' · Filtered':''):filters.size?'Matching selected filters':'All actions';
       status('Live · '+caption+' (time range applies to history only)','live');
       render();$('scroll').scrollTop=0;schedule(filters.size?3000:5000);
     });
   }
   let detailRequest=0,detailController=null;
-  async function copyText(value,button){try{await navigator.clipboard.writeText(value);const old=button.textContent;button.textContent='Copied';setTimeout(()=>{if(button.isConnected)button.textContent=old;},1500);}catch{const field=node('textarea');field.value=value;button.after(field);field.select();}}
+  async function copyText(value,button){try{await navigator.clipboard.writeText(value);const old=button.dataset.copyLabel||button.textContent;button.dataset.copyLabel=old;button.textContent='Copied';clearTimeout(button.copyTimer);button.copyTimer=setTimeout(()=>{if(button.isConnected)button.textContent=old;},1500);}catch{let field=button.parentElement.querySelector('textarea.ledger-copy-fallback');if(!field){field=node('textarea','ledger-copy-fallback');field.readOnly=true;button.after(field)}field.value=value;field.select();}}
   function detailCard(grid,label,content){const c=node('div','ledger-detail-card');c.append(node('h4','',label));if(typeof content==='string')c.append(node('p','',content));else c.append(content);grid.append(c);}
   function detailButton(label,callback){const b=node('button','',label);b.type='button';b.onclick=()=>callback(b);return b;}
   // Ledger 1.3.26 stores block properties and item components as SNBT.
@@ -634,6 +633,13 @@
   $('compact').onclick=()=>{compact=!compact;savePreference('compact',compact);render();};
   for(const field of [...Object.keys(fields),'rolled_back'])$(field).addEventListener('change',updateLiveButton);
   for(const k of ['x','y','z'])$(k).addEventListener('input',updateLiveButton);
+  function filtersChanged(){
+    if(!hasSearched||busy||live)return;
+    stale=true;status('Filters changed. Search to update results.','error');render();
+  }
+  $('form').addEventListener('input',e=>{if(e.target.matches('input,select'))filtersChanged()});
+  $('form').addEventListener('change',e=>{if(e.target.matches('input,select'))filtersChanged()});
+  document.addEventListener('jmc:staff-clear',()=>{cancel();clearData()});
   document.addEventListener('jmc:staff-online',syncOnline);
   $('form').addEventListener('submit',e=>{e.preventDefault();search();});
   $('prev').onclick=()=>search(false,true);$('next').onclick=()=>search(true,false);

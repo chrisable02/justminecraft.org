@@ -199,6 +199,8 @@ main .c{width:min(var(--jmc-content),calc(100% - var(--jmc-gutter)))!important;m
 .mini-copy{min-width:108px!important;box-sizing:border-box!important;white-space:nowrap!important;text-align:center!important;flex-shrink:0!important}
 .mini-copy.copied{transform:none!important}
 
+.player-updated:not([data-status="online"]) .live-pip{background:#78817b;box-shadow:none}.player-updated[data-status="offline"] .live-pip{background:#ff665f}.status-dot.unknown{background:#78817b;box-shadow:0 0 0 5px rgba(255,255,255,.04)}
+
 
 /* assets/jmc-page-transitions.css */
 /* Smooth, compositor-friendly cross-document navigation for JMC. */

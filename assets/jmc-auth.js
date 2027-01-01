@@ -1,4 +1,28 @@
-(()=>{'use strict';const AUTH='https://auth.justminecraft.org';const box=document.getElementById('jmcAuth');if(!box)return;const staffRoles=new Set(['Admin','Moderator','Helper']);const displayRoles=new Set(['Admin','Moderator','Helper','Founder','Event Team','Shopping Council','Community Figure','Guide','Server Booster','Booster','ALT','Whitelisted','Supporter','Patron','Sponsor','Legend']);const join=document.getElementById('jmcJoinCta');const navJoin=document.querySelectorAll('.join-nav-link');const staffLinks=document.querySelectorAll('.staff-nav-link');const applyNav=(inGuild,staff)=>{navJoin.forEach(el=>el.style.display=inGuild?'none':'');staffLinks.forEach(el=>el.hidden=!staff);if(join){join.classList.toggle('jmc-join-hidden',inGuild);join.classList.add('jmc-join-ready')}};try{const cached=JSON.parse(sessionStorage.getItem('jmcHeaderState')||'null');if(cached)applyNav(!!cached.inGuild,false)}catch{}const btn=document.getElementById('jmcUserBtn'),menu=document.getElementById('jmcAccountMenu');btn?.addEventListener('click',e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open))});document.addEventListener('click',e=>{if(!box.contains(e.target)){menu?.classList.remove('open');btn?.setAttribute('aria-expanded','false')}});(async()=>{let lastError;for(let attempt=0;attempt<3;attempt++){try{const response=await fetch(AUTH+'/me',{credentials:'include',cache:'no-store'});if(!response.ok)throw Error('Auth temporarily unavailable ('+response.status+')');return await response.json()}catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,650*(attempt+1)))}}throw lastError})().then(d=>{window.jmcStatsIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.nickname||null}:null;window.jmcMascotIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||d.user.minecraftUuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.minecraftName||d.user.minecraftUsername||null,discordId:d.user.id||null,nickname:d.user.nickname||null,inGuild:!!d.user.in_jmc_discord}:null;document.dispatchEvent(new Event('jmc:stats-auth'));window.jmcPresenceUser=d.authenticated&&d.user?.in_jmc_discord===true?String(d.user.id):null;document.dispatchEvent(new Event('jmc:presence-auth'));if(!d.authenticated||!d.user){applyNav(false,false);try{sessionStorage.removeItem('jmcHeaderState')}catch{}return}const u=d.user;const eligible=!!u.id&&(u.roles||[]).some(r=>staffRoles.has(r.name));
+/* One account verification per page, shared by the header, Store, Stats and Staff. */
+(()=>{
+ 'use strict';
+ let pending=null, cached=null, checked=0;
+ window.jmcSession=()=>{
+  if(pending)return pending;
+  if(cached&&Date.now()-checked<15000)return Promise.resolve(cached);
+  pending=(async()=>{
+   let error;
+   for(let attempt=0;attempt<3;attempt++){
+    try{
+     const r=await fetch('https://auth.justminecraft.org/me',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(8000)});
+     if([401,403].includes(r.status))return {authenticated:false,user:null};
+     if(!r.ok)throw Error('Auth temporarily unavailable ('+r.status+')');
+     return await r.json();
+    }catch(e){error=e;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,650*(attempt+1)))}
+   }
+   throw error;
+  })().then(d=>{cached=d;checked=Date.now();return d}).finally(()=>{pending=null});
+  return pending;
+ };
+ window.jmcSessionInvalidate=()=>{cached=null;checked=0};
+ window.jmcStaffEligible=d=>Boolean(d?.authenticated&&d.user?.id&&(d.user.roles||[]).some(r=>['Admin','Moderator','Helper'].includes(r.name))&&!(d.user.roles||[]).some(r=>['timeout','timedout'].includes(String(r.name).trim().toLowerCase().replace(/[\s_-]+/g,''))));
+})();
+(()=>{'use strict';const AUTH='https://auth.justminecraft.org';const box=document.getElementById('jmcAuth');if(!box)return;const staffRoles=new Set(['Admin','Moderator','Helper']);const displayRoles=new Set(['Admin','Moderator','Helper','Founder','Event Team','Shopping Council','Community Figure','Guide','Server Booster','Booster','ALT','Whitelisted','Supporter','Patron','Sponsor','Legend']);const join=document.getElementById('jmcJoinCta');const navJoin=document.querySelectorAll('.join-nav-link');const staffLinks=document.querySelectorAll('.staff-nav-link');const applyNav=(inGuild,staff)=>{navJoin.forEach(el=>el.style.display=inGuild?'none':'');staffLinks.forEach(el=>el.hidden=!staff);if(join){join.classList.toggle('jmc-join-hidden',inGuild);join.classList.add('jmc-join-ready')}};try{const cached=JSON.parse(sessionStorage.getItem('jmcHeaderState')||'null');if(cached)applyNav(!!cached.inGuild,false)}catch{}const btn=document.getElementById('jmcUserBtn'),menu=document.getElementById('jmcAccountMenu');btn?.addEventListener('click',e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open))});document.addEventListener('click',e=>{if(!box.contains(e.target)){menu?.classList.remove('open');btn?.setAttribute('aria-expanded','false')}});window.jmcSession().then(d=>{window.jmcStatsIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.nickname||null}:null;window.jmcMascotIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||d.user.minecraftUuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.minecraftName||d.user.minecraftUsername||null,discordId:d.user.id||null,nickname:d.user.nickname||null,inGuild:!!d.user.in_jmc_discord}:null;document.dispatchEvent(new Event('jmc:stats-auth'));window.jmcPresenceUser=d.authenticated&&d.user?.in_jmc_discord===true?String(d.user.id):null;document.dispatchEvent(new Event('jmc:presence-auth'));if(!d.authenticated||!d.user){applyNav(false,false);try{sessionStorage.removeItem('jmcHeaderState')}catch{}return}const u=d.user;const eligible=window.jmcStaffEligible(d);
 const roleNames=(u.roles||[]).map(r=>String(r.name||r).trim().toLowerCase().replace(/[\s_-]+/g,''));
 window.jmcEventAccount={id:String(u.id||''),name:u.minecraft_username||u.minecraft_name||u.nickname||u.username,canPost:!!u.id&&roleNames.includes('whitelisted')&&!roleNames.includes('timeout')&&!roleNames.includes('timedout')};
 const pref='jmc-staff-view:'+String(u.id);
@@ -6,7 +30,7 @@ const inGuild=!!u.in_jmc_discord||eligible;
 const readView=()=>{if(!eligible)return false;try{return localStorage.getItem(pref)!=='off'}catch{return true}};
 let control,track,knob;
 function showView(staff){
- staff=eligible&&staff;
+ staff=eligible&&staff&&!window.jmcStaffAccessRevoked;
  applyNav(inGuild,staff);
  try{sessionStorage.setItem('jmcHeaderState',JSON.stringify({inGuild,staff}))}catch{}
  if(control){
@@ -162,6 +186,7 @@ if(menu){
 if(eligible&&menu){
  ({control,track,knob}=accountSwitch('jmcStaffViewSwitch','Staff view'));
  control.addEventListener('click',()=>{
+  if(window.jmcStaffAccessRevoked)return;
   const next=control.getAttribute('aria-checked')!=='true';
   try{localStorage.setItem(pref,next?'on':'off')}catch{}
   showView(next);

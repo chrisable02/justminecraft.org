@@ -40,3 +40,16 @@ header.nav .staff-nav-link[hidden],.mobile-drawer .staff-nav-link[hidden]{displa
 /* Reserve the full login + Join area even with the wider desktop navigation. */
 @media(min-width:1191px){html body header.nav .container.nav-inner{grid-template-columns:minmax(190px,1fr) auto minmax(270px,1fr)!important}html body header.nav .nav-links{padding-inline:12px!important}}
 @media(min-width:1191px) and (max-width:1270px){html body header.nav .nav-links{gap:14px!important;padding-inline:6px!important}}
+
+/* Keyboard access without visual changes for pointer users. */
+.jmc-skip-link{position:fixed;left:12px;top:12px;z-index:1010;padding:12px 18px;background:#a4ed57;color:#102006;font-weight:800;border-radius:8px;transform:translateY(calc(-100% - 24px));text-decoration:none}
+.jmc-skip-link:focus{transform:none;outline:3px solid #fff;outline-offset:2px}
+.jmc-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;padding:0!important;margin:-1px!important;border:0!important}
+.jmc-table-scroll:focus-visible{outline:2px solid #a4ed57;outline-offset:3px}
+.jmc-scroll-cue{display:none;color:#b6c0b9;font-size:12px;margin:8px 0}
+.jmc-scroll-cue.visible{display:block}
+.jmc-copy-dialog{background:#0c1914;color:#f4f7f2;border:1px solid #314639;border-radius:12px;width:min(380px,calc(100% - 32px));padding:20px;font:inherit;box-sizing:border-box}
+.jmc-copy-dialog::backdrop{background:#0009}
+.jmc-copy-dialog label{display:grid;gap:10px}
+.jmc-copy-dialog input{background:#07100d;color:#f4f7f2;border:1px solid #466037;border-radius:6px;padding:11px;min-width:0;width:100%;box-sizing:border-box;font:inherit}
+.jmc-copy-dialog button{display:block;margin:14px 0 0 auto;padding:8px 16px;background:#a4ed57;border:0;border-radius:6px;color:#102006;font:inherit;font-weight:800}

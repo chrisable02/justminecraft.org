@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://justminecraft.org/</loc></url>
+  <url><loc>https://justminecraft.org/events/</loc></url>
   <url><loc>https://justminecraft.org/gallery/</loc></url>
   <url><loc>https://justminecraft.org/rules/</loc></url>
+  <url><loc>https://justminecraft.org/server-info/</loc></url>
   <url><loc>https://justminecraft.org/world/</loc></url>
-  <url><loc>https://justminecraft.org/community/</loc></url>
+  <url><loc>https://justminecraft.org/stats/</loc></url>
+  <url><loc>https://justminecraft.org/store/</loc></url>
   <url><loc>https://justminecraft.org/news/</loc></url>
 </urlset>

@@ -1,1 +1,1 @@
-document.querySelectorAll('.mini-copy').forEach(btn=>btn.addEventListener('click',async()=>{const old=btn.textContent;try{await navigator.clipboard.writeText(btn.dataset.copy);btn.textContent='✓ Copied!';btn.classList.remove('copied');void btn.offsetWidth;btn.classList.add('copied');setTimeout(()=>{btn.textContent=old;btn.classList.remove('copied')},1200)}catch(e){btn.textContent='Copy manually'}}));
+/* Copy controls are registered by jmc-copy.js. */

@@ -5,10 +5,10 @@
     document.dispatchEvent(new Event('jmc:staff-online'));
   }
   async function refresh(){
-    if(pending)return;pending=true;
+    const main=document.getElementById('staffMain'),overview=document.getElementById('staffOverview'),ledger=document.getElementById('staffLedgerPanel');if(pending||!main||main.hidden||document.hidden||(overview?.hidden&&ledger?.hidden))return;pending=true;
     try{
       const r=await fetch('https://api.mcstatus.io/v2/status/java/play.justminecraft.org?query=true&ts='+Date.now(),{cache:'no-store'});
-      if(!r.ok)throw Error('Status unavailable');const d=await r.json();
+      if(!r.ok)throw Error('Status unavailable');const d=await r.json();if(main.hidden||document.hidden)return;
       document.getElementById('staffStatusDot')?.classList.toggle('online',!!d.online);
       const pc=document.getElementById('staffPlayerCount');if(pc)pc.textContent=d.online?(d.players?.online||0)+' online':'Server offline';
       const players=window.jmcStatusPlayers(d);
@@ -33,6 +33,7 @@
       document.getElementById('staffStatusDot')?.classList.remove('online');
     }finally{pending=false;}
   }
+  document.addEventListener('jmc:staff-authorized',refresh);
   refresh();
   // Reuse the same status request instead of polling the server separately for Ledger.
   setInterval(()=>{const main=document.getElementById('staffMain'),ledger=document.getElementById('staffLedgerPanel'),overview=document.getElementById('staffOverview');if(!document.hidden&&main&&!main.hidden&&((ledger&&!ledger.hidden)||(overview&&!overview.hidden)))refresh();},60000);

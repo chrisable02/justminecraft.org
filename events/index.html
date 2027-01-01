@@ -977,7 +977,7 @@ function eventReminder(e){
 }
 function reminderAdmin(){
  const r=s.reminders;if(!r?.admin)return '';
- return '<details class="panel reminderAdmin"><summary>Discord Reminders</summary><form class="featuredForm" onsubmit="saveReminderSettings(event)"><p>Only players who explicitly subscribe will receive DMs.</p><label class="reminderCheck"><input name="enabled" type="checkbox" '+(r.enabled?'checked':'')+(!r.configured?' disabled':'')+'> Enable Discord Delivery</label><p>'+(r.configured?'Bot connection configured.':'Bot connection not configured. Delivery is disabled.')+'</p><div class="pair">'+field('First Event Reminder (minutes)','long',r.longMinutes,'number','required min="60" max="10080"')+field('Second Event Reminder (minutes)','short',r.shortMinutes,'number','required min="5" max="60"')+'</div>'+field('Voting Deadline Reminder (minutes)','vote',r.votingMinutes,'number','required min="5" max="1440"')+'<small>60 minutes = 1 hour; 1440 minutes = 1 day.</small><small>Last check: '+(r.admin.lastRun?fmt(r.admin.lastRun):'Not run')+' · '+esc(r.admin.lastStatus)+'</small><button class="primary" type="submit">Save Reminder Settings</button></form>'+ (r.admin.canTest?'<div class="row"><button type="button" onclick="sendTestNotification(this)" '+(!r.enabled||!r.configured?'disabled':'')+'>Send Test Notification</button><small>Private DM to your account only.</small></div><p class="testNotificationStatus" role="status"></p>':'')+'</details>'+ (r.categoriesVersion>=2?'<details class="panel notificationNewsAdmin"><summary>Server News Notifications</summary><p>Choose a published news post and one category. Only players who already opted in will receive a private DM. A post can only be queued once.</p><button type="button" onclick="loadNotificationNews(this)">Load Published News</button><div class="notificationNewsList"></div></details>':'')
+ return '<details class="panel reminderAdmin"><summary>Discord Reminders</summary><form class="featuredForm" onsubmit="saveReminderSettings(event)"><p>Only players who explicitly subscribe will receive DMs.</p><label class="reminderCheck"><input name="enabled" type="checkbox" '+(r.enabled?'checked':'')+(!r.configured?' disabled':'')+'> Enable Discord Delivery</label><p>'+(r.configured?'Bot connection configured.':'Bot connection not configured. Delivery is disabled.')+'</p><div class="pair">'+field('First Event Reminder (minutes)','long',r.longMinutes,'number','required min="60" max="10080"')+field('Second Event Reminder (minutes)','short',r.shortMinutes,'number','required min="5" max="60"')+'</div>'+field('Voting Deadline Reminder (minutes)','vote',r.votingMinutes,'number','required min="5" max="1440"')+'<small>60 minutes = 1 hour; 1440 minutes = 1 day.</small><small>Last check: '+(r.admin.lastRun?fmt(r.admin.lastRun):'Not run')+' · '+esc(r.admin.lastStatus)+'</small><button class="primary" type="submit">Save Reminder Settings</button></form>'+ (r.admin.canTest?'<div class="row"><button type="button" onclick="sendTestNotification(this)" '+(!r.enabled||!r.configured?'disabled':'')+'>Send Test Notification</button><small>Private DM to your account only.</small></div><p class="testNotificationStatus" role="status"></p>':'')+(r.admin.canScheduleTest?'<div class="row"><button type="button" onclick="scheduleTestNotification(this)" '+(!r.enabled||!r.configured||['queued','sending'].includes(r.admin.scheduledTest?.status)?'disabled':'')+'>Schedule Private Test</button><button type="button" onclick="refreshScheduledTest(this)">Check Status</button></div><small>Runs automatically on the next eligible five-minute scheduler check. Only your Discord account receives this test.</small><p class="scheduledTestStatus" role="status">'+esc(scheduledTestText(r.admin.scheduledTest))+'</p>':'')+'</details>'+ (r.categoriesVersion>=2?'<details class="panel notificationNewsAdmin"><summary>Server News Notifications</summary><p>Choose a published news post and one category. Only players who already opted in will receive a private DM. A post can only be queued once.</p><button type="button" onclick="loadNotificationNews(this)">Load Published News</button><div class="notificationNewsList"></div></details>':'')
 }
 async function sendTestNotification(button){
  if(!isStaff||!s.reminders?.admin?.canTest||button.disabled)return;
@@ -989,6 +989,37 @@ async function sendTestNotification(button){
   const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'Discord did not confirm delivery.');
   status.textContent='Test notification sent. Check your Discord DMs.';
  }catch(e){status.textContent=e.message||'Test delivery could not be confirmed.'}finally{button.disabled=false}
+}
+function scheduledTestText(test){
+ if(!test)return 'No scheduled test yet.';
+ const label={queued:'Queued for the next scheduler check.',sending:'Scheduler is processing the test.',sent:'Scheduled test sent. Check your Discord DMs.',failed:'Discord did not confirm delivery. Check your DMs before trying again.',blocked:'Discord blocked the test. Check your DM settings.',skipped:'Test skipped: account or delivery eligibility changed.',expired:'Test expired before the scheduler could send it.',unconfirmed:'Delivery was not confirmed. Check your DMs before retrying.'}[test.status]||'Unknown test status.';
+ return label+' Scheduled for '+fmt(test.due)+'.'
+}
+function renderScheduledTest(panel,test){
+ if(!panel?.isConnected)return;
+ if(s.reminders?.admin)s.reminders.admin.scheduledTest=test;
+ panel.querySelector('.scheduledTestStatus').textContent=scheduledTestText(test);
+ const button=panel.querySelector('button[onclick="scheduleTestNotification(this)"]');
+ button.disabled=!s.reminders?.enabled||!s.reminders?.configured||['queued','sending'].includes(test?.status);
+}
+async function scheduleTestNotification(button){
+ if(!isStaff||!s.reminders?.admin?.canScheduleTest||button.disabled)return;
+ if(!confirm('Queue one private Discord test for the automatic scheduler? Only your account will receive it.'))return;
+ const panel=button.closest('.reminderAdmin'),status=panel.querySelector('.scheduledTestStatus');
+ button.disabled=true;status.textContent='Queueing private test…';
+ try{
+  const res=await fetch(API+'action',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reminder.test.schedule'}),signal:AbortSignal.timeout(20000)});
+  const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'Could not queue test.');
+  renderScheduledTest(panel,data.test);
+ }catch(e){status.textContent=(e.message||'Could not confirm that the test was queued.')+' Check Status before retrying.';button.disabled=false}
+}
+async function refreshScheduledTest(button){
+ if(!isStaff||!s.reminders?.admin?.canScheduleTest||button.disabled)return;
+ const panel=button.closest('.reminderAdmin'),status=panel.querySelector('.scheduledTestStatus');
+ button.disabled=true;
+ try{const data=await api('reminder-test-status');if(!data.ok)throw Error('Status unavailable.');renderScheduledTest(panel,data.test)}
+ catch(e){status.textContent=e.message||'Could not check the scheduled test.'}
+ finally{button.disabled=false}
 }
 async function loadNotificationNews(button){
  if(!isStaff)return;

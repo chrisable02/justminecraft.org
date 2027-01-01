@@ -272,3 +272,7 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
  .market .council-paper{padding:14px}
  .market .council-panel .section-head{flex-wrap:wrap}
 }
+.market .badge.shop-archived-cover{position:absolute;top:10px;right:12px;z-index:1;color:#c5c9d5;background:#292f38;border:1px solid #6e7682}
+#market-dialog .archived-notice{background:#202830;border-color:#56636f}
+#market-dialog .archived-notice p{color:#c4cdd4}
+#market-dialog .badge.archived{background:#292f38;border-color:#6e7682;color:#c5c9d5}

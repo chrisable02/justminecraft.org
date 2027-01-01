@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -307,10 +307,76 @@ try{
  // An inactive shop still accepts regular requests and is unchanged except badge fields.
  cs=await call('c','request.create',{shop_id:fixture.id,item_id:fixture.items[0].id,kind:'restock'});
  assert.ok(cs.requests.some(r=>r.shop_id===fixture.id&&r.status==='open'));
- // Council inherits the existing ownership management role, without staff privileges.
+ // Only configured Shopping Council leadership inherits privileged cross-owner edits.
+ await call('council','shop.save',{...shop,name:'Unauthorized delegated shop',owner_id:C},403);
+ env.JMC_SHOPPING_LEADER_ID=COUNCIL;
  cs=await call('council','shop.save',{...shop,name:'Council delegated shop',owner_id:C});
  let delegated=cs.shops.find(x=>x.name==='Council delegated shop');assert.equal(delegated.owner,C);
  await call('council','shop.transfer',{id:delegated.id,revision:delegated.revision,owner_id:B});
  assert.equal((await call('b',null)).shops.find(x=>x.id===delegated.id).owner,B);
+ delete env.JMC_SHOPPING_LEADER_ID;
  console.log('Shopping Council permissions, editorial revision checks, audit history, inactive badge preservation and owner-only opt-in delivery passed');
 }finally{globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}
+
+// Archived shops are administration-only, with no hidden listings/photos/requests for ordinary players.
+const LEADER='555555555555555555';
+users.leader={id:LEADER,nickname:'Leader Test',roles:[{name:'Whitelisted'},{name:'Shopping Council'}]};
+users.nameSpoof={...users.council,nickname:'spookip'};
+assert.equal((await call('leader',null)).account.canManageOthers,false);
+assert.equal((await call('nameSpoof',null)).account.canManageOthers,false);
+env.JMC_SHOPPING_LEADER_ID=LEADER;
+assert.equal((await call('leader',null)).account.canManageOthers,true);
+assert.equal((await call('owner',null)).account.canManageOthers,true);
+assert.equal((await call('council',null)).account.canManageOthers,false);
+assert.equal((await call('nameSpoof',null)).account.canManageOthers,false);
+const photoArchive='22222222-2222-4222-8222-222222222222';
+sql.prepare('INSERT INTO shop_photos(id,uploader,created) VALUES(?,?,?)').run(photoArchive,A,Date.now());
+env.SHOP_IMAGES={async get(k){if(k==='shops/'+photoArchive)return {body:new Uint8Array([1,2,3])};return null}};
+env.DELIVERY_ENABLED='false';
+globalThis.fetch=async url=>{if(url.endsWith('/roles'))return Response.json([{id:'wl',name:'Whitelisted'}]);if(url.includes('/members/'))return Response.json({user:{id:url.split('/').pop(),username:'Verified'},roles:['wl']});throw Error('Unexpected external fetch')};
+try{
+ const fixture=(await call('a','shop.save',{...shop,name:'Archive Fixture',photos:[photoArchive],coowner_ids:[B]})).shops.find(s=>s.name==='Archive Fixture');
+ const update={...shop,id:fixture.id,revision:fixture.revision,items:fixture.items,photos:fixture.photos,name:fixture.name};
+ await call('council','shop.save',update,403);
+ await call('council','shop.save',{...update,coowner_ids:[]},403);
+ await call('council','shop.remove',{id:fixture.id,revision:fixture.revision},403);
+ await call('council','shop.transfer',{id:fixture.id,revision:fixture.revision,owner_id:C},403);
+ const changed=(await call('leader','shop.save',{...update,name:'Archive Fixture Edited'})).shops.find(s=>s.id===fixture.id);
+ assert.equal(changed.name,'Archive Fixture Edited');
+ const archive=(who,archived,revision,expected=200)=>call(who,'council.shop.archive',{shop_id:fixture.id,archived,revision},expected);
+ const req=(await call('c','request.create',{shop_id:fixture.id,item_id:fixture.items[0].id,kind:'restock'})).requests.find(r=>r.shop_id===fixture.id&&r.requester===C);
+ let original=sql.prepare('SELECT * FROM shops WHERE id=?').get(fixture.id);
+ let originalReq=sql.prepare('SELECT * FROM requests WHERE id=?').get(req.id);
+ let originalItems=sql.prepare('SELECT * FROM items WHERE shop_id=?').all(fixture.id);
+ let before=await worker.fetch(new Request(root+'photo/'+photoArchive),env);assert.equal(before.status,200);assert.equal(before.headers.get('cache-control'),'private,no-store');
+ await archive('a',true,0,403);await archive('c',true,0,403);
+ let ar=await archive('council',true,0);
+ assert.equal(ar.shops.some(s=>s.id===fixture.id),false);assert.equal(ar.archivedShops.find(s=>s.id===fixture.id).archived,true);assert.equal(ar.archivedShops.find(s=>s.id===fixture.id).archived_revision,1);
+ for(const who of [null,'a','b','c','admin','nameSpoof']){
+  const x=await call(who,null);
+  assert.ok(!x.shops.some(s=>s.id===fixture.id));
+  // nameSpoof remains an ordinary Council member, but identity spoof cannot grant leadership.
+  if(who!=='nameSpoof')assert.equal(x.archivedShops.length,0);
+  assert.ok(!x.requests.some(r=>r.shop_id===fixture.id));assert.ok(!x.updates.some(u=>u.shop_id===fixture.id));
+  const photoRes=await worker.fetch(new Request(root+'photo/'+photoArchive,{headers:who?{Cookie:'jmc_session='+who}:{}}),env);assert.equal(photoRes.status,who==='nameSpoof'?200:404);
+ }
+ assert.equal((await worker.fetch(new Request(root+'photo/'+photoArchive,{headers:{Cookie:'jmc_session=council'}}),env)).status,200);
+ const after=sql.prepare('SELECT * FROM shops WHERE id=?').get(fixture.id);
+ for(const k of Object.keys(original).filter(k=>!k.startsWith('archived')))assert.equal(after[k],original[k],k+' changed');
+ assert.deepEqual(sql.prepare('SELECT * FROM items WHERE shop_id=?').all(fixture.id),originalItems);
+ assert.deepEqual(sql.prepare('SELECT * FROM requests WHERE id=?').get(req.id),originalReq);
+ await call('a','shop.save',{...update,revision:after.revision},404);
+ await call('a','shop.remove',{id:fixture.id,revision:after.revision},404);
+ await call('c','request.create',{shop_id:fixture.id,item_id:fixture.items[0].id,kind:'restock'},404);
+ await call('a','item.restock',{shop_id:fixture.id,item_id:fixture.items[0].id},404);
+ await call('c','request.status',{id:req.id,status:'cancelled'},404);
+ await archive('council',false,0,409);
+ await archive('council',true,1);
+ assert.equal(sql.prepare("SELECT count(*) n FROM moderation WHERE target=? AND action='council.shop_archived'").get(fixture.id).n,1);
+ ar=await archive('council',false,1);
+ assert.equal(ar.archivedShops.some(s=>s.id===fixture.id),false);assert.equal(ar.shops.find(s=>s.id===fixture.id).archived,false);
+ assert.ok((await call('a',null)).requests.some(r=>r.id===req.id));assert.ok((await call(null,null)).shops.some(s=>s.id===fixture.id));
+ assert.equal((await worker.fetch(new Request(root+'photo/'+photoArchive),env)).status,200);
+ assert.equal(sql.prepare('SELECT count(*) n FROM council_deliveries WHERE shop_id=?').get(fixture.id).n,0);
+ console.log('Archive reversibility, private photo/request/update visibility, unchanged shop data and leader-only ownership actions passed');
+}finally{delete env.JMC_SHOPPING_LEADER_ID;globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}

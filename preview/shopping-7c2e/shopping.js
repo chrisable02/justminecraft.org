@@ -101,7 +101,7 @@ function render(){
   else{const grid=node('div','shop-grid');grid.append(...shops.map(x=>card(x.s,x.items)));content.append(grid)}
   if(tab==='mine'&&account){const incoming=state.requests.filter(r=>state.shops.some(s=>s.id===r.shop_id&&owner(s)));content.append(section('Incoming Requests',incoming.filter(r=>r.status==='open').length+' pending'));renderRequests(incoming,true)}
  }else{
-  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' requests'));renderRequests(outgoing,false)
+  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false)
  }
  content.append(node('p','help-note','Listings and stock are updated by shop owners. Purchases and payments take place in-game.'));
 }
@@ -131,7 +131,7 @@ function showShop(id,initialSearch=''){
   for(const i of filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){const row=add(node('div','detail-item'),add(node('div',''),itemName(i),badge(i.stock,i.type)),node('span','price',price(i)));
   const existing=state.requests.some(r=>r.shop_id===id&&r.item_id===i.id&&r.kind==='restock'&&r.requester===account?.id&&['open','accepted'].includes(r.status));
   if(!owner(s)&&account?.canPost&&i.type!=='service'){const b=btn(existing?'Requested':'Request Restock',()=>restock(s,i));b.disabled=existing;row.append(b)}list.append(row)}
-  if(!filtered.length)list.append(node('p','muted','No matching listings.'));pageControls.replaceChildren();if(s.items.length>6){const prev=btn('Previous',()=>{page--;rows()}),next=btn('Next',()=>{page++;rows()});prev.disabled=page===0;next.disabled=page===pages-1;pageControls.append(prev,node('small','muted',filtered.length+' listings · Page '+(page+1)+' of '+pages),next)}
+  if(!filtered.length)list.append(node('p','muted','No matching listings.'));pageControls.replaceChildren();if(s.items.length>6){const prev=btn('Previous',()=>{page--;rows()}),next=btn('Next',()=>{page++;rows()});prev.disabled=page===0;next.disabled=page===pages-1;pageControls.append(prev,node('small','muted',filtered.length+' listing'+(filtered.length===1?'':'s')+' · Page '+(page+1)+' of '+pages),next)}
  }
  query.oninput=filter.onchange=()=>{page=0;rows()};rows();
  if(!account)body.append(node('p','','Log in with an eligible JMC account to request items or services.'));

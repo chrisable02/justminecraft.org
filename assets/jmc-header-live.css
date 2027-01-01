@@ -54,7 +54,7 @@ header.nav .staff-nav-link[hidden],.mobile-drawer .staff-nav-link[hidden]{displa
 .jmc-copy-dialog input{background:#07100d;color:#f4f7f2;border:1px solid #466037;border-radius:6px;padding:11px;min-width:0;width:100%;box-sizing:border-box;font:inherit}
 .jmc-copy-dialog button{display:block;margin:14px 0 0 auto;padding:8px 16px;background:#a4ed57;border:0;border-radius:6px;color:#102006;font:inherit;font-weight:800}
 
-/* Keep desktop navigation geometry independent of asynchronous account checks.
+/* Keep desktop navigation geometry fixed during every asynchronous account check.
    Hidden staff links occupy their normal slot but cannot be seen, focused or clicked. */
 @media (min-width:1191px) {
   html body header.nav .nav-links > .staff-nav-link[hidden] {

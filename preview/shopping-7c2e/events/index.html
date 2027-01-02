@@ -529,7 +529,11 @@ const cats=['PvP','Minigames','Competitions','Building','Community','Social'];
 const day=86400000;let me='You',accountId='',canPost=false,canVote=false,canAttend=false,canReport=false,isStaff=false,verified=false;
 let s={events:[],rsvp:{},reports:[],competition:null,archive:[],history:[]},timer,route,id,draft=[],draftKey='',draftRevision=0,draftClean=[],month=new Date(new Date().getFullYear(),new Date().getMonth(),1),filter='',selectedDay='',search='',view='List';
 let loading=true,unavailable='',saving=false,requestVersion=0,clockAnchor=null,lastFetch=0,refreshing=false,pendingRefresh=false;
-const staffQuery=()=>window.jmcStaffView===true?'?staff=1':'';
+const ownerId='439974580665188363';
+const eventManager=a=>!!a&&(Object.hasOwn(a,'canManageEvents')?a.canManageEvents===true&&(a.id!==ownerId||window.jmcStaffView===true):a.isStaff===true&&a.id===ownerId&&window.jmcStaffView===true);
+// Always request role-gated management data unless the owner deliberately chooses player view.
+// New Worker re-verifies role on every request; unauthorised guests receive no private fields.
+const staffQuery=()=>((window.jmcEventAccount?.id||accountId)===ownerId&&window.jmcStaffView!==true)?'':'?staff=1';
 async function api(path,body,method='GET',type='application/json'){
  const response=await fetch(API+path+staffQuery(),{credentials:'include',cache:'no-store',method,headers:body?{'Content-Type':type}:undefined,body,signal:AbortSignal.timeout(20000)});
  let data;try{data=await response.json()}catch{throw Error('Events could not load. Please try again.')}
@@ -549,7 +553,8 @@ function importState(data){
  const was=accountId,a=data.account;
  accountId=String(a?.id||'');me=a?.name||'You';
  canPost=!!a?.canPost;canVote=!!(a?.canVote??a?.canPost);canAttend=!!(a?.canAttend??a?.canPost);canReport=!!(a?.canReport??a?.canPost);
- isStaff=!!a?.isStaff&&accountId==='439974580665188363'&&window.jmcStaffView===true;verified=true;
+ isStaff=eventManager(a);verified=true;
+ if(a&&a.id===ownerId&&window.jmcStaffView!==true){delete data.reminders?.admin;for(const q of [data.competition,...(data.events||[]).map(x=>x.competition)].filter(Boolean))if((q.effectivePhase||q.phase)!=='results'){delete q.points;delete q.ballotCount}data.reports=[];data.history=[]}
  if(Number.isFinite(data.serverNow))clockAnchor={server:data.serverNow,mono:performance.now()};
  s={...data,events:data.events.filter(e=>validId(e.id)).map(e=>({...e,guests:e.guests||[],updates:e.updates||[],competition:normalCompetition(e.competition)})),rsvp:data.rsvp||{},reports:isStaff?(data.reports||[]):[],archive:data.archive||[],history:isStaff?(data.history||[]):[],competition:normalCompetition(data.competition)};
  if(was!==accountId){draft=[];draftClean=[];draftRevision=0;draftKey='';pop.close()}
@@ -578,7 +583,7 @@ async function refresh({quiet=false}={}){
   if(token!==requestVersion||saving)return;
   const nextSignature=stateSignature(data),incoming=String(data.account?.id||'');
   // Background polling should not reset a draft, remove a focused form, or replace an editor.
-  const newAccess=incoming!==startedAccount||!!data.account?.canPost!==canPost||!!data.account?.canVote!==canVote||!!data.account?.canAttend!==canAttend||!!data.account?.canReport!==canReport||!!(data.account?.isStaff&&incoming==='439974580665188363'&&window.jmcStaffView===true)!==isStaff;
+  const newAccess=incoming!==startedAccount||!!data.account?.canPost!==canPost||!!data.account?.canVote!==canVote||!!data.account?.canAttend!==canAttend||!!data.account?.canReport!==canReport||eventManager(data.account)!==isStaff;
   if(quiet&&!loading&&!newAccess&&activeEdit()){return}
   if(newAccess&&!loading)pop.close();
   if(quiet&&!loading&&!newAccess&&nextSignature===lastSignature){
@@ -603,7 +608,7 @@ async function commit(action,payload={}){
  try{
   const data=await api('action',JSON.stringify({action,...payload}),'POST');
   importState(data.state||data);lastSignature=stateSignature(data.state||data);
-  if(staffAtStart!==(window.jmcStaffView===true)){clearPrivate();pendingRefresh=true}
+  if(accountId===ownerId&&staffAtStart!==(window.jmcStaffView===true)){clearPrivate();pendingRefresh=true}
   return data;
  }finally{saving=false;if(pendingRefresh){pendingRefresh=false;setTimeout(()=>refresh(),0)}}
 }
@@ -1259,7 +1264,7 @@ async function saveEntry(ev,k){
 function withdraw(k){const q=contest(),e=byEntry(q,k);if(!e||!owns(e)||!canPost||phase(q)!=='scheduled')return;ask('Withdraw Submission?',e.name,'Withdraw',()=>act('entry.withdraw',{competitionId:q.id,id:k,revision:e.revision}))}
 function feature(k){if(isStaff)act('event.feature',{id:k})}
 function removeEvent(k){if(!isStaff||!eventBy(k))return;ask('Remove Event?',eventBy(k).name,'Remove',()=>act('event.remove',{id:k}))}
-document.addEventListener('jmc:staff-view',()=>{if(window.jmcStaffView!==true){clearPrivate();if(verified)render()}if(saving){pendingRefresh=true;return}pop.close();refresh()});
+document.addEventListener('jmc:staff-view',()=>{if(accountId===ownerId&&window.jmcStaffView!==true){clearPrivate();if(verified)render()}if(saving){pendingRefresh=true;return}pop.close();refresh()});
 function resultTable(q){
  if(!q?.points||phase(q)!=='results')return '';
  const order=rankings(q),total=order.reduce((sum,k)=>sum+points(q,k),0),count=Number(q.ballotCount||0);
@@ -1328,7 +1333,7 @@ function eventReminder(e){
  return '<div class="eventReminder">'+reminderToggle(e.id,'Discord Reminders')+'<small>Optional private messages before this event.</small></div>'
 }
 function reminderAdmin(){
- const r=s.reminders;if(!r?.admin)return '';
+ const r=s.reminders;if(accountId!==ownerId||!r?.admin)return '';
  if(r.templatesVersion>=1)return '<div class="panel"><h3>Discord Notifications</h3><p>Manage delivery, message templates and News notifications in the Staff Dashboard.</p><a class="btn" href="/preview/shopping-7c2e/staff/#notifications">Open Notification Management</a></div>';
  return '<details class="panel reminderAdmin"><summary>Discord Reminders</summary><form class="featuredForm" onsubmit="saveReminderSettings(event)"><p>Only players who explicitly subscribe will receive DMs.</p><label class="reminderCheck"><input name="enabled" type="checkbox" '+(r.enabled?'checked':'')+(!r.configured?' disabled':'')+'> Enable Discord Delivery</label><p>'+(r.configured?'Bot connection configured.':'Bot connection not configured. Delivery is disabled.')+'</p><div class="pair">'+field('First Event Reminder (minutes)','long',r.longMinutes,'number','required min="60" max="10080"')+field('Second Event Reminder (minutes)','short',r.shortMinutes,'number','required min="5" max="60"')+'</div>'+field('Voting Deadline Reminder (minutes)','vote',r.votingMinutes,'number','required min="5" max="1440"')+'<small>60 minutes = 1 hour; 1440 minutes = 1 day.</small><small>Last check: '+(r.admin.lastRun?fmt(r.admin.lastRun):'Not run')+' · '+esc(r.admin.lastStatus)+'</small><button class="primary" type="submit">Save Reminder Settings</button></form>'+ (r.admin.canTest?'<div class="row"><button type="button" onclick="sendTestNotification(this)" '+(!r.enabled||!r.configured?'disabled':'')+'>Send Test Notification</button><small>Private DM to your account only.</small></div><p class="testNotificationStatus" role="status"></p>':'')+(r.admin.canScheduleTest?'<div class="row"><button type="button" onclick="scheduleTestNotification(this)" '+(!r.enabled||!r.configured||['queued','sending'].includes(r.admin.scheduledTest?.status)?'disabled':'')+'>Schedule Private Test</button><button type="button" onclick="refreshScheduledTest(this)">Check Status</button></div><small>Runs automatically on the next eligible five-minute scheduler check. Only your Discord account receives this test.</small><p class="scheduledTestStatus" role="status">'+esc(scheduledTestText(r.admin.scheduledTest))+'</p>':'')+'</details>'+ (r.categoriesVersion>=2?'<details class="panel notificationNewsAdmin"><summary>Server News Notifications</summary><p>Choose a published news post and one category. Only players who already opted in will receive a private DM. A post can only be queued once.</p><button type="button" onclick="loadNotificationNews(this)">Load Published News</button><div class="notificationNewsList"></div></details>':'')
 }

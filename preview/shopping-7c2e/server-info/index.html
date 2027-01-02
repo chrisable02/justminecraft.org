@@ -31,7 +31,6 @@ html body.jmc-info-preview #info .info-reference{min-width:0}
 html body.jmc-info-preview #info .jmc-info-group,html body.jmc-info-preview #info .jmc-gameplay{scroll-margin-top:94px;margin-top:34px;padding-top:24px;border-top:1px solid var(--preview-divider)}
 html body.jmc-info-preview #info .jmc-info-group.info-first{margin-top:0;padding-top:0;border-top:0}
 html body.jmc-info-preview #info :is(.jmc-info-group,.jmc-gameplay)>h2{color:#f4f7f2;font-size:clamp(26px,3vw,34px);line-height:1.2;letter-spacing:-.035em;margin:0 0 16px}
-html body.jmc-info-preview #info :is(.jmc-info-group,.jmc-gameplay):target>h2{color:#c4ff70}
 html body.jmc-info-preview #info .jmc-info-masonry{column-gap:28px;row-gap:12px}
 html body.jmc-info-preview #info .info-card h3{font-size:19px;line-height:1.35}
 html body.jmc-info-preview #info .jmc-border-card h3{font-size:22px}
@@ -47,6 +46,9 @@ html body.jmc-info-preview #info .info-card :is(.info-facts,.info-commands)>div{
 @media(min-width:821px) and (max-width:1120px){html body.jmc-info-preview #info .jmc-border-columns{grid-template-columns:1fr}html body.jmc-info-preview #info .jmc-border-columns>div+div{padding:20px 0 0;border-left:0;border-top:1px solid var(--preview-divider)}}
 @media(max-width:820px){html body.jmc-info-preview #info>.container{display:block}html body.jmc-info-preview #info .info-jump{position:static;border-right:0;border-bottom:1px solid var(--preview-divider);padding:0 0 12px;margin-bottom:18px}html body.jmc-info-preview #info .info-jump-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px}html body.jmc-info-preview #info .info-jump a{font-size:13px;padding:8px 3px}html body.jmc-info-preview #info .jmc-border-columns>div+div{padding:20px 0 0}}
 @media(max-width:380px){html body.jmc-info-preview #info .info-jump-links{grid-template-columns:1fr}}
+html body.jmc-info-preview #info .info-jump a[aria-current="location"]{color:#a4ed57;font-weight:800;background:#8bea3510!important}
+html body.jmc-info-preview #info .info-jump a[aria-current="location"]::before{color:#a4ed57}
+html body.jmc-info-preview #info .jmc-border-card .jmc-border-note{margin-top:26px}
 </style></head>
 <body class="jmc-visual-preview jmc-info-preview"><a class="jmc-skip-link" href="#top">Skip to content</a>
 <div class="root">
@@ -150,7 +152,21 @@ html body.jmc-info-preview #info .info-card :is(.info-facts,.info-commands)>div{
 <article class="info-card"><h3><span class="jmc-item-icon jmc-item-icon--repeater" aria-hidden="true"></span><span>Plot Settings</span></h3><dl class="info-commands"><div><dt><code>/plot settings</code></dt><dd>View your plot settings.</dd></div><div><dt><code>/plot settings &lt;setting&gt; &lt;on/off&gt;</code></dt><dd>Toggle mobs, hostile, passive, fire, tnt, pvp, fluids, randomticks, leafdecay, snow or entry.</dd></div><div><dt><code>/plot settings biome &lt;biome&gt;</code></dt><dd>Change the plot biome, or use default to restore it.</dd></div><div><dt><code>/plot settings time &lt;value&gt;</code></dt><dd>Choose sunrise, day, noon, sunset, night or midnight.</dd></div><div><dt><code>/plot settings weather &lt;value&gt;</code></dt><dd>Choose clear, rain or thunder.</dd></div><div><dt><code>/plot settings reset</code></dt><dd>Restore default settings.</dd></div></dl></article>
 </div>
 </div></section>
-  <div class="info-links" style="display:flex;justify-content:center;margin-top:32px"><a class="jmc-info-link" href="#top">Back to Top ↑</a></div>
   </div></div></section></main><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer>
 </div>
-<script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script><script>window.jmcShoppingLive=true;</script><script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script><script defer src="/assets/jmc-copy.js?v=69f198c73aa1"></script><script src="/preview/shopping-7c2e/preview-nav.js"></script></body></html>
+<script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script><script>window.jmcShoppingLive=true;</script><script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script><script defer src="/assets/jmc-copy.js?v=69f198c73aa1"></script><script src="/preview/shopping-7c2e/preview-nav.js"></script><script id="jmc-handbook-scrollspy">(()=>{'use strict';
+const nav=document.querySelector('.info-jump');
+if(!nav)return;
+const entries=[...nav.querySelectorAll('a[href^="#"]')].map(link=>({link,section:document.getElementById(link.hash.slice(1))})).filter(item=>item.section);
+if(!entries.length)return;
+let selected=null,frame=0;
+function setActive(item){if(!item||item===selected)return;for(const entry of entries){if(entry===item)entry.link.setAttribute('aria-current','location');else entry.link.removeAttribute('aria-current')}selected=item}
+function update(){frame=0;const header=document.querySelector('header.nav');const line=(header?.getBoundingClientRect().bottom||0)+30;
+let item=entries[0];for(const entry of entries){if(entry.section.getBoundingClientRect().top<=line)item=entry;else break}
+const root=document.scrollingElement;if(root&&root.scrollTop>0&&root.scrollTop+root.clientHeight>=root.scrollHeight-3)item=entries[entries.length-1];
+setActive(item)}
+function schedule(){if(!frame)frame=requestAnimationFrame(update)}
+addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule,{passive:true});addEventListener('hashchange',schedule);addEventListener('pageshow',schedule);
+for(const item of entries)item.link.addEventListener('click',()=>setActive(item));
+update();
+})();</script></body></html>

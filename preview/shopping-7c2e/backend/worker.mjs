@@ -38,7 +38,10 @@ async function session(request,env){
  const council=roleId?snow.test(roleId)&&u.roles.some(r=>typeof r==='object'&&r.id===roleId):roles.includes('Shopping Council');
  const allowedToManage=active&&roles.map(norm).includes('whitelisted')&&(council||u.id===OWNER&&roles.includes('Admin'));
  const allowedToManageOthers=allowedToManage&&(u.id===OWNER&&roles.includes('Admin')||council&&snow.test(env.JMC_SHOPPING_LEADER_ID||'')&&u.id===env.JMC_SHOPPING_LEADER_ID);
- return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost:active&&roles.map(norm).includes('whitelisted'),isStaff:active&&roles.some(r=>['Admin','Moderator','Helper'].includes(r)),canManage:allowedToManage,canManageOthers:!!allowedToManageOthers};
+ const eventRoleId=env.JMC_EVENT_TEAM_ROLE_ID;
+ const eventTeam=eventRoleId?snow.test(eventRoleId)&&u.roles.some(r=>typeof r==='object'&&r.id===eventRoleId):roles.includes('Event Team');
+ const canManageEventApplications=active&&roles.map(norm).includes('whitelisted')&&(u.id===OWNER||eventTeam);
+ return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost:active&&roles.map(norm).includes('whitelisted'),isStaff:active&&roles.some(r=>['Admin','Moderator','Helper'].includes(r)),canManage:allowedToManage,canManageOthers:!!allowedToManageOthers,canManageEventApplications};
 }
 const requirePost=a=>check(a?.canPost,'Active Whitelisted membership required.',a?403:401);
 const requireAccount=a=>check(a,'Log in first.',401);
@@ -501,12 +504,71 @@ async function getPhoto(env,a,k){
  // Archive is a visibility change; avoid letting a shared cache serve previously public images.
  return new Response(o.body,{headers:{...headers,'Content-Type':'image/webp','Cache-Control':'private,no-store','Cross-Origin-Resource-Policy':'cross-origin'}})
 }
+
+const applicationKinds=['staff','guide','event-team'];
+const applicationAccess=a=>({canApply:!!a?.canPost,staffAdmin:!!a?.isStaff,eventTeamAdmin:!!a?.canManageEventApplications});
+const applicationQueue=(a,kind)=>kind==='event-team'?!!a?.canManageEventApplications:!!a?.isStaff;
+const applicationColumns='id,kind,applicant_name,message,availability,status,created,updated,reviewer_name,reply,revision';
+async function applicationsRoute(request,env,a,route,url){
+ const access=applicationAccess(a);
+ if(request.method==='GET'&&route==='applications/access')return json(access);
+ requireAccount(a);
+ if(request.method==='GET'&&route==='applications/mine'){
+  requirePost(a);
+  const rows=await all(env,'SELECT '+applicationColumns+' FROM community_applications WHERE applicant_id=? ORDER BY created DESC LIMIT 50',a.id);
+  return json({applications:rows});
+ }
+ if(request.method==='GET'&&route==='applications/inbox'){
+  const kind=option(url.searchParams.get('kind'),applicationKinds);
+  check(applicationQueue(a,kind),'Not authorized to view this application queue.',403);
+  const status=option(url.searchParams.get('status')||'open',['open','closed']);
+  const before=url.searchParams.has('before')?int(Number(url.searchParams.get('before')),1,Number.MAX_SAFE_INTEGER):Number.MAX_SAFE_INTEGER;
+  const beforeId=url.searchParams.has('beforeId')?id(url.searchParams.get('beforeId')):'ffffffff-ffff-ffff-ffff-ffffffffffff';
+  const rows=await all(env,'SELECT '+applicationColumns+' FROM community_applications WHERE kind=? AND (created<? OR (created=? AND id<?)) AND '+(status==='open'?"status<>'closed'":"status='closed'")+' ORDER BY created DESC,id DESC LIMIT 51',kind,before,before,beforeId);
+  return json({applications:rows.slice(0,50),next:rows.length>50?{before:rows[49].created,beforeId:rows[49].id}:null});
+ }
+ if(request.method==='POST'){
+  check(request.headers.get('Origin')===SITE,'Forbidden origin.',403);
+  check(request.headers.get('Content-Type')?.split(';')[0]==='application/json','JSON required.',415);
+  check(Number(request.headers.get('Content-Length')||0)<=16000,'Request too large.',413);
+  const raw=await request.text();check(raw.length<=16000,'Request too large.',413);
+  let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}
+  check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
+  const kind=option(b.kind,applicationKinds),t=now();
+  if(route==='applications/submit'){
+   requirePost(a);const message=text(b.message,2000,20),availability=text(b.availability,500);
+   const key=crypto.randomUUID();
+   const result=await run(env,"INSERT OR IGNORE INTO community_applications(id,kind,applicant_id,applicant_name,message,availability,created,updated) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_applications WHERE applicant_id=? AND created>?)<3",key,kind,a.id,a.name,message,availability,t,t,a.id,t-86400000);
+   if(!result.meta.changes){
+    const existing=await first(env,"SELECT 1 AS ok FROM community_applications WHERE applicant_id=? AND kind=? AND status<>'closed'",a.id,kind);
+    check(!existing,'You already have an open application for this team.',409);
+    throw new Failure(429,'Daily application limit reached. Try again later.');
+   }
+   return json({id:key,status:'new'},201);
+  }
+  if(route==='applications/review'){
+   check(applicationQueue(a,kind),'Not authorized to review this application queue.',403);
+   const key=id(b.id),revision=int(b.revision,1,1e9),status=option(b.status,['new','in_review','closed']),reply=text(b.reply,2000);
+   const previous=await first(env,'SELECT id,applicant_id,status,reply,revision FROM community_applications WHERE id=? AND kind=?',key,kind);
+   check(previous,'Application not found.',404);
+   check(previous.applicant_id!==a.id,'You cannot review your own application.',403);
+   check(previous.revision===revision,'Application changed. Refresh and try again.',409);
+   if(previous.status===status&&previous.reply===reply)return json({updated:false});
+   const changed=await run(env,'UPDATE community_applications SET status=?,reply=?,reviewer_id=?,reviewer_name=?,updated=?,revision=revision+1 WHERE id=? AND kind=? AND revision=?',status,reply,a.id,a.name,t,key,kind,revision);
+   check(changed.meta.changes===1,'Application changed. Refresh and try again.',409);
+   return json({updated:true});
+  }
+ }
+ throw new Failure(404,'Not found.');
+}
+
 export default {
  async fetch(request,env){
   try{const url=new URL(request.url);check(url.hostname===HOST&&url.pathname.startsWith(PREFIX),'Not found.',404);const route=url.pathname.slice(PREFIX.length),origin=request.headers.get('Origin');check(!origin||origin===SITE,'Forbidden origin.',403);
    if(request.method==='OPTIONS'){check(origin===SITE,'Forbidden origin.',403);return new Response(null,{status:204,headers})}
    if(request.method==='GET'&&route.startsWith('photo/'))return await getPhoto(env,await session(request,env),route.slice(6));
    if(request.method==='POST'&&route==='photo'){check(origin===SITE,'Forbidden origin.',403);return await uploadPhoto(request,env,await session(request,env))}
+   if(route.startsWith('applications/'))return await applicationsRoute(request,env,await session(request,env),route,url);
    if(request.method==='GET'&&route==='state')return json(await state(env,await session(request,env)));
    if(request.method==='GET'&&route==='out-of-stock')return await outOfStockPage(env,await session(request,env),url);
    if(request.method==='GET'&&route==='history')return await historyPage(env,await session(request,env),url);

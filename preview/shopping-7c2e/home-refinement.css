@@ -132,3 +132,13 @@ html body.jmc-home-preview #support .booster-tag-preview{display:inline-block;fl
 @media(max-width:1050px){html body.jmc-home-preview #featuredGallery .card{flex-basis:calc((100% - 24px)/3)}}
 @media(max-width:760px){html body.jmc-home-preview .home-gallery-actions{justify-content:flex-start}html body.jmc-home-preview #featuredGallery .card{flex-basis:calc((100% - 12px)/2)}}
 @media(max-width:520px){html body.jmc-home-preview #featuredGallery .card{flex-basis:80%;aspect-ratio:16/11!important}}
+
+/* Fade the moving cards at both edges rather than clipping them abruptly. */
+html body.jmc-home-preview #featuredGallery {
+  --gallery-edge-fade:clamp(28px,4vw,80px);
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--gallery-edge-fade),#000 calc(100% - var(--gallery-edge-fade)),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 var(--gallery-edge-fade),#000 calc(100% - var(--gallery-edge-fade)),transparent 100%);
+}
+html body.jmc-home-preview #featuredGallery:focus-within { -webkit-mask-image:none;mask-image:none }
+@media(prefers-reduced-motion:reduce){html body.jmc-home-preview #featuredGallery { -webkit-mask-image:none;mask-image:none }}
+@media(forced-colors:active){html body.jmc-home-preview #featuredGallery { -webkit-mask-image:none;mask-image:none }}

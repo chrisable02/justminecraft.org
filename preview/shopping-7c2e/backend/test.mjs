@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0020_community_applications.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -606,3 +606,51 @@ await call('b','enquiry.create',{subject:'other',message:'After limit expired'})
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n,beforeQueries);
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n,beforeCouncil);
 console.log('Council enquiries: all subjects, private visibility, whitelist/timeout gates, sender authenticity, rate limits, revisions, replies, Council audit and no notification jobs passed');
+
+// Applications: separate Staff/Guide and Event Team queues, no applicant impersonation.
+const TEAM='555555555555555555',EVENT_ROLE='666666666666666666';
+users.eventTeam={id:TEAM,nickname:'Event Member',roles:[{name:'Whitelisted'},{name:'Event Team',id:EVENT_ROLE}]};
+users.eventTimeout={...users.eventTeam,timed_out:true};
+users.eventSpoof={...users.eventTeam,roles:[{name:'Whitelisted'},{name:'Event Team',id:'777777777777777777'}]};
+env.JMC_EVENT_TEAM_ROLE_ID=EVENT_ROLE;
+async function application(who,route,data,expected=200,origin='https://justminecraft.org'){
+ const r=await worker.fetch(new Request(root+'applications/'+route,{method:data?'POST':'GET',headers:{Origin:origin,...(who?{Cookie:'jmc_session='+who}:{}),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined}),env);
+ const x=await r.json();assert.equal(r.status,expected,JSON.stringify(x));return x;
+}
+for(const who of ['a','c','council','eventTeam','owner','eventTimeout','eventSpoof',null]){
+ const a=await application(who,'access');
+ assert.equal(a.staffAdmin,['c','owner'].includes(who));assert.equal(a.eventTeamAdmin,['eventTeam','owner'].includes(who));
+}
+const input={message:'I would like to help the community and contribute to improving JMC.',availability:'Weekends',applicant_id:OWNER,applicant_name:'Forgery'};
+await application(null,'submit',{kind:'staff',...input},401);
+await application('timeout','submit',{kind:'staff',...input},403);
+await application('a','submit',{kind:'staff',message:'Short'},400);
+await application('a','submit',{kind:'staff',...input},403,'https://example.com');
+const staffApp=await application('a','submit',{kind:'staff',...input},201);
+const guideApp=await application('a','submit',{kind:'guide',...input},201);
+const eventApp=await application('a','submit',{kind:'event-team',...input},201);
+await application('a','submit',{kind:'staff',...input},409);
+assert.equal((await application('a','mine')).applications.length,3);
+assert.equal((await application('b','mine')).applications.length,0);
+assert.equal((await application('c','inbox?kind=staff')).applications[0].applicant_name,'Shop Owner');
+assert.equal((await application('c','inbox?kind=guide')).applications[0].id,guideApp.id);
+assert.equal((await application('eventTeam','inbox?kind=event-team')).applications[0].id,eventApp.id);
+for(const kind of ['staff','guide','event-team']){
+ for(const who of ['a','council','eventTimeout','eventSpoof'])await application(who,'inbox?kind='+kind,undefined,403);
+ await application(null,'inbox?kind='+kind,undefined,401);
+}
+for(const kind of ['staff','guide'])await application('eventTeam','inbox?kind='+kind,undefined,403);
+await application('c','inbox?kind=event-team',undefined,403);
+await application('c','review',{kind:'event-team',id:eventApp.id,revision:1,status:'closed',reply:'Invalid'},403);
+await application('eventTeam','review',{kind:'staff',id:staffApp.id,revision:1,status:'closed'},403);
+await application('eventTeam','review',{kind:'event-team',id:staffApp.id,revision:1,status:'closed'},404);
+await application('eventTeam','review',{kind:'event-team',id:eventApp.id,revision:1,status:'in_review',reply:'Thanks for applying.'});
+await application('eventTeam','review',{kind:'event-team',id:eventApp.id,revision:1,status:'closed'},409);
+assert.equal((await application('a','mine')).applications.find(x=>x.id===eventApp.id).reply,'Thanks for applying.');
+await application('owner','review',{kind:'event-team',id:eventApp.id,revision:2,status:'closed',reply:'Reviewed.'});
+assert.equal((await application('eventTeam','inbox?kind=event-team')).applications.length,0);
+assert.equal((await application('eventTeam','inbox?kind=event-team&status=closed')).applications[0].status,'closed');
+await application('a','submit',{kind:'event-team',...input},429);
+assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n,beforeQueries);
+assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n,beforeCouncil);
+console.log('Application queues: private, independent role gates, exact actor, validation, duplicated submissions, revision locks, replies and no notifications passed');

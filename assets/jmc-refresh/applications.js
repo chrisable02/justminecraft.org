@@ -52,11 +52,7 @@
     try{a=await loadAccess()}catch(e){if(e.message==='Applications are not enabled on this preview yet.'){previewOnly=true;a={canApply:true}}else{if(dialog.open&&opening===openGeneration)dialog.replaceChildren(renderHeading(kind),status(e.message,true),cancel);return}}
     if(!dialog.open||opening!==openGeneration)return;
     const isEvent=kind==='event-team';
-    if(!a.canApply){
-      dialog.replaceChildren(renderHeading(kind),status('Log in with Discord using your active Whitelisted JMC account to '+(isEvent?'contact the Event Team.':'apply.')));
-      const login=node('a','jmc-app-action primary','Log In with Discord');login.href='https://auth.justminecraft.org/login';
-      dialog.append(login,cancel);return;
-    }
+    if(!a.canApply){const prompt=node('div','jmc-app-history');dialog.replaceChildren(renderHeading(kind),prompt,cancel);if(window.jmcMembershipPrompt)await window.jmcMembershipPrompt(prompt,'jmc-app-action');else prompt.append(status('Active Whitelisted JMC membership required.'));return;}
     const intro=node('p','jmc-app-note',isEvent?'Send an idea, question, concern, or application to the Event Team.':types[kind].prompt);
     const privacy=node('p','jmc-app-note',isEvent?'Your message is private to you and the Event Team. Check My Events for a response.':'Your application is private and only available to the appropriate review team.');
     const form=node('form','jmc-app-form');
@@ -100,7 +96,7 @@
     try{
       const access=await loadAccess(true);
       if(opening!==openGeneration||!dialog.open)return;
-      if(!access.canApply){const login=node('a','jmc-app-action primary','Log In with Discord');login.href='https://auth.justminecraft.org/login';dialog.replaceChildren(heading,status('Log in with your active Whitelisted JMC account to vouch.'),login,cancel);return}
+      if(!access.canApply){const prompt=node('div','jmc-app-history');dialog.replaceChildren(heading,prompt,cancel);if(window.jmcMembershipPrompt)await window.jmcMembershipPrompt(prompt,'jmc-app-action');else prompt.append(status('Active Whitelisted JMC membership required.'));return}
       const own=await vouchRequest('mine');
       if(opening!==openGeneration||!dialog.open)return;
       const intro=node('p','jmc-app-note',monthLabel(own.month)+' · Recognize a player who made JMC a better place this month. Staff will select two Community Figures after the month ends.');

@@ -20,6 +20,20 @@
   return pending;
  };
  window.jmcSessionInvalidate=()=>{cached=null;checked=0};
+ window.jmcMembershipStatus=d=>{
+  if(!d?.authenticated||!d.user)return {allowed:false,message:'Log in with Discord to continue.',login:true,join:true};
+  const u=d.user,roles=(u.roles||[]).map(r=>String(r.name||r).trim().toLowerCase().replace(/[\s_-]+/g,''));
+  if(u.in_jmc_discord!==true)return {allowed:false,message:'Join the JMC Discord and complete the whitelist application first.',join:true};
+  if(u.timed_out===true||roles.includes('timeout')||roles.includes('timedout'))return {allowed:false,message:'Your account is currently timed out. You can use this feature when your timeout ends.'};
+  if(u.pending===true||!roles.includes('whitelisted'))return {allowed:false,message:'You need to complete the JMC whitelist application before using this feature.',join:true};
+  return {allowed:true};
+ };
+ window.jmcMembershipPrompt=async(container,buttonClass='btn btn-secondary')=>{
+  container.replaceChildren();const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent='Checking your Discord account…';container.append(msg);
+  try{const gate=window.jmcMembershipStatus(await window.jmcSession());if(!container.isConnected)return;msg.textContent=gate.allowed?'Your account is eligible. Please refresh and try again.':gate.message;
+   for(const [show,label,url] of [[gate.login,'Log In with Discord','https://auth.justminecraft.org/login'],[gate.join,'Join JMC Discord','https://discord.gg/SxK7QYqeD7']])if(show){const link=document.createElement('a');link.className=buttonClass;link.textContent=label;link.href=url;container.append(link,document.createTextNode(' '))}
+  }catch{msg.textContent='Discord account verification is temporarily unavailable. Please try again.'}
+ };
  window.jmcStaffEligible=d=>Boolean(d?.authenticated&&d.user?.id&&d.user.in_jmc_discord===true&&d.user.timed_out!==true&&d.user.pending!==true&&(d.user.roles||[]).some(r=>['Admin','Moderator','Helper'].includes(r.name))&&!(d.user.roles||[]).some(r=>['timeout','timedout'].includes(String(r.name).trim().toLowerCase().replace(/[\s_-]+/g,''))));
 })();
 (()=>{'use strict';const AUTH='https://auth.justminecraft.org';const box=document.getElementById('jmcAuth');if(!box)return;const staffRoles=new Set(['Admin','Moderator','Helper']);const displayRoles=new Set(['Admin','Moderator','Helper','Founder','Event Team','Shopping Council','Community Figure','Guide','Server Booster','Booster','ALT','Whitelisted','Supporter','Patron','Sponsor','Legend']);const join=document.getElementById('jmcJoinCta');const navJoin=document.querySelectorAll('.join-nav-link');const staffLinks=document.querySelectorAll('.staff-nav-link');const applyNav=(inGuild,staff)=>{navJoin.forEach(el=>el.style.display=inGuild?'none':'');staffLinks.forEach(el=>el.hidden=!staff);if(join){join.classList.toggle('jmc-join-hidden',inGuild);join.classList.add('jmc-join-ready')}};try{const cached=JSON.parse(sessionStorage.getItem('jmcHeaderState')||'null');if(cached)applyNav(!!cached.inGuild,false)}catch{}const btn=document.getElementById('jmcUserBtn'),menu=document.getElementById('jmcAccountMenu');btn?.addEventListener('click',e=>{e.stopPropagation();const open=menu.classList.toggle('open');btn.setAttribute('aria-expanded',String(open))});document.addEventListener('click',e=>{if(!box.contains(e.target)){menu?.classList.remove('open');btn?.setAttribute('aria-expanded','false')}});const notificationHash=()=>['/','/index.html','/marketplace/'].includes(location.pathname)&&location.hash==='#notifications';
@@ -79,7 +93,7 @@ function openGuestNotifications(){
  const dialog=createNotificationDialog(),body=dialog.querySelector('.notificationContent');
  const p=document.createElement('p');p.textContent='Log in with Discord to manage your notifications.';
  const login=document.createElement('a');login.className='notificationAction';login.href=AUTH+'/login';login.textContent='Log In with Discord';login.addEventListener('click',()=>{try{sessionStorage.setItem(notificationIntentKey,String(Date.now()))}catch{}});
- body.append(p,login);dialog.addEventListener('close',()=>{dialog.remove();box.querySelector('.jmc-login')?.focus()},{once:true});dialog.showModal();
+ const joinLink=document.createElement('a');joinLink.className='notificationAction';joinLink.href='https://discord.gg/SxK7QYqeD7';joinLink.textContent='Join JMC Discord';body.append(p,login,joinLink);dialog.addEventListener('close',()=>{dialog.remove();box.querySelector('.jmc-login')?.focus()},{once:true});dialog.showModal();
 }
 window.jmcSession().then(d=>{window.jmcStatsIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.nickname||null}:null;window.jmcMascotIdentity=d.authenticated&&d.user?{uuid:d.user.minecraft_uuid||d.user.minecraftUuid||null,name:d.user.minecraft_username||d.user.minecraft_name||d.user.minecraftName||d.user.minecraftUsername||null,discordId:d.user.id||null,nickname:d.user.nickname||null,inGuild:!!d.user.in_jmc_discord}:null;document.dispatchEvent(new Event('jmc:stats-auth'));window.jmcPresenceUser=d.authenticated&&d.user?.in_jmc_discord===true?String(d.user.id):null;document.dispatchEvent(new Event('jmc:presence-auth'));if(!d.authenticated||!d.user){applyNav(false,false);try{sessionStorage.removeItem('jmcHeaderState')}catch{}if(notificationHash())openGuestNotifications();window.addEventListener('hashchange',()=>{if(notificationHash())openGuestNotifications()});return}const u=d.user;const eligible=window.jmcStaffEligible(d);
 const roleNames=(u.roles||[]).map(r=>String(r.name||r).trim().toLowerCase().replace(/[\s_-]+/g,''));
@@ -231,7 +245,7 @@ if(menu){
   catch(e){if(notificationDialog.open&&request===notificationRequest){body.textContent=e.message||'Could not load notification preferences.';const retry=document.createElement('button');retry.type='button';retry.className='notificationAction';retry.textContent='Retry';retry.onclick=loadNotifications;body.append(document.createElement('br'),retry)}}
  }
  async function saveNotification(target,enabled,button){
-  if(notificationBusy)return;notificationBusy=true;const request=++notificationRequest,body=notificationDialog.querySelector('.notificationContent');
+  if(enabled&&!window.jmcMembershipStatus(await window.jmcSession().catch(()=>null)).allowed){const notice=document.createElement('div');notice.className='notificationError';button.after(notice);await window.jmcMembershipPrompt(notice,'notificationAction');return}if(notificationBusy)return;notificationBusy=true;const request=++notificationRequest,body=notificationDialog.querySelector('.notificationContent');
   body.querySelectorAll('button').forEach(b=>b.disabled=true);
   try{const state=await reminderRequest({target,enabled});document.dispatchEvent(new Event('jmc:reminder-change'));if(notificationDialog.open&&request===notificationRequest){renderNotifications(state);const next=[...body.querySelectorAll('button')].find(b=>b.textContent===button.textContent);next?.focus()}}
   catch(e){if(notificationDialog.open&&request===notificationRequest){const message=document.createElement('p');message.className='notificationError';message.setAttribute('role','alert');message.textContent=e.message||'Could not save preference.';body.querySelector('.notificationError[role="alert"]')?.remove();button.after(message)}}

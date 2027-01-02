@@ -852,7 +852,7 @@ html+='</div></div>';if(selectedDay)arr=arr.filter(e=>jmcDay(e.start)===selected
 $('listing').innerHTML=html+'<h2>'+arr.length+' Upcoming Events</h2>'+rows(arr)}
 
 async function rsvp(k){
- const e=eventBy(id);if(!canAttend||!e||past(e)||e.cancel)return;
+ const e=eventBy(id);if(!e||past(e)||e.cancel)return;if(!canAttend){showEventGate();return}
  const status=s.rsvp[id]===k?'Leave':k;
  await act('rsvp',{id:e.id,status},()=>{render()});
 }
@@ -903,7 +903,7 @@ function eventInfo(e){
  return (details.length?'<section class="eventInfo"><h3>Event Details</h3><dl>'+details.map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl></section>':'')+
  (e.updates.length?'<section class="eventUpdates"><h3>Host Updates</h3>'+e.updates.map(t=>'<p class="lines">'+esc(t)+'</p>').join('')+'</section>':'')
 }
-function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout eventDetail"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+''+eventInfo(e)+'<h3>'+e.guests.length+(past(e)?(e.guests.length===1?' Participant':' Participants'):' Attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View Results':phase(e.competition)==='open'?'Vote Now':'View Submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave Waitlist':e.cap&&e.guests.length>=e.cap?'Join Waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div>'+eventReminder(e)+'<hr><div class="row eventUtilityActions">'+btn('Copy Link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit Event','edit/'+id,'btn editEvent')+duplicateLink(e)+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post Update','messageBox(false,this)')+btn('Cancel Event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
+function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout eventDetail"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+''+eventInfo(e)+'<h3>'+e.guests.length+(past(e)?(e.guests.length===1?' Participant':' Participants'):' Attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View Results':phase(e.competition)==='open'?'Vote Now':'View Submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave Waitlist':e.cap&&e.guests.length>=e.cap?'Join Waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div>'+eventReminder(e)+'<hr><div class="row eventUtilityActions">'+btn('Copy Link','copy(location.origin+location.pathname+location.hash,this)')+btn('Report',canReport?'messageBox(true,this)':'showEventGate()')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit Event','edit/'+id,'btn editEvent')+duplicateLink(e)+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post Update','messageBox(false,this)')+btn('Cancel Event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
 function resultNames(value,guests=[]){
  return String(value).split(/(\s*(?:,|&|\+)\s*)/).map(part=>{
   const token=part.trim().replace(/^@/,'');
@@ -1091,10 +1091,11 @@ function editable(k){
  if(!canPost||phase(q)!=='scheduled')return false;
  return entry?owns(entry):!k&&!q.entries.some(owns)
 }
+function showEventGate(){modal('JMC Membership Required','<div id="eventMemberPrompt"></div>');const target=$('eventMemberPrompt');if(window.jmcMembershipPrompt)window.jmcMembershipPrompt(target,'btn');else target.textContent='Active Whitelisted JMC membership required.';}
 function submissionActions(){
  const q=contest();if(!q||phase(q)!=='scheduled')return '';
  if(q.entries.some(owns))return '<b>✓ Entry submitted</b>';
- return editable(null)?btn('Submit Entry','entry(null)','primary'):'<small>'+(accountId?'Only whitelisted players who are not timed out can submit entries.':'Log in with Discord to submit an entry.')+'</small>'
+ return editable(null)?btn('Submit Entry','entry(null)','primary'):btn('Submit Entry','showEventGate()','primary')
 }
 function phase(q=contest()){
  if(!q)return 'closed';
@@ -1208,7 +1209,7 @@ function vote(){
  return '<article class="entryCard '+((ranked?rank===1:!result&&draft.includes(k))?'picked':'')+'"><button class="cover" '+(e.photos.length?'onclick="photo('+actionId(k)+')"':'disabled')+'><img loading="lazy" src="'+src(e.photos[0])+'" alt="'+esc(e.name)+'">'+(e.photos.length?'<span>View Photos ↗</span>':'')+'</button><div class="body"><h3>'+(ranked?('#'+rank+' '):'')+esc(e.name)+'</h3>'+entryDescription(e.desc)+'<div>'+resultNames(e.host)+'</div>'+(result?'<b class="entryPoints">'+points(q,k)+' points</b>':pick(k)?'<div class="entryVoteAction">'+pick(k)+'</div>':'')+((editable(k)||owns(e)&&canPost&&p==='scheduled')?'<div class="entryActions">'+(editable(k)?btn(owns(e)?'Edit My Entry':'Edit Entry','entry('+actionId(k)+')'):'')+(owns(e)&&canPost&&p==='scheduled'?btn('Withdraw Entry','withdraw('+actionId(k)+')','entryWithdraw'):'')+'</div>':'')+'</div></article>'};
  const customManage=id&&isStaff?'<details class="panel customCompetitionSettings"><summary>Manage This Competition</summary><form onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field('Opens','base',local(q.base),'datetime-local','required')+field('Closes','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button></form>'+(q.points&&p!=='results'?'<h3>Staff-Only Standings Preview</h3>'+standingsMarkup(q):'')+'</details>':'';
  const help={scheduled:q.phase==='Auto'?'Voting opens '+fmt(q.base):'Accepting Submissions',open:'Rank up to three builds. 1st gets 3 points, 2nd gets 2, and 3rd gets 1. You can vote for your own build.',closed:'Voting is closed. Staff are reviewing the results.',results:ranked?'Results Published':!result?'Results temporarily unavailable.':'No votes were cast.'};
- return competitionSelector()+'<div class="hero">'+(q.id==='nether-hub'?''+art+'':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final Standings':id?'Entries':'All Designs')+'</h2><small>'+(order.length?(result?'Builders and points':'Click a photo to see the full entry.'):'')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries yet.</p>')+'</div>'+(p==='open'?(canVote?ballotMarkup(q):'<p>Log in with Discord to vote. You must be whitelisted on JMC.</p>'):'')+(q.id==='nether-hub'?'<div class="panel netherJoin"><div><h3>Visit the Nether Hub Plots</h3><p>Join the Creative server and enter <code>/plot world nether</code> to view the contest builds.</p></div>'+btn('Copy Command',"copy('/plot world nether',this)")+'</div>':'')
+ return competitionSelector()+'<div class="hero">'+(q.id==='nether-hub'?''+art+'':'')+'<h2>'+esc(q.title)+'</h2><p>'+esc(help[p])+'</p>'+(p==='open'&&q.phase==='Auto'?'<b>Closes '+fmt(q.end)+' · '+countdown(q.end)+'</b>':'')+(q.ballotCount!=null?'<p>'+Number(q.ballotCount)+' ballots</p>':'')+submissionActions()+'</div>'+customManage+'<div class="row spread"><h2>'+(result?'Final Standings':id?'Entries':'All Designs')+'</h2><small>'+(order.length?(result?'Builders and points':'Click a photo to see the full entry.'):'')+'</small></div><div class="grid">'+(order.length?order.map(card).join(''):'<p>No entries yet.</p>')+'</div>'+(p==='open'?(canVote?ballotMarkup(q):btn('Vote Now','showEventGate()','primary')):'')+(q.id==='nether-hub'?'<div class="panel netherJoin"><div><h3>Visit the Nether Hub Plots</h3><p>Join the Creative server and enter <code>/plot world nether</code> to view the contest builds.</p></div>'+btn('Copy Command',"copy('/plot world nether',this)")+'</div>':'')
 }
 const votingModes={
  Auto:['Automatic Schedule','Voting opens and closes on the dates above. Results stay hidden until staff publish them.'],
@@ -1426,7 +1427,7 @@ async function toggleReminder(target,enabled,button){
  try{await commit('reminder.preference',{target,enabled});render()}catch(e){mutationError(e,button)}finally{button.disabled=false}
 }
 function eventReminder(e){
- if(!s.reminders||!accountId||e.cancel||e.start<=now()||!s.rsvp[e.id])return '';
+ if(!s.reminders||!accountId||!canPost||e.cancel||e.start<=now()||!s.rsvp[e.id])return '';
  if(s.reminders.targets.includes('my-events'))return '<div class="eventReminder"><small>Reminders enabled for events you RSVP to. <button type="button" class="btn" onclick="document.dispatchEvent(new Event(\'jmc:open-notifications\'))">Notification Preferences</button></small></div>';
  return '<div class="eventReminder">'+reminderToggle(e.id,'Discord Reminders')+'<small>Optional private messages before this event.</small></div>'
 }
@@ -1445,7 +1446,7 @@ if((loading||unavailable)&&route==='staff'&&applicationAdmin()){$('newEvent').hi
 if(loading||unavailable){$('newEvent').hidden=true;renderTabs();app.innerHTML=loading?'<div class="panel" role="status">Loading events…</div>':'<div class="panel" role="alert"><h2>Events Temporarily Unavailable</h2><p>'+esc(unavailable)+'</p>'+btn('Retry','refresh()','primary')+'</div>';return}
 if(!verified&&['staff','edit','create'].includes(route)){app.textContent='Checking access…';return}
 
-if(!canPost&&(route==='create'||route==='edit'&&!isStaff)){route='overview';history.replaceState(null,'','#overview');notify('You must be whitelisted and not timed out to post an event.')}
+if(!canPost&&(route==='create'||route==='edit'&&!isStaff)){route='overview';history.replaceState(null,'','#overview');showEventGate()}
 if(route==='staff'&&!isStaff&&window.jmcApplicationAccess===undefined){renderTabs();app.textContent='Checking Event Team access…';return}
 if((route==='staff'&&!isStaff&&!applicationAdmin())||(route==='edit'&&(!eventBy(id)||(!isStaff&&!manage(eventBy(id)))))||(route==='create'&&id&&!canDuplicate(eventBy(id)))){route='overview';history.replaceState(null,'','#overview')}
 
@@ -1462,7 +1463,7 @@ bindBannerPreview();if(route==='community')listing();if(route==='staff'&&isStaff
  fields.finish.onchange=()=>{const diff=parseInput(fields.finish.value)-parseInput(fields.date.value);if(diff>0)span=diff};
  if(fields.host)fields.host.addEventListener('input',()=>{if(fields.owner.value===eventBy(id).owner)fields.owner.value=''});
  $('eventForm').addEventListener('submit',savePost);
-}$('newEvent').hidden=!canPost||['create','edit'].includes(route);document.dispatchEvent(new CustomEvent('jmc:events-rendered'))}
+}$('newEvent').hidden=['create','edit'].includes(route);document.dispatchEvent(new CustomEvent('jmc:events-rendered'))}
 
 window.addEventListener('pagehide',releaseBannerPreview);window.addEventListener('pageshow',()=>{const f=eventsRootNode.querySelector('.featuredForm');if(f)updateBannerPreview(f)});
 window.onhashchange=()=>{if(location.hash==='#notifications'){location.replace('/preview/shopping-7c2e/#notifications');return}pop.close();render();window.scrollTo(0,0);if(route==='voting'||route==='staff')refreshSoon()};
@@ -1476,7 +1477,7 @@ setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.pha
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoon()});render();refresh({quiet:true})
 
 </script><script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script>
-<script src="/preview/shopping-7c2e/auth-preview.js?v=12"></script><script defer src="/preview/shopping-7c2e/applications.js?v=3"></script>
+<script src="/preview/shopping-7c2e/auth-preview.js?v=member-gates-1"></script><script defer src="/preview/shopping-7c2e/applications.js?v=member-gates-1"></script>
 <script>(()=>{const year=String(new Date().getFullYear());for(const el of document.querySelectorAll('[data-jmc-copyright-year]'))el.textContent=year;})();</script></body></html>
 
 

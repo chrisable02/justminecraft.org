@@ -58,6 +58,60 @@ async function skinFor(player){
  if(!result)podiumRequests.delete(key);
  return result;
 }
+
+// The relay is a CORS transport, not an authority: verify Mojang's original signed property.
+const officialTextureKeys=["MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAylB4B6m5lz7jwrcFz6Fd/fnfUhcvlxsTSn5kIK/2aGG1C3kMy4VjhwlxF6BFUSnfxhNswPjh3ZitkBxEAFY25uzkJFRwHwVA9mdwjashXILtR6OqdLXXFVyUPIURLOSWqGNBtb08EN5fMnG8iFLgEJIBMxs9BvF3s3/FhuHyPKiVTZmXY0WY4ZyYqvoKR+XjaTRPPvBsDa4WI2u1zxXMeHlodT3lnCzVvyOYBLXL6CJgByuOxccJ8hnXfF9yY4F0aeL080Jz/3+EBNG8RO4ByhtBf4Ny8NQ6stWsjfeUIvH7bU/4zCYcYOq4WrInXHqS8qruDmIl7P5XXGcabuzQstPf/h2CRAUpP/PlHXcMlvewjmGU6MfDK+lifScNYwjPxRo4nKTGFZf/0aqHCh/EAsQyLKrOIYRE0lDG3bzBh8ogIMLAugsAfBb6M3mqCqKaTMAf/VAjh5FFJnjS+7bE+bZEV0qwax1CEoPPJL1fIQjOS8zj086gjpGRCtSy9+bTPTfTR/SJ+VUB5G2IeCItkNHpJX2ygojFZ9n5Fnj7R9ZnOM+L8nyIjPu3aePvtcrXlyLhH/hvOfIOjPxOlqW+O5QwSFP4OEcyLAUgDdUgyW36Z5mB285uKW/ighzZsOTevVUG2QwDItObIV6i8RCxFbN2oDHyPaO5j1tTaBNyVt8CAwEAAQ==","MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAra4Y2wu3rWEW7cDTDRRd4IvUD140Y12SaG3k4V3UwT/pDnnX5itOcYiZA0qf4VCpJDp2PifOL+Pr/ph/G9/6ZoIxkBeGENo+S7i9BqizJy9cmZocpyx+RkZaw9+frCGNLuYLrxziNWiXFACJSg2mHACR7+6NkGN8d/16/3PxMnvGSyLT7JKGUgqj1Q3oW7k+NLXR9sw6oRELOcnUvZVa2bcglv8vlcyPqqnBhydLfHI85Z5WnIYZviZ3Bb4dv5Fme726BGOtEY7kz40RfiwjT3xYKYKPJUS3/crPX6eugmWyrWdddKaePrW88bp17Z5NIStlJ5KJJk4coha8O+P7onDqmbHwLqPTeR51njkgZ+DJWT6fz8ku9OWQn6I/FxqN14iYIghDJijmKvEwsI7FJ5X2ttPXEvBYLmpj2j0lQQcUIqH7hkiZ+mCW0GYawJgbAeNAraM9sP+76MyAGITtAsXv1IQmah+7OeDJOToG2Kb1Dl0Va+HiP9MPpcnO7kbn6dqAyhNvRNmHnsUOiEcLhW9Rk7xz87IBV/cGKbUDgxu8cYY0P512DWt5+Jmr8W10FDFdLmkJt1taWxNxApM2CiFPCimk02koyLZDW9nqpWNw6qS/TOYPdz438qEuamtYUJ+u6WhBjK8xAJEAt5k3gDKX+nlTiG3N6se09D62fS8CAwEAAQ=="];
+const capeCache=new Map(),CAPES_TTL=300000,CAPES_MAX=24;
+const toKeyBytes=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let capeVerificationKeys;
+function keyImports(){
+ if(!capeVerificationKeys)capeVerificationKeys=Promise.all(officialTextureKeys.map(key=>crypto.subtle.importKey("spki",toKeyBytes(key),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-1"},false,["verify"])));
+ return capeVerificationKeys;
+}
+async function verifiedCapeUrl(profile,id){
+ const raw=profile?.raw;
+ if(String(raw?.id||"").replace(/-/g,"").toLowerCase()!==id)return null;
+ const property=raw.properties?.find(p=>p.name==="textures");
+ if(!property||typeof property.signature!=="string"||typeof property.value!=="string"||property.value.length>24000||property.signature.length>4000)return null;
+ const bytes=new TextEncoder().encode(property.value),signature=toKeyBytes(property.signature);
+ const keys=await keyImports();
+ if(!(await Promise.all(keys.map(key=>crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,signature,bytes)))).some(Boolean))return null;
+ const payload=JSON.parse(new TextDecoder().decode(toKeyBytes(property.value)));
+ const now=Date.now();
+ if(String(payload.profileId||"").replace(/-/g,"").toLowerCase()!==id||!Number.isFinite(payload.timestamp)||payload.timestamp>now+300000||now-payload.timestamp>3600000)return null;
+ const url=payload.textures?.CAPE?.url;
+ if(typeof url!=="string"||!/^https?:\/\/textures\.minecraft\.net\/texture\/[a-f0-9]{32,64}$/i.test(url))return null;
+ return url.replace(/^http:/,"https:");
+}
+async function capeImage(url){
+ const r=await fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(6500)});
+ if(!r.ok)return null;
+ const b=await r.blob();if(b.type!=="image/png"||b.size>262144)return null;
+ return new Promise(resolve=>{
+  const im=new Image(),src=URL.createObjectURL(b);
+  let timer;const finish=result=>{clearTimeout(timer);URL.revokeObjectURL(src);im.onload=im.onerror=null;resolve(result)};
+  timer=setTimeout(()=>finish(null),6000);
+  im.onload=()=>finish(im.naturalWidth>=64&&im.naturalWidth<=1024&&im.naturalWidth===2*im.naturalHeight&&im.naturalWidth%64===0?im:null);
+  im.onerror=()=>finish(null);im.src=src;
+ });
+}
+async function capeFor(player){
+ const id=String(player.uuid||"").replace(/-/g,"").toLowerCase();
+ if(!/^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$/.test(id)||!crypto?.subtle)return null;
+ const old=capeCache.get(id);if(old&&Date.now()-old.at<CAPES_TTL)return old.task;
+ const task=(async()=>{
+  try{
+   const r=await fetch("https://api.minetools.eu/profile/"+id,{credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(7500)});
+   if(!r.ok)return null;
+   const url=await verifiedCapeUrl(await r.json(),id);
+   return url?await capeImage(url):null;
+  }catch{return null}
+ })();
+ capeCache.set(id,{at:Date.now(),task});
+ while(capeCache.size>CAPES_MAX)capeCache.delete(capeCache.keys().next().value);
+ return task;
+}
+
 const sampleCache=new Map(),slimCache=new WeakMap(),tileCache=new WeakMap();
 function sampleSkin(seed){
  if(sampleCache.has(seed))return sampleCache.get(seed);
@@ -76,13 +130,13 @@ function isSlim(image){
  if(slimCache.has(image))return slimCache.get(image);
  let slim=false;if(image.height===image.width)try{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");g.drawImage(image,0,0,64,64);slim=g.getImageData(54,20,1,12).data.every((n,i)=>i%4!==3||n===0)}catch{}slimCache.set(image,slim);return slim;
 }
-function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=null){
+function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=null,cape=null){
  const ctx=canvas.getContext("2d"),p=viewYaw!==null?{yaw:viewYaw,head:[0,0,0],arms:[[0,0,0],[0,0,0]],legs:[[0,0,0],[0,0,0]]}:choice===22?pose[position]||pose[0]:choice?extraPoses[(choice===9?11:choice)-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
  ctx.clearRect(0,0,canvas.width,canvas.height);
  const tilt=12*TAU,scale=highRes?Infinity:preview?5.8:9;
  const project=point=>{const [x,y,z]=rotY(point,p.yaw*TAU);return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)]};
  // UV order: right side, front, left side, back, top and bottom.
- function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false){
+ function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false,texture=skin){
   const [rx,ry,rz]=angles.map(a=>a*TAU),a=w/2+inflate,b=d/2+inflate,t=y+inflate,bot=y-h-inflate;
   const transform=pt=>{let q=add(rotZ(rotY(rotX(pt,rx),ry),rz),pivot);if(p.body&&pivot[1]>12)q=add(rotX(add(q,[0,-12,0]),p.body*TAU),[0,12,0]);return project(q)};
   const corners=[[-a,t,b],[a,t,b],[a,bot,b],[-a,bot,b],[-a,t,-b],[a,t,-b],[a,bot,-b],[-a,bot,-b]].map(pt=>transform(add(pt,[x,0,0])));
@@ -94,7 +148,7 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=
    const pts=ids.map(j=>corners[j]);const [a,b,c]=pts;
    if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=0)return;
    const r=uv[mirror&&i===0?2:mirror&&i===2?0:i];
-   faces.push({pts,uv:r,shade,mirror,depth:pts.reduce((s,v)=>s+v[2],0)/4});
+   faces.push({pts,uv:r,shade,mirror,texture,depth:pts.reduce((s,v)=>s+v[2],0)/4});
   });
  }
  function part(w,h,d,pivot,angles,uv,layer,inflate,mirror=false,top=0){
@@ -108,22 +162,27 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=
  part(arm,12,4,[shoulder,23,0],p.arms[1],legacy?[40,16]:[32,48],legacy?null:[48,48],.26,legacy,1);
  part(4,12,4,[-2,12,0],p.legs[0],[0,16],legacy?null:[0,32],.26);
  part(4,12,4,[2,12,0],p.legs[1],legacy?[0,16]:[16,48],legacy?null:[0,48],.26,legacy);
+ // Vanilla cape geometry: a ten-pixel-wide, sixteen-pixel-long cloth at the back.
+ // The outside of a Minecraft cape is UV (1,1)–(11,17); inner face is (12,1)–(22,17).
+ // Rotate the cuboid around its shoulders rather than mirroring or guessing a texture.
+ if(cape&&viewYaw!==null)box(10,16,1,0,0,[0,24,-2.65],[-7,180,0],0,0,0,false,cape);
  const pts=faces.flatMap(f=>f.pts),minX=Math.min(...pts.map(pt=>pt[0])),maxX=Math.max(...pts.map(pt=>pt[0])),minY=Math.min(...pts.map(pt=>pt[1])),maxY=Math.max(...pts.map(pt=>pt[1]));
  const size=Math.min(scale,(canvas.width-16)/(maxX-minX),(canvas.height-12)/(maxY-minY));
  const offsetX=canvas.width/2-(minX+maxX)*size/2,offsetY=canvas.height-6-maxY*size;
  faces.sort((a,b)=>a.depth-b.depth);
  ctx.imageSmoothingEnabled=false;
- let tiles=tileCache.get(skin);if(!tiles){tiles=new Map();tileCache.set(skin,tiles);}
  // Paint each visible face through an affine map from its UV rectangle.
  for(const f of faces){
+  const texture=f.texture||skin,textureRatio=texture.width/64;
+  let tiles=tileCache.get(texture);if(!tiles){tiles=new Map();tileCache.set(texture,tiles);}
   const [a,b,,d]=f.pts.map(q=>[q[0]*size+offsetX,q[1]*size+offsetY]),[sx,sy,w,h]=f.uv;
   ctx.save();ctx.setTransform((b[0]-a[0])/w,(b[1]-a[1])/w,(d[0]-a[0])/h,(d[1]-a[1])/h,a[0],a[1]);
   if(f.mirror){ctx.translate(w,0);ctx.scale(-1,1)}
   if(f.shade<1){
    const key=[sx,sy,w,h,f.shade].join(':');let tile=tiles.get(key);
-   if(!tile){tile=document.createElement('canvas');tile.width=w*ratio;tile.height=h*ratio;const tg=tile.getContext('2d');tg.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,tile.width,tile.height);tg.globalCompositeOperation='source-atop';tg.fillStyle='rgba(0,0,0,'+(1-f.shade)+')';tg.fillRect(0,0,tile.width,tile.height);tiles.set(key,tile);}
+   if(!tile){tile=document.createElement('canvas');tile.width=w*textureRatio;tile.height=h*textureRatio;const tg=tile.getContext('2d');tg.drawImage(texture,sx*textureRatio,sy*textureRatio,w*textureRatio,h*textureRatio,0,0,tile.width,tile.height);tg.globalCompositeOperation='source-atop';tg.fillStyle='rgba(0,0,0,'+(1-f.shade)+')';tg.fillRect(0,0,tile.width,tile.height);tiles.set(key,tile);}
    ctx.drawImage(tile,0,0,w,h);
-  }else ctx.drawImage(skin,sx*ratio,sy*ratio,w*ratio,h*ratio,0,0,w,h);
+  }else ctx.drawImage(texture,sx*textureRatio,sy*textureRatio,w*textureRatio,h*textureRatio,0,0,w,h);
   ctx.restore();
  }
 }
@@ -150,10 +209,11 @@ window.jmcStatsSkinGallery=async function(figures,player,position,isCurrent){
 // Interactive profile view: share the same verified texture/cache and renderer.
 window.jmcStatsProfileSkin=function(canvas,player,onReady){
  const req=Symbol();canvas.jmcRequest=req;
- let yaw=18,skin=null,frame=0,drag=null;
+ let yaw=18,skin=null,cape=null,frame=0,drag=null;
  const paint=()=>{
   frame=0;if(!canvas.isConnected||canvas.jmcRequest!==req||!skin)return;
-  draw(canvas,skin,0,0,false,true,yaw);
+  draw(canvas,skin,0,0,false,true,yaw,cape);
+  canvas.dataset.cape=cape?"equipped":"none";
   canvas.dataset.viewAngle=String(Math.round((yaw%360+360)%360));
  };
  const queue=()=>{if(!frame)frame=requestAnimationFrame(paint)};
@@ -164,6 +224,7 @@ window.jmcStatsProfileSkin=function(canvas,player,onReady){
  const stop=e=>{if(drag?.id!==e.pointerId)return;drag=null;canvas.classList.remove("is-dragging")};
  canvas.addEventListener("pointerup",stop);canvas.addEventListener("pointercancel",stop);canvas.addEventListener("lostpointercapture",stop);
  canvas.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();rotate(e.key==="ArrowLeft"?-30:30)}else if(e.key==="Home"){e.preventDefault();reset()}});
+ capeFor(player).then(result=>{if(canvas.jmcRequest===req&&canvas.isConnected&&result){cape=result;queue()}});
  skinFor(player).then(result=>{
   if(canvas.jmcRequest!==req||!canvas.isConnected)return;
   if(!result){onReady?.(false);return}

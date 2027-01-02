@@ -15,5 +15,7 @@ jobs:
         run: |
           python -m pip install playwright Pillow
           python -m playwright install chromium --with-deps
-          git fetch origin e1a59b6d36ae99fcf0bf06a45966a5b5080a1d48\n          git worktree add --detach /tmp/jmc-release-input e1a59b6d36ae99fcf0bf06a45966a5b5080a1d48\n          python scripts/qa-prepare-jmc-release.py /tmp/jmc-release-input /tmp/jmc-release-site /tmp/jmc-release-worker
+          git fetch origin e1a59b6d36ae99fcf0bf06a45966a5b5080a1d48
+          git worktree add --detach /tmp/jmc-release-input e1a59b6d36ae99fcf0bf06a45966a5b5080a1d48
+          python scripts/qa-prepare-jmc-release.py /tmp/jmc-release-input /tmp/jmc-release-site /tmp/jmc-release-worker
           python scripts/qa-test-release-browser.py /tmp/jmc-release-site

@@ -45,8 +45,8 @@
     if(!Object.hasOwn(types,kind)||dialog?.open)return;trigger=from;const opening=++openGeneration;
     ensureDialog().replaceChildren(renderHeading(kind),status('Checking your account…'));
     const cancel=button('Cancel');cancel.onclick=close;dialog.append(cancel);dialog.showModal();
-    let a;
-    try{a=await loadAccess()}catch(e){if(dialog.open&&opening===openGeneration)dialog.replaceChildren(renderHeading(kind),status(e.message,true),cancel);return}
+    let a,previewOnly=false;
+    try{a=await loadAccess()}catch(e){if(e.message==='Applications are not enabled on this preview yet.'){previewOnly=true;a={canApply:true}}else{if(dialog.open&&opening===openGeneration)dialog.replaceChildren(renderHeading(kind),status(e.message,true),cancel);return}}
     if(!dialog.open||opening!==openGeneration)return;
     if(!a.canApply){
       dialog.replaceChildren(renderHeading(kind),status('Log in with Discord using your active Whitelisted JMC account to apply.'));
@@ -54,7 +54,7 @@
       dialog.append(login,cancel);return;
     }
     const intro=node('p','jmc-app-note',types[kind].prompt);
-    const privacy=node('p','jmc-app-note','Your application is private and only available to the appropriate review team. This is the Marketplace preview service; no Discord message is sent.');
+    const privacy=node('p','jmc-app-note','Your application is private and only available to the appropriate review team.');
     const form=node('form','jmc-app-form');
     const message=node('textarea');message.required=true;message.minLength=20;message.maxLength=2000;message.rows=7;
     message.placeholder='Tell us about your interest and relevant experience';
@@ -63,6 +63,7 @@
     actions.append(cancel,submit);form.append(wrap('Application',message),wrap('Availability (Optional)',availability),error,actions);
     const history=node('section','jmc-app-history');
     dialog.replaceChildren(renderHeading(kind),intro,privacy,form,history);
+    if(previewOnly){submit.disabled=true;message.disabled=true;availability.disabled=true;error.textContent='Applications are not enabled on this preview yet.';return}
     request('mine').then(r=>{
       if(!history.isConnected)return;
       const mine=(r.applications||[]).filter(x=>x.kind===kind);

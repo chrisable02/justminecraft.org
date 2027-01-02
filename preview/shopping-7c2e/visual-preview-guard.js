@@ -41,3 +41,30 @@
     }));
   },{once:true});
 })();
+
+/* Canonical labels for every preview header, including shared injected menus. */
+(()=>{
+  const root='/preview/shopping-7c2e/';
+  const labels={'':'Home','events/':'Events','shopping/':'Marketplace','rules/':'Rules','server-info/':'Info','world/':'World Guide','stats/':'Leaderboards','store/':'Store','staff/':'Staff'};
+  const normalize=()=>{
+    for(const a of document.querySelectorAll('header.nav .nav-links>a,.mobile-drawer a')){
+      const u=new URL(a.href,location.href);
+      if(u.origin!==location.origin)continue;
+      let path=u.pathname.startsWith(root)?u.pathname.slice(root.length):u.pathname.replace(/^\//,'');
+      path=path.replace(/index\.html$/,'');
+      if(path&&!path.endsWith('/'))path+='/';
+      if(path==='gallery/'&&a.textContent.trim()==='Gallery')path='shopping/';
+      if(!Object.hasOwn(labels,path))continue;
+      if(a.textContent.trim()!==labels[path])a.textContent=labels[path];
+      if(u.pathname!==root+path)a.href=root+path+u.search+u.hash;
+    }
+  };
+  const start=()=>{
+    normalize();
+    for(const el of document.querySelectorAll('header.nav .nav-links,.mobile-drawer')){
+      new MutationObserver(normalize).observe(el,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['href']});
+    }
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();

@@ -42,7 +42,7 @@ main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child 
 @media(max-width:999px){main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before {width:68%!important}}
 @media(max-width:740px){
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child {min-height:0!important;padding:29px 0 112px!important}
-  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before {width:100%!important;inset:0!important;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),var(--jmc-page-photo) center bottom/100% auto no-repeat!important;background-position:center,center bottom!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before {width:100%!important;inset:0!important;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),var(--jmc-page-photo-small,var(--jmc-page-photo)) center bottom/100% auto no-repeat!important;background-position:center,center bottom!important}
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child > .jmc-page-intro-inner {width:var(--jmc-shell-width,calc(100% - 28px))!important;min-height:0!important}
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child h1 {font-size:clamp(35px,9vw,48px)!important}
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child p {font-size:15px!important;max-width:100%!important}

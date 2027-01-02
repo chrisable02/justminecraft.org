@@ -10,6 +10,11 @@ class El{
  querySelectorAll(cls){let found=[];for(const c of this.children){if(!(c instanceof El))continue;if(cls.startsWith('.')?c.className===cls.slice(1):c.tagName===cls)found.push(c);found.push(...c.querySelectorAll(cls))}return found}
  querySelector(cls){return this.querySelectorAll(cls)[0]}
  focus(){}
+ dispatchEvent(){return true}
+ addEventListener(type,fn){this["on"+type]=fn}
+ checkValidity(){return true}
+ closest(){return this}
+ removeAttribute(k){delete this.attrs[k]}
 }
 const node=(...args)=>new El(...args), document={createTextNode:s=>s};
 const helpers=source.slice(source.indexOf('function normalizeCouncilRules('),source.indexOf('function councilPanel('));
@@ -80,21 +85,21 @@ const coowner=makeCoowner({coowners:[{id:'b',name:'BaconBro_22'}]},()=> 'a');
 const chip=coowner.box.querySelector('.coowner-chip');assert.equal(chip.tagName,'span');assert.equal(chip.children[0].textContent,'BaconBro_22');const remove=chip.querySelector('.coowner-remove');assert.equal(remove.attrs['aria-label'],'Remove BaconBro_22');assert.ok(remove.innerHTML.includes('<svg'));remove.onclick();assert.deepEqual(coowner.ids(),[]);
 console.log('Co-owner pill and separate accessible remove button: passed');
 
-assert.ok(source.includes('actions.insertBefore(del,actions.children[1])'));assert.ok(!source.includes('actions.prepend(del)'));console.log('Cancel precedes Delete Draft; Save and Publish stay last: passed');
+assert.ok(source.includes("cancel,remove,node('span','editor-action-spacer'),saveDraft,submit"));assert.ok(!source.includes('actions.prepend(del)'));console.log('Cancel precedes Delete Draft; Save and Publish stay last: passed');
 
-const marketplacePage=readFileSync(__dirname+'/shopping/index.html','utf8');assert.ok(marketplacePage.includes('<h1>Marketplace</h1>'));assert.ok(marketplacePage.includes('JMC Economy'));assert.ok(marketplacePage.includes('Season 1 Shopping District'));assert.equal(marketplacePage.split('>Marketplace</a>').length,3);console.log('Marketplace branding preserves Shopping District identity: passed');
+const marketplacePage=readFileSync(__dirname+'/shopping/index.html','utf8');assert.ok(marketplacePage.includes('<h1>Marketplace</h1>'));assert.ok(marketplacePage.includes('JMC Economy'));assert.ok(marketplacePage.includes('Season 7 · Shopping District · spookip'));assert.equal(marketplacePage.split('>Marketplace</a>').length,3);console.log('Marketplace branding preserves Shopping District identity: passed');
 
 const marketCss=readFileSync(__dirname+'/shopping.css','utf8');assert.ok(marketCss.includes('button:not(.close-button):not(.photo-thumb):not(.coowner-remove)'));assert.ok(marketCss.includes('min-height:26px!important;min-width:26px!important'));assert.ok(marketCss.includes('padding:0!important;margin:0!important;background:transparent!important;border:0!important'));console.log('Co-owner control is excluded from shared button styling and fixed to a square: passed');
 
 assert.ok(source.includes("['custom','Custom Item'],['service','Service']"));assert.ok(source.includes("e.g. Swift Sneak III Book"));assert.ok(source.includes("name:['service','custom'].includes(data.kind)?data.title.trim():itemNameFor(data.item_id)"));console.log('Wanted custom item option, title and local persistence: passed');
 
 const wantedSource=source.slice(source.indexOf('function wantedForm(){'),source.indexOf('function renderRequests('));
-const wantedInputs={},wantedPickers={},wantedBody=node('div');let wantedSubmit,wantedPayload,wantedProtected;
-const makeWanted=Function('node','add','field','itemPicker','quantityFields','canAct','open','body','formActions','mutate','search','catalogEntries','normalized','matchingShops','state','listingKind','btn',wantedSource+';return wantedForm')(
- node,(el,...children)=>{el.append(...children);return el},(label,type,value,attrs)=>{const wrap=node('label','','');wrap.firstChild={textContent:label};const el=Object.assign(node(type),{value,...attrs});wantedInputs[label]=el;wrap.append(el);return [wrap,el]},(label,value)=>{const picker={box:node('div'),value,close(){},focus(){}};wantedPickers[label]=picker;return picker},()=>[node('div'),{value:2},{value:64}],()=>true,(_title,protect)=>{wantedProtected=protect},wantedBody,(f,label,fn)=>{wantedSubmit=fn},async(action,payload)=>{wantedPayload={action,...payload}},'',[],normalized,()=>[],{shops:[]},()=>'',()=>node('button'));
+const wantedInputs={},wantedPickers={},wantedBody=node('div');let wantedPayload,wantedProtected;
+const makeWanted=Function('node','add','field','itemPicker','quantityFields','canAct','open','body','search','catalogEntries','normalized','matchingShops','state','listingKind','btn','dialog','shopSection','itemNameFor','itemName','quantityLabel','paymentText','playerLabel','dateLabel','account','busy','request','render','message','close',wantedSource+';return wantedForm')(
+ node,(el,...children)=>{el.append(...children.filter(Boolean));return el},(label,type,value,attrs)=>{const wrap=node('label');wrap.firstChild={textContent:label};const el=Object.assign(node(type),{value,...attrs});wantedInputs[label]=el;wrap.append(el);return [wrap,el]},(label,value)=>{const picker={box:node('div'),value,close(){},focus(){}};wantedPickers[label]=picker;return picker},()=>[node('div'),Object.assign(node('input'),{value:2}),Object.assign(node('input'),{value:64})],()=>true,(_title,protect)=>{wantedProtected=protect},wantedBody,'',[],normalized,()=>[],{shops:[]},()=>'',()=>node('button'),{classList:{add(){}}},(title,...children)=>{const el=node('section','',title);el.append(...children);return el},id=>id,x=>node('span','',x.name),()=>'',()=>'',()=>node('span'),()=>'',{id:'a',name:'Test'},false,async(action,payload)=>{wantedPayload={action,...payload}},()=>{},()=>{},()=>{});
 makeWanted();assert.equal(wantedProtected,true);wantedInputs['Request Type'].value='custom';wantedInputs['Request Type'].onchange();
 assert.equal(wantedInputs['Request Name'].disabled,false);assert.equal(wantedInputs['Request Name'].required,true);assert.equal(wantedPickers['Item/Block'].box.hidden,true);assert.equal(wantedPickers['Listing Icon'].box.hidden,false);
-wantedInputs['Request Name'].value='Swift Sneak III Book';wantedPickers['Listing Icon'].value='enchanted_book';wantedSubmit().then(()=>{assert.equal(wantedPayload.kind,'custom');assert.equal(wantedPayload.title,'Swift Sneak III Book');assert.equal(wantedPayload.item_id,'enchanted_book');assert.equal(wantedPayload.quantity,128);assert.equal(wantedPayload.quantity_unit,64);assert.equal(wantedPayload.currency_id,'diamond');console.log('Custom wanted form selection and submit payload: passed')});
+wantedInputs['Request Name'].value='Swift Sneak III Book';wantedPickers['Listing Icon'].value='enchanted_book';wantedBody.children[0].onsubmit({preventDefault(){}}).then(()=>{assert.equal(wantedPayload.kind,'custom');assert.equal(wantedPayload.title,'Swift Sneak III Book');assert.equal(wantedPayload.item_id,'enchanted_book');assert.equal(wantedPayload.quantity,128);assert.equal(wantedPayload.quantity_unit,64);assert.equal(wantedPayload.currency_id,'diamond');console.log('Custom wanted form selection and submit payload: passed')});
 
 const dialogHandlers={},mockCloseButton={};let closeCount=0;
 const fakeDialog={dataset:{protected:'true'},querySelector:()=>mockCloseButton,addEventListener:(event,cb)=>{dialogHandlers[event]=cb},getBoundingClientRect:()=>({left:10,right:100,top:10,bottom:100})};

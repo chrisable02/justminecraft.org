@@ -29,7 +29,7 @@ if(!reducedMotion){
 const modal=document.getElementById('modal'), modalTitle=document.getElementById('modalTitle'), modalCredit=document.getElementById('modalCredit'), modalArt=document.getElementById('modalArt');
 document.querySelectorAll('.gallery-filter').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.gallery-filter').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const filter=btn.dataset.filter;document.querySelectorAll('.gallery .card').forEach(card=>card.style.display=(filter==='all'||card.dataset.category===filter)?'':'none');}));
 const galleryClose=document.getElementById('galleryClose');let activePhoto=null;
-function closeHomePhoto(){modal.classList.remove('open');activePhoto?.focus();activePhoto=null;}
+function closeHomePhoto(){modal.classList.remove('open');modalArt.replaceChildren();activePhoto?.focus();activePhoto=null;}
 document.querySelectorAll('.gallery .card').forEach(card=>{
   card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label','View '+(card.dataset.title||'photo'));
   card.addEventListener('click',()=>{
@@ -51,7 +51,7 @@ document.addEventListener('keydown',e=>{
 modal.addEventListener('click',e=>{if(e.target===modal)closeHomePhoto();});
 
 let playerRefreshPending=false,playerSignature='',playerUpdatedAt=0,lastKnownStatus='',statusUnavailable=false;
-async function refreshJmcPlayers(){if(playerRefreshPending)return;playerRefreshPending=true;try{const r=await fetch('https://api.mcstatus.io/v2/status/java/play.justminecraft.org?query=true&ts='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error();const d=await r.json(),dot=document.getElementById('statusDot'),st=document.getElementById('statusText'),pt=document.getElementById('playerText'),count=document.getElementById('onlinePlayerCount'),grid=document.getElementById('onlinePlayerGrid');if(d.online){dot.classList.remove('offline','unknown');dot.classList.add('online');document.getElementById('playerUpdated').parentElement.dataset.status='online';lastKnownStatus='online';st.textContent='Server Online';const online=d.players?.online??0,max=d.players?.max??40;pt.textContent=online+' / '+max+' players';count.textContent=online+' / '+max+' ONLINE';const publicMembers=await window.jmcPublicMembers().catch(()=>[]);const publicRoles=new Map(publicMembers.map(m=>[m.minecraft_name.toLowerCase(),m.roles]));const list=window.jmcStatusPlayers(d);const signature=JSON.stringify([online,list.map(p=>[p.uuid,p.name_clean,p.name_raw,publicRoles.get((p.name_clean||p.name_raw||'').trim().toLowerCase())||[]])]);if(signature!==playerSignature){playerSignature=signature;if(list.length){grid.innerHTML='';list.forEach((p,i)=>{const name=p.name_clean,uuid=p.uuid;const chip=document.createElement('div');chip.className='player-chip';const img=document.createElement('img');img.className='player-head';img.alt=name;img.width=44;img.height=44;img.loading='lazy';window.jmcSkin(img,name,58,uuid);const label=document.createElement('span');label.className='player-name';label.textContent=name;
+async function refreshJmcPlayers(){if(playerRefreshPending)return;playerRefreshPending=true;try{const r=await fetch('https://api.mcstatus.io/v2/status/java/play.justminecraft.org?query=true&ts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error();const d=await r.json(),dot=document.getElementById('statusDot'),st=document.getElementById('statusText'),pt=document.getElementById('playerText'),count=document.getElementById('onlinePlayerCount'),grid=document.getElementById('onlinePlayerGrid');if(d.online){dot.classList.remove('offline','unknown');dot.classList.add('online');document.getElementById('playerUpdated').parentElement.dataset.status='online';lastKnownStatus='online';st.textContent='Server Online';const online=d.players?.online??0,max=d.players?.max??40;pt.textContent=online+' / '+max+' players';count.textContent=online+' / '+max+' ONLINE';const publicMembers=await window.jmcPublicMembers().catch(()=>[]);const publicRoles=new Map(publicMembers.map(m=>[m.minecraft_name.toLowerCase(),m.roles]));const list=window.jmcStatusPlayers(d);const signature=JSON.stringify([online,list.map(p=>[p.uuid,p.name_clean,p.name_raw,publicRoles.get((p.name_clean||p.name_raw||'').trim().toLowerCase())||[]])]);if(signature!==playerSignature){playerSignature=signature;if(list.length){grid.innerHTML='';list.forEach((p,i)=>{const name=p.name_clean,uuid=p.uuid;const chip=document.createElement('div');chip.className='player-chip';const img=document.createElement('img');img.className='player-head';img.alt=name;img.width=44;img.height=44;img.loading='lazy';window.jmcSkin(img,name,58,uuid);const label=document.createElement('span');label.className='player-name';label.textContent=name;
 const playerRoles=publicRoles.get(name.toLowerCase())||[];
 if(playerRoles.length){const tip=document.createElement('div');tip.className='player-role-tip';const tipName=document.createElement('strong');tipName.textContent=name;tip.append(tipName);const badges=document.createElement('div');badges.style.display='flex';badges.style.flexWrap='wrap';badges.style.gap='5px';playerRoles.forEach(role=>{const badge=document.createElement('span');const hex=role.color?'#'+role.color.toString(16).padStart(6,'0'):'#9daaa1';badge.className='role-badge';badge.style.color=hex;badge.style.borderColor=hex+'88';badge.style.background=hex+'18';badge.textContent=role.name.toUpperCase();badges.appendChild(badge)});tip.append(badges);chip.append(tip)}
 chip.append(img,label);grid.appendChild(chip)});if(list.length<online){const note=document.createElement('div');note.className='player-empty';note.textContent='Showing '+list.length+' of '+online+' online players.';grid.appendChild(note)}}else{const empty=document.createElement('div');empty.className='player-empty';empty.textContent=online?'JMC is reporting '+online+' online, but player names are temporarily unavailable.':'Nobody is online right now.';grid.replaceChildren(empty)}}}else{playerSignature='';dot.classList.remove('online','unknown');dot.classList.add('offline');document.getElementById('playerUpdated').parentElement.dataset.status='offline';lastKnownStatus='offline';st.textContent='Server Offline';pt.textContent='play.justminecraft.org';count.textContent='OFFLINE';grid.innerHTML='<div class="player-empty">The server is currently offline.</div>'}playerUpdatedAt=Date.now();statusUnavailable=false;document.getElementById('playerUpdated').textContent='Updated just now';}catch(e){playerSignature='';statusUnavailable=true;const dot=document.getElementById('statusDot'),updated=document.getElementById('playerUpdated');dot.classList.remove('online','offline');dot.classList.add('unknown');updated.parentElement.dataset.status='unknown';updated.textContent=playerUpdatedAt?'Last known '+lastKnownStatus+' · '+new Date(playerUpdatedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'No status available';document.getElementById('statusText').textContent='Status unavailable';document.getElementById('playerText').textContent='play.justminecraft.org';document.getElementById('onlinePlayerCount').textContent='UNAVAILABLE';document.getElementById('onlinePlayerGrid').innerHTML='<div class="player-empty">Could not load the player list.</div>'}finally{playerRefreshPending=false}}refreshJmcPlayers();setInterval(()=>{if(!document.hidden)refreshJmcPlayers()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshJmcPlayers()});setInterval(()=>{if(document.hidden||!playerUpdatedAt||statusUnavailable)return;const age=Math.floor((Date.now()-playerUpdatedAt)/1000),el=document.getElementById('playerUpdated');const label=age<60?'Updated '+age+'s ago':'Updated about '+Math.floor(age/60)+'m ago';if(el&&el.textContent!==label)el.textContent=label},1000);
@@ -62,7 +62,7 @@ chip.append(img,label);grid.appendChild(chip)});if(list.length<online){const not
  if(!viewport)return;
  const originals=[...viewport.querySelectorAll(':scope > .card')],motion=window.matchMedia('(prefers-reduced-motion: reduce)');
  if(originals.length<2)return;
- let clones=[],cycle=0,hover=false,visible=true,touch=false,until=0,last=0,carry=0,frame=0;
+ let clones=[],cycle=0,hover=false,visible=true,touch=false,until=0,last=0,carry=0,frame=0,resumeTimer=0;
  function sync(){
    const first=originals[0],copy=clones[0];
    cycle=copy?copy.offsetLeft-first.offsetLeft:0;
@@ -78,10 +78,19 @@ chip.append(img,label);grid.appendChild(chip)});if(list.length<online){const not
    }
    sync();
  }
- function stopTemporarily(){until=performance.now()+1800}
+ function stopTemporarily(){until=performance.now()+1800;syncPlayback()}
  const wrap=()=>{if(cycle&&viewport.scrollLeft>=cycle)viewport.scrollLeft-=cycle;}
  function canPlay(now){return !motion.matches&&!hover&&!touch&&visible&&!document.hidden&&!viewport.matches(':focus-within')&&!document.querySelector('#modal.open')&&now>until&&cycle>0}
+ function syncPlayback(){
+   clearTimeout(resumeTimer);resumeTimer=0;
+   const now=performance.now();
+   if(!canPlay(now)){
+     if(frame)cancelAnimationFrame(frame);frame=0;last=0;carry=0;
+     if(now<=until&&!motion.matches&&!hover&&!touch&&visible&&!document.hidden)resumeTimer=setTimeout(syncPlayback,Math.max(1,until-now+1));
+   }else if(!frame){last=0;frame=requestAnimationFrame(tick)}
+ }
  function tick(now){
+   frame=0;if(!canPlay(now)){syncPlayback();return}
    const dt=last?Math.min(now-last,60):0;last=now;
    if(canPlay(now)){
      carry+=dt*.035;const advance=Math.floor(carry);
@@ -96,17 +105,19 @@ chip.append(img,label);grid.appendChild(chip)});if(list.length<online){const not
    if(cycle){p=((p%cycle)+cycle)%cycle;viewport.scrollLeft=p;}
    else viewport.scrollBy({left:dir*step,behavior:motion.matches?'auto':'smooth'});
  };
- viewport.addEventListener('pointerenter',()=>{hover=true});
- viewport.addEventListener('pointerleave',()=>{hover=false});
- viewport.addEventListener('touchstart',()=>{touch=true},{passive:true});
+ viewport.addEventListener('pointerenter',()=>{hover=true;syncPlayback()});
+ viewport.addEventListener('pointerleave',()=>{hover=false;syncPlayback()});
+ viewport.addEventListener('touchstart',()=>{touch=true;syncPlayback()},{passive:true});
  viewport.addEventListener('touchend',()=>{touch=false;stopTemporarily()},{passive:true});
  viewport.addEventListener('touchcancel',()=>{touch=false;stopTemporarily()},{passive:true});
  viewport.addEventListener('wheel',stopTemporarily,{passive:true});
  viewport.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();go(e.key==='ArrowLeft'?-1:1)}});
- new ResizeObserver(sync).observe(viewport);
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible&&frame){cancelAnimationFrame(frame);frame=0;last=0;}else if(visible&&!frame)frame=requestAnimationFrame(tick)},{threshold:0}).observe(viewport);
- motion.addEventListener('change',ensureClones);
- ensureClones();frame=requestAnimationFrame(tick);
+ new ResizeObserver(()=>{sync();syncPlayback()}).observe(viewport);
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;syncPlayback()},{threshold:0}).observe(viewport);
+ motion.addEventListener('change',()=>{ensureClones();syncPlayback()});
+ viewport.addEventListener('focusin',syncPlayback);viewport.addEventListener('focusout',()=>queueMicrotask(syncPlayback));document.addEventListener('visibilitychange',syncPlayback);
+ new MutationObserver(syncPlayback).observe(modal,{attributes:true,attributeFilter:['class']});
+ ensureClones();syncPlayback();
 })();
 (()=>{
  for(const button of document.querySelectorAll('.home-open-all')){

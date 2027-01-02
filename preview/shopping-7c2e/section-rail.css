@@ -49,7 +49,7 @@ html body.jmc-visual-preview #app .mgrNav a:hover,html body.jmc-visual-preview .
 body.jmc-visual-preview .jmc-rail-layout,html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout{display:block;width:var(--jmc-shell-width,calc(100% - 28px))}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail{position:static;max-height:none;overflow:visible;border-right:0;border-bottom:1px solid #ffffff1c;padding:0 0 13px;margin-bottom:20px}
 html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px 8px!important}
-body.jmc-visual-preview .jmc-rail-note{display:none}
+body.jmc-visual-preview .jmc-rail-note{display:block;margin:8px 0 0;padding:8px 0 0}
 body.jmc-visual-preview .jmc-world-rail{padding-top:30px}
 }
 @media(max-width:370px){html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links{grid-template-columns:minmax(0,1fr)!important}}

@@ -239,7 +239,7 @@ async function createRequest(env,a,b){
  // Limit duplicate restocks and order spam atomically at insertion. Ownership and visibility are rechecked.
  const sql="INSERT OR IGNORE INTO requests(id,shop_id,item_id,item_name,shop_name,requester,requester_name,kind,quantity,quantity_unit,note,currency_id,offer_price,status,created,updated) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?,? WHERE EXISTS(SELECT 1 FROM shops WHERE id=? AND owner<>? AND NOT EXISTS(SELECT 1 FROM shop_coowners WHERE shop_id=shops.id AND account_id=?) AND removed=0 AND draft=0 AND archived=0 AND (?='restock' OR bulk=1 OR custom=1) AND (?='restock' OR bulk=1 OR custom=1)) AND (? IS NULL OR EXISTS(SELECT 1 FROM items WHERE id=? AND shop_id=? AND removed=0 AND (?<>'restock' OR (type='item' AND stock<>'out')))) AND (SELECT COUNT(*) FROM requests WHERE requester=? AND created>?)<20 AND (SELECT COUNT(*) FROM requests WHERE requester=? AND shop_id=? AND status IN('open','accepted'))<10";
  const results=await env.SHOP_DB.batch([db(env,sql,requestId,s.id,item?.id||null,itemName,s.name,a.id,a.name,kind,quantity,quantity_unit,note,payment,offer,t,t,s.id,a.id,a.id,kind,kind,item?.id||null,item?.id||null,s.id,kind,a.id,t-86400000,a.id,s.id),
- db(env,"INSERT INTO deliveries(request_id,account_id,created,updated) SELECT ?,p.account_id,?,? FROM preferences p WHERE ?=1 AND p.enabled=1 AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND (p.account_id=? OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=? AND co.account_id=p.account_id))",requestId,t,t,+(env.DELIVERY_ENABLED==='true'),requestId,s.owner,s.id),
+ db(env,"INSERT INTO deliveries(request_id,account_id,created,updated) SELECT ?,p.account_id,?,? FROM preferences p JOIN requests r ON r.id=? JOIN shops s ON s.id=r.shop_id WHERE ?=1 AND p.enabled=1 AND (p.account_id=s.owner OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=s.id AND co.account_id=p.account_id))",requestId,t,t,requestId,+(env.DELIVERY_ENABLED==='true')),
  ...(kind==='restock'?[db(env,"INSERT INTO management_history(id,actor_id,actor_name,action,target_id,target_name,private_draft,changes,created) SELECT ?,?,?,'Out of Stock Reported',?,?,0,json_array(json_object('field',i.name||' · Stock','before',i.stock,'after','out')),? FROM items i WHERE i.id=? AND i.removed=0 AND EXISTS(SELECT 1 FROM requests WHERE id=?)",crypto.randomUUID(),a.id,a.name,s.id,s.name,t,item.id,requestId),db(env,"INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,'stock',?,? WHERE EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",crypto.randomUUID(),s.id,item.name+' reported out of stock.',t,requestId,item.id),db(env,"UPDATE shops SET revision=revision+1 WHERE id=? AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",s.id,requestId,item.id),db(env,"UPDATE items SET stock='out',out_since=? WHERE id=? AND shop_id=? AND removed=0 AND EXISTS(SELECT 1 FROM requests WHERE id=?)",t,item.id,s.id,requestId)]:[])]);
  check(results[0].meta.changes===1,'Item already reported, request already pending, shop changed, or request limit reached.',409)
 }
@@ -488,10 +488,11 @@ async function uploadPhoto(request,env,a){
  const r=await run(env,'INSERT INTO shop_photos(id,uploader,created) SELECT ?,?,? WHERE (SELECT COUNT(*) FROM shop_photos WHERE uploader=? AND created>?)<24',k,a.id,t,a.id,t-86400000);check(r.meta.changes===1,'Daily photo upload limit reached.',429);
  await env.SHOP_IMAGES.put('shops/'+k,buffer,{httpMetadata:{contentType:'image/webp'}});return json({key:k});
 }
-async function getPhoto(env,a,k){
+async function getPhoto(env,request,k){
  id(k);check(env.SHOP_IMAGES,'Photo storage not configured.',503);
  const visible=await first(env,'SELECT 1 AS ok FROM shops s,json_each(s.photos) p WHERE s.removed=0 AND s.draft=0 AND s.archived=0 AND p.value=? LIMIT 1',k);
  if(!visible){
+  const a=await session(request,env);
   const archived=await first(env,'SELECT 1 AS ok FROM shops s,json_each(s.photos) p WHERE s.removed=0 AND s.archived=1 AND p.value=? LIMIT 1',k);
   if(archived){check(a?.canPost&&a.canManage,'Photo not found.',404)}
   else{
@@ -596,7 +597,7 @@ export default {
  async fetch(request,env){
   try{const url=new URL(request.url);check(url.hostname===HOST&&url.pathname.startsWith(PREFIX),'Not found.',404);const route=url.pathname.slice(PREFIX.length),origin=request.headers.get('Origin');check(!origin||origin===SITE,'Forbidden origin.',403);
    if(request.method==='OPTIONS'){check(origin===SITE,'Forbidden origin.',403);return new Response(null,{status:204,headers})}
-   if(request.method==='GET'&&route.startsWith('photo/'))return await getPhoto(env,await session(request,env),route.slice(6));
+   if(request.method==='GET'&&route.startsWith('photo/'))return await getPhoto(env,request,route.slice(6));
    if(request.method==='POST'&&route==='photo'){check(origin===SITE,'Forbidden origin.',403);return await uploadPhoto(request,env,await session(request,env))}
    if(route==='notification-templates')return await notificationTemplatesRoute(request,env,await session(request,env));
    if(route.startsWith('applications/'))return await applicationsRoute(request,env,await session(request,env),route,url);

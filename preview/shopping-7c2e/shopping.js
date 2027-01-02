@@ -40,7 +40,7 @@ let local=seed();
 if(!live){
  try{local=JSON.parse(localStorage.getItem(key))||JSON.parse(localStorage.getItem('jmc-shopping-demo-v2'))||seed();if(!Array.isArray(local.shops)||!Array.isArray(local.requests))local=seed();local=cleanPreviewData(local);try{localStorage.setItem(key,JSON.stringify(local))}catch{}}catch{local=seed()}
 }
-let wantedExpanded=false;
+let wantedExpanded=false,loaded=false;
 let manageView='inbox',manageShopFilter='published',manageShopQuery='',inboxFilter='open',inboxQuery='';
 const enquirySubjects={application:'Council Application',shop_question:'Shop Question',concern:'Report a Concern',rules_claims:'Rules & Claims',other:'Other'};
 const enquiryStatuses={new:'New',in_progress:'In Progress',resolved:'Resolved'};
@@ -201,7 +201,7 @@ async function request(action,data={}){if(!live){
 async function load(){
  if(live){const r=await fetch(api+'state',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Marketplace is unavailable. Please retry.');state=await r.json();serverAccount=state.account;account=shoppingAccount(serverAccount)}
  else demoState();
- render()
+ loaded=true;render()
 }
 function itemIcon(i){const el=node('span','item-icon');el.setAttribute('aria-hidden','true');const id=i.icon_id||i.item_id||'';const local=Object.hasOwn(localIcons,id)?localIcons[id]:null;if(local){const sprite=node('span','item-sprite');sprite.style.backgroundPosition=(-local[0]*.75)+'px '+(-local[1]*.75)+'px';el.append(sprite)}else el.textContent=i.type==='service'?'⚒':'◇';return el}
 function itemName(i){return add(node('span','item-name'),itemIcon(i),node('span','',i.name))}
@@ -241,6 +241,7 @@ function render(){
  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});
  $('.search-panel').hidden=tab!=='browse';
  content.replaceChildren();
+ if(live&&!loaded){const loading=node('p','help-note','Loading Marketplace…');loading.setAttribute('role','status');content.append(loading);return}
  if(tab==='manage'){renderManage();return}
  if(tab==='browse'||tab==='mine'){
   let shops=state.shops.filter(s=>(!s.draft||owner(s)||account?.canManage)&&(tab!=='browse'||!s.draft)&&(tab!=='mine'||owner(s))&&(tab!=='browse'||category==='All'||shopCategories(s).includes(category)||category==='Services'&&s.items.some(i=>i.type==='service'))).map(s=>({s,...(tab!=='browse'?{ok:true,items:s.items}:matches(s))})).filter(x=>x.ok);
@@ -922,5 +923,9 @@ async function initialize(){
  }
  await load();
 }
-initialize().catch(e=>message(e.message,true));
+function startMarketplace(){
+ if(live)render();
+ initialize().catch(e=>{message(e.message,true);content.replaceChildren(empty('Marketplace Unavailable','Please try again in a moment.',btn('Retry',()=>{message('');startMarketplace()},'market-button primary')))});
+}
+startMarketplace();
 

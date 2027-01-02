@@ -546,3 +546,20 @@ assert.equal(cancelledLog.actor_id,OWNER);
 assert.equal(cancelledLog.changes.find(x=>x.field==='Details').after,modFixture.note);
 assert.ok(!(await call(null,null)).wanted.some(w=>w.id===cancelled.id));
 console.log('Wanted cancellation retains original wording after removal from public view');
+
+// QA: editor attribution and draft photo access after uploader loses permissions.
+const newAnn=(await call('council','council.announcement.save',{title:'QA attribution',body:'Original'})).shoppingAnnouncements.find(x=>x.title==='QA attribution');
+const editedAnn=(await call('owner','council.announcement.save',{id:newAnn.id,title:'QA attribution',body:'Updated',revision:newAnn.revision})).shoppingAnnouncements.find(x=>x.id===newAnn.id);
+const attributionOK=editedAnn.author_name==='Chrisable';
+users.xTimedOut={...users.x,timed_out:true};
+const lostAccess=await worker.fetch(new Request(root+'photo/'+hiddenPhoto,{headers:{Cookie:'jmc_session=xTimedOut'}}),env);
+const timeoutOK=lostAccess.status===404;
+const photoFormer='44444444-4444-4444-8444-444444444444';
+sql.prepare('INSERT INTO shop_photos(id,uploader,created) VALUES(?,?,?)').run(photoFormer,Y,Date.now());
+const priorStorage=env.SHOP_IMAGES;
+env.SHOP_IMAGES={async get(k){return k==='shops/'+photoFormer?{body:new Uint8Array([1,2,3])}:priorStorage.get(k)}};
+sql.prepare('UPDATE shops SET photos=? WHERE id=?').run(JSON.stringify([photoFormer]),hiddenDraft.id);
+const former=await worker.fetch(new Request(root+'photo/'+photoFormer,{headers:{Cookie:'jmc_session=y'}}),env);
+const formerOK=former.status===404;
+console.log('QA editor attribution:',editedAnn.author_name,'draft photo timed-out status:',lostAccess.status,'former uploader status:',former.status);
+assert.ok(attributionOK&&timeoutOK&&formerOK,'QA privacy / attribution regression');

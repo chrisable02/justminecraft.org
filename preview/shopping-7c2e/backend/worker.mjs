@@ -319,7 +319,7 @@ async function councilAction(env,a,b){
    operation=db(env,'UPDATE shopping_announcements SET removed=1,revision=revision+1,updated=?,mutation=? WHERE id=? AND revision=? AND removed=0',t,mutation,key,int(b.revision,1,1e9));activity='council.announcement_removed';
   }else{
    const title=text(b.title,120,1),body=text(b.body,5000,1);next={title,body};
-   if(b.id){operation=db(env,'UPDATE shopping_announcements SET title=?,body=?,updated=?,revision=revision+1,mutation=? WHERE id=? AND revision=? AND removed=0',title,body,t,mutation,key,int(b.revision,1,1e9));activity='council.announcement_edited'}
+   if(b.id){operation=db(env,'UPDATE shopping_announcements SET title=?,body=?,updated=?,author_name=?,revision=revision+1,mutation=? WHERE id=? AND revision=? AND removed=0',title,body,t,a.name,mutation,key,int(b.revision,1,1e9));activity='council.announcement_edited'}
    else{operation=db(env,'INSERT INTO shopping_announcements(id,title,body,author_name,created,updated,mutation) VALUES(?,?,?,?,?,?,?)',key,title,body,a.name,t,t,mutation);activity='council.announcement_created'}
   }
   const result=await env.SHOP_DB.batch([operation,audit(activity,key,guard,args),historyRecord(env,a,next?(previous?'Announcement Edited':'Announcement Published'):'Announcement Deleted',key,next?.title||previous?.title||'Announcement',false,[change('Title',previous?.title??null,next?.title??null),change('Announcement',previous?.body??null,next?.body??null)],t,guard,args)]);
@@ -456,7 +456,8 @@ async function getPhoto(env,a,k){
   else{
    const p=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',k);
    const privateShop=a?.canPost&&await first(env,`SELECT 1 AS ok FROM shops s,json_each(s.photos) p WHERE s.removed=0 AND s.archived=0 AND s.draft=1 AND p.value=? AND (?=1 OR ${ownership()}) LIMIT 1`,k,+a.canManageOthers,a.id,a.id);
-   check(privateShop||p&&p.uploader===a?.id,'Photo not found.',404)
+   const attachedDraft=await first(env,'SELECT 1 AS ok FROM shops s,json_each(s.photos) p WHERE s.removed=0 AND s.archived=0 AND s.draft=1 AND p.value=? LIMIT 1',k);
+   check(privateShop||!attachedDraft&&a?.canPost&&p&&p.uploader===a.id,'Photo not found.',404)
   }
  }
  const o=await env.SHOP_IMAGES.get('shops/'+k);check(o,'Photo not found.',404);

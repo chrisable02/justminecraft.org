@@ -73,3 +73,9 @@ assert.equal(index.get('flyncry'),'aabbccdd112244558899aabbccddeeff');
 assert.deepEqual(season.inSeason([{name:'FlyNCry'},{name:'NeverJoined'},{name:'FLYNCRY'}],index),[{name:'FlyNCry'},{name:'FLYNCRY'}]);
 assert.ok(!index.has('invalid'));
 console.log('Season 7 Stats filter excludes players who have not joined; case-insensitive matches: passed');
+
+const coownerSource=source.slice(source.indexOf('function coownerFields('),source.indexOf('async function importDiscordShopDrafts('));
+const makeCoowner=Function('node','field','btn','playerLabel',coownerSource+';return coownerFields')(node,()=>[node('label'),Object.assign(node('input'),{value:''})],(text,fn,cls)=>Object.assign(node('button',cls,text),{onclick:fn}),playerLabel);
+const coowner=makeCoowner({coowners:[{id:'b',name:'BaconBro_22'}]},()=> 'a');
+const chip=coowner.box.querySelector('.coowner-chip');assert.equal(chip.tagName,'span');assert.equal(chip.children[0].textContent,'BaconBro_22');const remove=chip.querySelector('.coowner-remove');assert.equal(remove.attrs['aria-label'],'Remove BaconBro_22');assert.ok(remove.innerHTML.includes('<svg'));remove.onclick();assert.deepEqual(coowner.ids(),[]);
+console.log('Co-owner pill and separate accessible remove button: passed');

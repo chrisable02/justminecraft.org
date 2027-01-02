@@ -96,7 +96,10 @@ html{overflow-y:scroll;scrollbar-gutter:stable}body{margin:0;background:#07100d;
 .item-sprite{display:block;flex-shrink:0;width:24px;height:24px;background-image:url('./item-catalog-26.4.webp?v=12');background-size:1152px 864px;image-rendering:pixelated}
 @media(max-width:520px){#market-dialog .picker-results{grid-template-columns:1fr}}
 #market-dialog .coowner-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#market-dialog .coowner-chip{min-height:30px;padding:5px 9px;font-size:12px;color:#d4f5ba;background:#20351c}
+#market-dialog .coowner-chip{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:40px;padding:5px 6px 5px 10px;border:1px solid #4a683c;border-radius:9px;font-size:13px;font-weight:700;color:#d4f5ba;background:#19291a}
+html body #market-dialog button.coowner-remove{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;min-height:30px;min-width:30px;padding:0;margin:0;background:transparent;border:1px solid transparent;border-radius:6px;color:#a9b9af;line-height:1;box-shadow:none}
+html body #market-dialog button.coowner-remove:hover{background:#432c26;border-color:#785048;color:#ffccc1}
+#market-dialog .coowner-remove svg{display:block;pointer-events:none}
 #market-dialog .coowner-results{display:grid;gap:5px}
 #market-dialog .coowner-results button{text-align:left}
 

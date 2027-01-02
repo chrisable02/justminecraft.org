@@ -109,7 +109,7 @@ function preservePageScroll(action){const left=window.scrollX,top=window.scrollY
 function setListExpanded(wrap,expanded){
   if(expanded&&!wrap.classList.contains("is-expanded")){
     const height=wrap.getBoundingClientRect().height;
-    if(height>0)wrap.style.setProperty("--stats-list-height",Math.ceil(height)+"px");
+    if(height>0)wrap.style.setProperty("--stats-list-height",height+"px");
   }
   wrap.classList.toggle("is-expanded",expanded);
   if(!expanded){wrap.style.removeProperty("--stats-list-height");wrap.scrollTop=0}

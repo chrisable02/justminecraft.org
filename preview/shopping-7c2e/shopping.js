@@ -62,6 +62,31 @@ function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{messag
 const shoppingAccount=a=>{if(!a)return null;const manage=!!a.canPost&&!!a.canManage&&(!a.isStaff||window.jmcStaffView===true);return {...a,canManage:manage,canManageOthers:manage&&!!a.canManageOthers}};
 // Imported draft owners are preview-only identities, not Discord account IDs.
 // Real owner binding is resolved by the server-side member lookup after deployment.
+// The public JMC directory contains Minecraft names and roles, not Discord IDs.
+ // In the local-only preview, use stable name-based placeholder IDs; the deployed
+ // Worker continues to resolve actual Discord identities through its protected endpoint.
+function previewDirectoryMembers(rows,existing=[]){
+ const result=new Map();
+ for(const member of rows||[]){
+  const name=String(member.minecraft_name||'').trim();
+  const roles=(member.roles||[]).map(r=>String(r.name||r).trim().toLowerCase().replace(/[\s_-]+/g,''));
+  if(!/^[a-z0-9_]{1,16}$/i.test(name)||!roles.includes('whitelisted')||roles.some(r=>['timeout','timedout'].includes(r)))continue;
+  const prior=existing.find(m=>m.name.toLowerCase()===name.toLowerCase());
+  result.set(name.toLowerCase(),prior||{id:'preview-import-'+name.toLowerCase(),name});
+ }
+ return [...result.values()];
+}
+async function findMembers(term){
+ if(live){
+  const response=await fetch(api+'members?q='+encodeURIComponent(term),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(12000)});
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Player lookup unavailable.');return data.members||[];
+ }
+ if(typeof window.jmcPublicMembers!=='function')throw Error('Player directory unavailable. Refresh and try again.');
+ const known=[...demoMembers,...local.shops.flatMap(s=>[{id:s.owner,name:s.owner_name},...(s.coowners||[])])].filter(m=>m.id&&m.name).sort((a,b)=>Number(/^\d{17,20}$/.test(b.id))-Number(/^\d{17,20}$/.test(a.id)));
+ const members=previewDirectoryMembers(await window.jmcPublicMembers(),known);
+ for(const m of members)if(!demoMembers.some(x=>x.id===m.id))demoMembers.push(m);
+ const q=normalized(term);return members.filter(m=>normalized(m.name).includes(q)).slice(0,30);
+}
 function seedDiscordShopDrafts(){
  for(const source of discordShopImports){
   const ownerId='preview-import-'+source.ownerName.toLowerCase();
@@ -423,7 +448,7 @@ function coownerFields(old,primary){
  box.append(node('legend','','Co-owners (Optional)'),node('p','muted','Co-owners can edit listings, confirm restocks and manage orders.'),selected,sw,results);
  function refresh(){chosen=chosen.filter(x=>x.id!==primary());selected.replaceChildren(...chosen.map(x=>{const b=btn('Remove '+x.name,()=>{chosen=chosen.filter(y=>y.id!==x.id);refresh();search()},'coowner-chip');b.textContent='';b.append(playerLabel(x.name,x.id),node('span','','×'));b.setAttribute('aria-label','Remove '+x.name);return b}));if(!chosen.length)selected.append(node('span','muted','No co-owners added.'));q.disabled=chosen.length>=10}
  function display(members){results.replaceChildren();const matches=members.filter(x=>x.id!==primary()&&!chosen.some(y=>y.id===x.id));for(const x of matches){const b=btn('',()=>{if(chosen.length>=10)return;chosen.push({id:x.id,name:x.name});q.value='';generation++;results.replaceChildren();refresh()});b.append(playerLabel(x.name,x.id));results.append(b)}if(!matches.length)results.append(node('span','muted','No eligible players found.'))}
- function search(){const token=++generation,term=q.value.trim();results.replaceChildren();if(term.length<2)return;if(!live){display(demoMembers.filter(x=>normalized(x.name).includes(normalized(term))));return}setTimeout(async()=>{if(token!==generation)return;try{const r=await fetch(api+'members?q='+encodeURIComponent(term),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(12000)}),d=await r.json();if(!r.ok)throw Error(d.error||'Player lookup unavailable.');if(token===generation)display(d.members)}catch(e){if(token===generation)results.replaceChildren(node('p','error',e.message))}},350)}
+ function search(){const token=++generation,term=q.value.trim();results.replaceChildren();if(term.length<2)return;setTimeout(async()=>{if(token!==generation)return;try{const members=await findMembers(term);if(token===generation)display(members)}catch(e){if(token===generation)results.replaceChildren(node('p','error',e.message))}},350)}
  q.oninput=search;refresh();return {box,refresh,ids:()=>chosen.filter(x=>x.id!==primary()).map(x=>x.id)};
 }
 async function importDiscordShopDrafts(){
@@ -458,7 +483,7 @@ function chooseOwner(shop){
  if(shop)f.append(node('p','','Current owner: '+shop.owner_name+'. The new owner will manage the shop. The previous owner will lose access unless added as a co-owner.'));
  f.append(sw,results,selection);
  function display(members){results.replaceChildren();for(const m of members.filter(m=>m.id!==shop?.owner)){results.append(add(btn('',()=>{chosen=m;selection.replaceChildren(node('span','','Selected: '),playerLabel(m.name,m.id));results.replaceChildren();q.value='';generation++;f.querySelector('button[type=submit]').disabled=false}),playerLabel(m.name,m.id),m.username?node('span','',' (@'+m.username+')'):null))}if(!results.children.length)results.append(node('p','muted','No matching players.'))}
- q.oninput=()=>{const g=++generation,term=q.value.trim();chosen=null;selection.textContent='No player selected';f.querySelector('button[type=submit]').disabled=true;results.replaceChildren();if(term.length<2)return;if(!live){display(demoMembers.filter(x=>normalized(x.name).includes(normalized(term))));return}setTimeout(async()=>{if(g!==generation)return;try{const r=await fetch(api+'members?q='+encodeURIComponent(term),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(12000)}),d=await r.json();if(!r.ok)throw Error(d.error||'Player lookup unavailable.');if(g===generation)display(d.members)}catch(e){if(g===generation)results.replaceChildren(node('p','error',e.message))}},350)};
+ q.oninput=()=>{const g=++generation,term=q.value.trim();chosen=null;selection.textContent='No player selected';f.querySelector('button[type=submit]').disabled=true;results.replaceChildren();if(term.length<2)return;setTimeout(async()=>{if(g!==generation)return;try{const members=await findMembers(term);if(g===generation)display(members)}catch(e){if(g===generation)results.replaceChildren(node('p','error',e.message))}},350)};
  formActions(f,submitLabel,()=>{if(!chosen)throw Error('Choose a player.');if(shop)return mutate('shop.transfer',{id:shop.id,revision:shop.revision,owner_id:chosen.id},'Shop owner changed.');editShop(undefined,chosen)});f.querySelector('button[type=submit]').disabled=true;body.append(f)
 }
 function shopSection(title,...children){const box=node('fieldset','shop-form-section');return add(box,node('legend','',title),...children)}
@@ -518,6 +543,11 @@ async function initialize(){
    if(d.authenticated&&u?.in_jmc_discord===true&&!u.pending&&!u.timed_out&&!r.includes('timeout')&&!r.includes('timedout')){
     previewIdentity={id:u.id,name:u.minecraft_username||u.minecraft_name||u.nickname||u.username,canPost:r.includes('whitelisted'),isStaff:r.some(x=>['admin','moderator','helper'].includes(x)),canManageOthers:(u.id==='439974580665188363'&&r.includes('admin'))||(u.id==='617270029892845568'&&(u.roles||[]).some(x=>(x.name||x)==='Shopping Council')),canManage:r.includes('whitelisted')&&((u.roles||[]).some(x=>(x.name||x)==='Shopping Council')||(u.id==='439974580665188363'&&r.includes('admin')))};
     demoMembers.push({id:previewIdentity.id,name:previewIdentity.name});
+    // Reconcile local draft/ownership aliases when the named player signs in.
+    const alias='preview-import-'+String(previewIdentity.name).toLowerCase();
+    let reconciled=false;
+    for(const s of local.shops){if(s.owner===alias){s.owner=previewIdentity.id;reconciled=true}for(const c of s.coowners||[])if(c.id===alias){c.id=previewIdentity.id;reconciled=true}}
+    if(reconciled)save();
     if(previewIdentity.canManageOthers)seedDiscordShopDrafts();
    }
   }catch{}

@@ -50,3 +50,10 @@ assert.equal(playerLabel('Chrisable','439974580665188363').children[0].actualSiz
 assert.equal(playerLabel('Unknown Player','N/A').children[0].actualName,undefined);
 assert.ok(!source.includes('QA_ROLE'));
 console.log('Clean launch, legacy test data cleanup, preservation of real drafts and records, shared player head renderer: passed');
+
+const directorySource=source.slice(source.indexOf('function previewDirectoryMembers('),source.indexOf('async function findMembers('));
+const directory=Function(directorySource+';return previewDirectoryMembers')();
+const eligible=directory([{minecraft_name:'FlyNCry',roles:[{name:'Whitelisted'}]},{minecraft_name:'Rapa81',roles:['Whitelisted']},{minecraft_name:'NotWhitelisted',roles:['Member']},{minecraft_name:'Restricted',roles:['Whitelisted','Timed Out']},{minecraft_name:'bad name',roles:['Whitelisted']}],[{id:'existing',name:'Rapa81'}]);
+assert.deepEqual(eligible,[{id:'preview-import-flyncry',name:'FlyNCry'},{id:'existing',name:'Rapa81'}]);
+assert.ok(source.includes('await findMembers(term)'));
+console.log('Preview directory eligibility, stable identities, existing owner preservation: passed');

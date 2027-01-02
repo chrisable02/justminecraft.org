@@ -221,6 +221,7 @@ if(menu){
  let pendingNotification=false;try{const t=Number(sessionStorage.getItem(notificationIntentKey));pendingNotification=t>0&&Date.now()-t>=0&&Date.now()-t<600000;sessionStorage.removeItem(notificationIntentKey)}catch{}
  if(notificationHash()){openNotificationLink()}else if(pendingNotification){openNotifications()}
 
+ if(document.body.classList.contains('jmc-home-preview')){
  const mini=accountSwitch('jmcMiniMeSwitch','Mini Me');
  const syncMini=()=>{
   let on=false;try{on=localStorage.getItem('jmc-mascot-visible')==='yes'}catch{}
@@ -233,6 +234,7 @@ if(menu){
   syncMini();window.dispatchEvent(new Event('jmc:mini-change'));
  });
  window.addEventListener('storage',syncMini);window.addEventListener('pageshow',syncMini);syncMini();
+ }
 }
 if(eligible&&menu){
  ({control,track,knob}=accountSwitch('jmcStaffViewSwitch','Staff view'));

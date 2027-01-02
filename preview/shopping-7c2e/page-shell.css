@@ -50,12 +50,6 @@ html body.jmc-info-preview #info .info-reference {min-width:0}
     position:static!important;max-height:none;overflow:visible;border-right:0!important;
     border-bottom:1px solid #ffffff1c;padding:0 0 13px!important;margin:0 0 20px!important;
   }
-  html body.jmc-rules-preview .rules-index-links,
-  html body.jmc-info-preview #info .info-jump-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}
-}
-@media(max-width:380px) {
-  html body.jmc-rules-preview .rules-index-links,
-  html body.jmc-info-preview #info .info-jump-links {grid-template-columns:minmax(0,1fr)}
 }
 /* Homepage's cinematic hero and the deliberately compact Albert error page retain their own composition. */
 

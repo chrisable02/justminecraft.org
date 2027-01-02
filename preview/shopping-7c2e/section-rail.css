@@ -2,15 +2,15 @@
 body.jmc-visual-preview .jmc-rail-layout{display:grid;grid-template-columns:minmax(0,var(--jmc-rail-width,216px)) minmax(0,1fr);gap:var(--jmc-rail-gap,clamp(24px,3vw,44px));align-items:start;width:var(--jmc-shell-width,min(1600px,calc(100% - 40px)));margin-inline:auto;max-width:none}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail-content{min-width:0;width:100%;container-type:inline-size}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail{position:sticky;top:100px;align-self:start;min-width:0;max-height:calc(100dvh - 116px);overflow:auto;overscroll-behavior:contain;padding:7px 18px 14px 0;border-right:1px solid #ffffff1c;scrollbar-width:thin}
-body.jmc-visual-preview .jmc-rail .jmc-rail-title{display:block;margin:0 0 10px;padding:0;font:700 12px/1.4 Inter,system-ui,sans-serif;color:#b0c1b5;text-transform:uppercase;letter-spacing:.07em}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;counter-reset:railitem;margin:0!important;padding:0!important;border:0!important;overflow:visible!important;align-items:stretch!important}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>:is(a,button){counter-increment:railitem;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;min-height:44px!important;padding:9px 8px!important;margin:0!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;transform:none!important;color:#b7c6bc!important;text-align:left!important;font:650 14px/1.4 Inter,system-ui,sans-serif!important;white-space:normal!important;text-decoration:none!important;cursor:pointer!important}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>:is(a,button)::before{content:counter(railitem,decimal-leading-zero);flex:0 0 24px;color:#9daaa1;font:700 11px/1.3 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>:is(a,button):is(.active,.on,[aria-current],[aria-pressed=true]){background:#8bea3510!important;color:#a4ed57!important;font-weight:800!important}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>:is(a,button):is(.active,.on,[aria-current],[aria-pressed=true])::before{color:#a4ed57}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>:is(a,button):hover{color:#c4ff70!important;background:#8bea3510!important}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>:is(a,button):focus-visible{outline:2px solid #a4ed57!important;outline-offset:-2px}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links>[hidden],body.jmc-visual-preview .jmc-rail [hidden]{display:none!important;counter-increment:none!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-title{display:block;margin:0 0 10px!important;padding:0!important;font:700 12px/1.4 Inter,system-ui,sans-serif!important;color:#b0c1b5!important;text-transform:uppercase!important;letter-spacing:.07em!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:3px!important;counter-reset:railitem;margin:0!important;padding:0!important;border:0!important;overflow:visible!important;align-items:stretch!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>:is(a,button){counter-increment:railitem;box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;min-height:44px!important;max-width:none!important;grid-column:auto!important;padding:9px 8px!important;margin:0!important;background:transparent!important;border:0!important;border-radius:8px!important;box-shadow:none!important;transform:none!important;color:#b7c6bc!important;text-align:left!important;font:650 14px/1.4 Inter,system-ui,sans-serif!important;white-space:normal!important;text-decoration:none!important;cursor:pointer!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>:is(a,button)::before{content:counter(railitem,decimal-leading-zero);flex:0 0 24px;color:#9daaa1!important;font:700 11px/1.3 Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums;margin:0!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>:is(a,button):is(.active,.on,[aria-current],[aria-pressed=true]){background:#8bea3510!important;color:#a4ed57!important;font-weight:800!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>:is(a,button):is(.active,.on,[aria-current],[aria-pressed=true])::before{color:#a4ed57!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>:is(a,button):hover{color:#c4ff70!important;background:#8bea3510!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>:is(a,button):focus-visible{outline:2px solid #a4ed57!important;outline-offset:-2px}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links>[hidden],body.jmc-visual-preview .jmc-rail [hidden]{display:none!important;counter-increment:none!important}
 body.jmc-visual-preview .jmc-rail-note{margin:18px 0 0;padding:17px 8px 0;border-top:1px solid #ffffff1c;font:400 13px/1.55 Inter,system-ui,sans-serif;color:#a9b9af;overflow-wrap:anywhere}
 body.jmc-visual-preview .jmc-rail-note strong{display:block;margin-bottom:5px;color:#edf4ec;font-weight:750;font-size:13px}
 body.jmc-visual-preview .jmc-rail-note a{display:inline-block;color:#a4ed57;font-weight:700;text-decoration:none;margin-top:8px}
@@ -18,6 +18,9 @@ body.jmc-visual-preview .jmc-rail-note a:hover{text-decoration:underline}
 body.jmc-visual-preview .jmc-rail-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end;margin-bottom:18px}
 body.jmc-visual-preview .jmc-rail-actions:has(>[hidden]:only-child),body.jmc-visual-preview .jmc-rail-actions:not(:has(>:not([hidden]))){display:none}
 body.jmc-visual-preview .jmc-rail-content [data-jmc-section]{scroll-margin-top:102px}
+/* The two handbook pages use the same rail markup, without changing their content layout. */
+html body.jmc-visual-preview :is(#info,main) :is(.info-jump,.rules-index).jmc-rail{display:block;position:sticky;top:100px;align-self:start;min-width:0;max-height:calc(100dvh - 116px);overflow:auto;overscroll-behavior:contain;padding:7px 18px 14px 0;margin:0;gap:normal;border-right:1px solid #ffffff1c;scrollbar-width:thin}
+@media(max-width:900px){html body.jmc-visual-preview :is(#info,main) :is(.info-jump,.rules-index).jmc-rail{position:static;max-height:none;overflow:visible;border-right:0;border-bottom:1px solid #ffffff1c;padding:0 0 13px;margin:0 0 20px}}
 /* Wide data views keep their content column as generous as possible. */
 html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout{width:var(--jmc-shell-width,min(1600px,calc(100% - 40px)));grid-template-columns:minmax(0,var(--jmc-rail-width,216px)) minmax(0,1fr)}
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content>.card{padding:24px 0 28px;margin:0;min-width:0}
@@ -45,14 +48,17 @@ html body.jmc-visual-preview #app .mgrNav a:hover,html body.jmc-visual-preview .
 @media(max-width:900px){
 body.jmc-visual-preview .jmc-rail-layout,html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout{display:block;width:var(--jmc-shell-width,calc(100% - 28px))}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail{position:static;max-height:none;overflow:visible;border-right:0;border-bottom:1px solid #ffffff1c;padding:0 0 13px;margin-bottom:20px}
-body.jmc-visual-preview .jmc-rail .jmc-rail-links{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px 8px!important}
+html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px 8px!important}
 body.jmc-visual-preview .jmc-rail-note{display:none}
 body.jmc-visual-preview .jmc-world-rail{padding-top:30px}
 }
-@media(max-width:370px){body.jmc-visual-preview .jmc-rail .jmc-rail-links{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:370px){html body.jmc-visual-preview :is(main,#staffMain,#info) .jmc-rail .jmc-rail-links{grid-template-columns:minmax(0,1fr)!important}}
 
 /* Preserve the established flat leaderboard sections after wrapping their content. */
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content>.card{border:0;border-top:1px solid var(--preview-divider);border-radius:0;background:transparent;box-shadow:none}
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content .overall-table th{font-size:12px;padding:9px 3px;overflow-wrap:normal;word-break:normal}
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content .overall-table th button{padding-inline:0;overflow-wrap:normal}
 @container(max-width:560px){html body.jmc-stats-preview #jmc-stats .jmc-rail-content .overall-table th{font-size:10px;overflow-wrap:anywhere}}
+
+/* Same opening space below each hero; leave the page-specific bottom spacing intact. */
+html body.jmc-visual-preview main > .jmc-page-intro + :is(.section,.jmc-rail-layout):has(.jmc-rail){padding-top:30px!important;margin-top:0!important}

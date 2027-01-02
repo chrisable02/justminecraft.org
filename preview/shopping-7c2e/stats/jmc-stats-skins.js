@@ -188,12 +188,12 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=
 }
 window.jmcStatsSkin=function(canvas,player,position,choice=0){
  const seed=0;
- draw(canvas,sampleSkin(seed),position,choice);
+ draw(canvas,sampleSkin(seed),position,choice,false,true);
  const request=Symbol();canvas.jmcRequest=request;
  async function paint(retry){
  const skin=await skinFor(player);
  if(canvas.jmcRequest!==request)return;
- if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else{canvas.setAttribute('aria-label','Skin unavailable; showing a placeholder');if(retry)setTimeout(()=>{if(canvas.isConnected&&canvas.jmcRequest===request)paint(false)},12500)}
+ if(skin){draw(canvas,skin,position,choice,false,true);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else{canvas.setAttribute('aria-label','Skin unavailable; showing a placeholder');if(retry)setTimeout(()=>{if(canvas.isConnected&&canvas.jmcRequest===request)paint(false)},12500)}
  }
  paint(true);
 };

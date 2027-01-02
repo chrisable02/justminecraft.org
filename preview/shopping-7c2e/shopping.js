@@ -590,11 +590,11 @@ function wantedSection(mine){
   const card=node('article','wanted-row'),details=add(node('div','wanted-detail'),itemName(w),node('small','muted',(w.kind==='service'?'Service':quantityLabel(w.quantity,w.quantity_unit))+' · '+(w.price? paymentText(w.price,w.currency_id):'Negotiable')),playerLabel(w.requester_name,w.requester));
   if(w.note)details.append(node('p','wanted-note',w.note));
   if(open)details.append(node('small','muted','Expires '+dateLabel(w.expires)));else details.append(node('small','muted',status));
-  if(w.mine&&open&&w.offers?.length)details.append(add(node('small','wanted-offers market-owners'),node('span','','Can help:'),...w.offers.map(o=>playerLabel(o.account_name,o.account_id)),node('span','','· Arrange the trade in-game.')));
+  if(w.mine&&open&&w.offers?.length)details.append(add(node('small','wanted-offers market-owners'),node('span','','Interested:'),...w.offers.map(o=>playerLabel(o.account_name,o.account_id)),node('span','','· Arrange the trade in-game.')));
   const actions=node('div','wanted-actions');
   if(account?.canPost&&open){
    if(w.mine){actions.append(btn('Mark Fulfilled',()=>mutate('wanted.close',{id:w.id,status:'fulfilled'},'Request marked fulfilled.')),btn('Cancel',()=>mutate('wanted.close',{id:w.id,status:'cancelled'},'Request cancelled.')))}
-   else{const offered=w.offers?.some(o=>o.mine);actions.append(btn(offered?'Withdraw Offer':'I Can Help',()=>mutate('wanted.offer',{id:w.id,enabled:!offered},offered?'Offer withdrawn.':'Offer sent. Arrange the trade with '+w.requester_name+' in-game.')))}
+   else{const offered=w.offers?.some(o=>o.mine);actions.append(btn(offered?'Withdraw Interest':'Interested',()=>mutate('wanted.offer',{id:w.id,enabled:!offered},offered?'Interest withdrawn.':'Interest registered. Arrange the trade with '+w.requester_name+' in-game.')))}
   }
   rows.append(add(card,details,actions));
  }

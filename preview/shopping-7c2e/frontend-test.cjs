@@ -81,3 +81,5 @@ const chip=coowner.box.querySelector('.coowner-chip');assert.equal(chip.tagName,
 console.log('Co-owner pill and separate accessible remove button: passed');
 
 assert.ok(source.includes('actions.insertBefore(del,actions.children[1])'));assert.ok(!source.includes('actions.prepend(del)'));console.log('Cancel precedes Delete Draft; Save and Publish stay last: passed');
+
+const marketplacePage=readFileSync(__dirname+'/shopping/index.html','utf8');assert.ok(marketplacePage.includes('<h1>Marketplace</h1>'));assert.ok(marketplacePage.includes('JMC Economy'));assert.ok(marketplacePage.includes('Season 1 Shopping District'));assert.equal(marketplacePage.split('>Marketplace</a>').length,3);console.log('Marketplace branding preserves Shopping District identity: passed');

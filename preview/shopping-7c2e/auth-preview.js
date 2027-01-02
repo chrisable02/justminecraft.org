@@ -180,7 +180,7 @@ if(menu){
    if(!events.length)append('p','No upcoming events you have RSVP’d to.');
    for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
   }
-  append('h3','Shopping');toggle('shop-updates','Shop Updates');append('p','Out of stock reports, custom or bulk orders, and activity status changes for shops you own or co-own. Each owner chooses their own preferences.');toggle('restock-updates','Restock Alerts');append('p','When an item you reported out of stock is restocked.');if(window.jmcShoppingLive!==true)append('p','Preview settings only. No real notifications are sent.','notificationDate');
+  append('h3','Marketplace');toggle('shop-updates','Shop Updates');append('p','Out of stock reports, custom or bulk orders, and activity status changes for shops you own or co-own. Each owner chooses their own preferences.');toggle('restock-updates','Restock Alerts');append('p','When an item you reported out of stock is restocked.');if(window.jmcShoppingLive!==true)append('p','Preview settings only. No real notifications are sent.','notificationDate');
   if(targets.size){const off=append('button','Turn Off All Notifications','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
   append('p','You can turn notifications off at any time.','notificationDate');
  }

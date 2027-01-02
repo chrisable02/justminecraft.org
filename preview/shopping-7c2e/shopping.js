@@ -196,7 +196,7 @@ async function request(action,data={}){if(!live){
  const json=await result.json();if(!result.ok)throw Error(json.error||'Request failed.');state=json;serverAccount=state.account;account=shoppingAccount(serverAccount);return state;
 }
 async function load(){
- if(live){const r=await fetch(api+'state',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Shopping is unavailable. Please retry.');state=await r.json();serverAccount=state.account;account=shoppingAccount(serverAccount)}
+ if(live){const r=await fetch(api+'state',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Marketplace is unavailable. Please retry.');state=await r.json();serverAccount=state.account;account=shoppingAccount(serverAccount)}
  else demoState();
  render()
 }
@@ -325,7 +325,7 @@ function showCouncilAnnouncements(postId){
 function councilPanel(){
  const wrap=node('section','council-panel'),rules=state.shoppingRules||{body:'',revision:0},announcements=state.shoppingAnnouncements||[];
  wrap.append(section('Shopping Council','',btn('New Announcement',()=>editAnnouncement(),'market-button primary')));
- wrap.append(node('p','muted','Manage Shopping District rules, announcements and shop activity. These controls apply only to Shopping.'));
+ wrap.append(node('p','muted','Manage Shopping District rules, announcements and shop activity. These controls apply only to the Marketplace.'));
  const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),btn('Edit Rules',()=>editRules(),'market-button')),councilRuleContent(rules));
  wrap.append(rulesBox);
  const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'post':'posts')));

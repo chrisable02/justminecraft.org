@@ -511,7 +511,16 @@ const applicationQueue=(a,kind)=>kind==='event-team'?!!a?.canManageEventApplicat
 const applicationColumns='id,kind,applicant_name,message,availability,status,created,updated,reviewer_name,reply,revision';
 async function applicationsRoute(request,env,a,route,url){
  const access=applicationAccess(a);
- if(request.method==='GET'&&route==='applications/access')return json(access);
+ if(request.method==='GET'&&route==='applications/access'){
+  // Counts contain no application text or applicant data, and only the caller's authorized queues.
+  const kinds=applicationKinds.filter(kind=>applicationQueue(a,kind));
+  const counts=Object.fromEntries(kinds.map(kind=>[kind,0]));
+  if(kinds.length){
+   const rows=await all(env,"SELECT kind,COUNT(*) AS n FROM community_applications WHERE status IN ('new','in_review') AND kind IN ("+kinds.map(()=>"?").join(",")+") GROUP BY kind",...kinds);
+   for(const row of rows)if(Object.hasOwn(counts,row.kind))counts[row.kind]=Number(row.n);
+  }
+  return json({...access,counts});
+ }
  requireAccount(a);
  if(request.method==='GET'&&route==='applications/mine'){
   requirePost(a);
@@ -536,9 +545,9 @@ async function applicationsRoute(request,env,a,route,url){
   check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
   const kind=option(b.kind,applicationKinds),t=now();
   if(route==='applications/submit'){
-   requirePost(a);const message=text(b.message,2000,20),availability=text(b.availability,500);
+   requirePost(a);const message=text(b.message,2000,20);
    const key=crypto.randomUUID();
-   const result=await run(env,"INSERT OR IGNORE INTO community_applications(id,kind,applicant_id,applicant_name,message,availability,created,updated) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_applications WHERE applicant_id=? AND created>?)<3",key,kind,a.id,a.name,message,availability,t,t,a.id,t-86400000);
+   const result=await run(env,"INSERT OR IGNORE INTO community_applications(id,kind,applicant_id,applicant_name,message,created,updated) SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_applications WHERE applicant_id=? AND created>?)<3",key,kind,a.id,a.name,message,t,t,a.id,t-86400000);
    if(!result.meta.changes){
     const existing=await first(env,"SELECT 1 AS ok FROM community_applications WHERE applicant_id=? AND kind=? AND status<>'closed'",a.id,kind);
     check(!existing,'You already have an open application for this team.',409);

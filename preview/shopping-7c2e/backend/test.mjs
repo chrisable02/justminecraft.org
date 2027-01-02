@@ -621,20 +621,31 @@ for(const who of ['a','c','council','eventTeam','owner','eventTimeout','eventSpo
  const a=await application(who,'access');
  assert.equal(a.staffAdmin,['c','owner'].includes(who));assert.equal(a.eventTeamAdmin,['eventTeam','owner'].includes(who));
 }
-const input={message:'I would like to help the community and contribute to improving JMC.',availability:'Weekends',applicant_id:OWNER,applicant_name:'Forgery'};
+const input={message:'I would like to help the community and contribute to improving JMC.',applicant_id:OWNER,applicant_name:'Forgery'};
 await application(null,'submit',{kind:'staff',...input},401);
 await application('timeout','submit',{kind:'staff',...input},403);
 await application('a','submit',{kind:'staff',message:'Short'},400);
 await application('a','submit',{kind:'staff',...input},403,'https://example.com');
 const staffApp=await application('a','submit',{kind:'staff',...input},201);
 const guideApp=await application('a','submit',{kind:'guide',...input},201);
-const eventApp=await application('a','submit',{kind:'event-team',...input},201);
+// Older clients may supply an availability field; it is ignored for all new submissions.
+const oldClientInput={...input,availability:'Do not save this obsolete answer'};
+const eventApp=await application('a','submit',{kind:'event-team',...oldClientInput},201);
+assert.equal((await application('a','mine')).applications.find(x=>x.id===eventApp.id).availability,'');
+// Existing availability must remain readable; no destructive migration.
+sql.prepare('UPDATE community_applications SET availability=? WHERE id=?').run('Weekends',staffApp.id);
+assert.equal((await application('c','inbox?kind=staff')).applications[0].availability,'Weekends');
 await application('a','submit',{kind:'staff',...input},409);
 assert.equal((await application('a','mine')).applications.length,3);
 assert.equal((await application('b','mine')).applications.length,0);
 assert.equal((await application('c','inbox?kind=staff')).applications[0].applicant_name,'Shop Owner');
 assert.equal((await application('c','inbox?kind=guide')).applications[0].id,guideApp.id);
 assert.equal((await application('eventTeam','inbox?kind=event-team')).applications[0].id,eventApp.id);
+assert.deepEqual((await application('c','access')).counts,{staff:1,guide:1});
+assert.deepEqual((await application('eventTeam','access')).counts,{'event-team':1});
+assert.deepEqual((await application('owner','access')).counts,{staff:1,guide:1,'event-team':1});
+for(const who of ['a','council','eventTimeout','eventSpoof',null])assert.deepEqual((await application(who,'access')).counts,{});
+
 for(const kind of ['staff','guide','event-team']){
  for(const who of ['a','council','eventTimeout','eventSpoof'])await application(who,'inbox?kind='+kind,undefined,403);
  await application(null,'inbox?kind='+kind,undefined,401);
@@ -649,6 +660,8 @@ await application('eventTeam','review',{kind:'event-team',id:eventApp.id,revisio
 assert.equal((await application('a','mine')).applications.find(x=>x.id===eventApp.id).reply,'Thanks for applying.');
 await application('owner','review',{kind:'event-team',id:eventApp.id,revision:2,status:'closed',reply:'Reviewed.'});
 assert.equal((await application('eventTeam','inbox?kind=event-team')).applications.length,0);
+assert.deepEqual((await application('eventTeam','access')).counts,{'event-team':0});
+assert.deepEqual((await application('c','access')).counts,{staff:1,guide:1});
 assert.equal((await application('eventTeam','inbox?kind=event-team&status=closed')).applications[0].status,'closed');
 await application('a','submit',{kind:'event-team',...input},429);
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n,beforeQueries);

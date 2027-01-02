@@ -27,7 +27,8 @@
   const loadAccess=(retry=false)=>{
     if(retry)accessPromise=null;
     if(!accessPromise)accessPromise=request('access').then(a=>{
-      const x={canApply:a.canApply===true,staffAdmin:a.staffAdmin===true,eventTeamAdmin:a.eventTeamAdmin===true};
+      const counts={};for(const k of ['staff','guide','event-team'])if(Number.isSafeInteger(a.counts?.[k])&&a.counts[k]>=0)counts[k]=a.counts[k];
+      const x={canApply:a.canApply===true,staffAdmin:a.staffAdmin===true,eventTeamAdmin:a.eventTeamAdmin===true,counts};
       window.jmcApplicationAccess=x;document.dispatchEvent(new CustomEvent('jmc:application-access',{detail:x}));return x;
     }).catch(e=>{accessPromise=null;throw e});
     return accessPromise;
@@ -58,12 +59,11 @@
     const form=node('form','jmc-app-form');
     const message=node('textarea');message.required=true;message.minLength=20;message.maxLength=2000;message.rows=7;
     message.placeholder='Tell us about your interest and relevant experience';
-    const availability=node('textarea');availability.maxLength=500;availability.rows=2;availability.placeholder='When are you usually available?';
     const error=status('');const actions=node('div','jmc-app-actions');const submit=button('Submit Application',true);submit.type='submit';
-    actions.append(cancel,submit);form.append(wrap('Application',message),wrap('Availability (Optional)',availability),error,actions);
+    actions.append(cancel,submit);form.append(wrap('Application',message),error,actions);
     const history=node('section','jmc-app-history');
     dialog.replaceChildren(renderHeading(kind),intro,privacy,form,history);
-    if(previewOnly){submit.disabled=true;message.disabled=true;availability.disabled=true;error.textContent='Applications are not enabled on this preview yet.';return}
+    if(previewOnly){submit.disabled=true;message.disabled=true;error.textContent='Applications are not enabled on this preview yet.';return}
     request('mine').then(r=>{
       if(!history.isConnected)return;
       const mine=(r.applications||[]).filter(x=>x.kind===kind);
@@ -75,12 +75,12 @@
         if(x.reply)row.append(node('p','',x.reply));
         history.append(row);
       }
-      if(mine.some(x=>x.status!=='closed')){submit.disabled=true;message.disabled=true;availability.disabled=true;error.textContent='You already have an open application for this team.'}
+      if(mine.some(x=>x.status!=='closed')){submit.disabled=true;message.disabled=true;error.textContent='You already have an open application for this team.'}
     }).catch(()=>{});
     form.addEventListener('submit',async e=>{
       e.preventDefault();if(busy)return;
       busy=true;submit.disabled=true;cancel.disabled=true;error.textContent='';
-      try{await request('submit',{kind,message:message.value,availability:availability.value});
+      try{await request('submit',{kind,message:message.value});
         form.remove();history.replaceChildren(status('Application submitted. You can check its status here later.'));
       }catch(e){error.textContent=e.message;error.className='jmc-app-error';error.setAttribute('role','alert');submit.disabled=false}
       finally{busy=false;cancel.disabled=false;if(!form.isConnected)dialog.append(cancel)}
@@ -109,7 +109,8 @@
       f.append(wrap('Status',select),wrap('Reply (Optional)',reply),output,save);details.append(summary,f);card.append(details);
       f.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;output.textContent='';try{
         await request('review',{id:x.id,kind:x.kind,revision:x.revision,status:select.value,reply:reply.value});
-        cursor=null;load(false);
+        document.dispatchEvent(new CustomEvent('jmc:application-review-saved',{detail:{kind:x.kind}}));
+        loadAccess(true).catch(()=>{});cursor=null;load(false);
       }catch(e){output.textContent=e.message;output.className='jmc-app-error';save.disabled=false}});
       return card;
     }
@@ -141,6 +142,8 @@
     if(b){e.preventDefault();openApplication(b.dataset.jmcApply,b)}
   });
   document.addEventListener('jmc:events-rendered',scan);
-  const init=()=>{scan();if(document.querySelector('#eventsRoot'))loadAccess().catch(()=>{});};
+  document.addEventListener('jmc:staff-authorized',()=>{loadAccess(true).catch(()=>{});scan()});
+  document.addEventListener('jmc:staff-clear',()=>{accessPromise=null;window.jmcApplicationAccess=undefined});
+  const init=()=>{scan();if(document.querySelector('#eventsRoot')||document.querySelector('[data-jmc-applications-inbox="staff"]'))loadAccess().catch(()=>{});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

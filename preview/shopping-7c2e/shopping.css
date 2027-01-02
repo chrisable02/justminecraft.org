@@ -469,3 +469,48 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
  #market-dialog .shop-detail-catalog .detail-item button{grid-column:1/-1;justify-self:end;width:auto;min-width:132px}
  #market-dialog .shop-detail-catalog .detail-item .price{padding-left:0;text-align:right;font-size:12px;max-width:120px}
 }
+
+/* Council workspace: clear sections, compact lists and private player enquiries. */
+.market #contact-council{margin-left:auto}
+.market .manage-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin:10px 0 18px}
+.market .manage-heading p{margin:5px 0 0}
+.market .manage-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 20px}
+.market .manage-nav-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:45px;min-width:0;cursor:pointer;font:inherit;font-size:14px;font-weight:750;color:#b7c6bc;border:1px solid var(--line);border-radius:10px;background:#ffffff07;padding:10px 12px;text-align:center}
+.market .manage-nav-button:hover,.market .manage-nav-button.active{border-color:#8bea3570;color:#c4ff70;background:#8bea3515}
+.market .manage-nav-button.active{box-shadow:inset 0 -2px #8bea35}
+.market .manage-count{font-size:12px;background:#8bea35;color:#102006;border-radius:6px;padding:1px 7px;font-weight:800}
+.market .manage-workspace{min-width:0;padding:22px;border:1px solid var(--line);border-radius:var(--jmc-card-radius,18px);background:#ffffff04;min-height:240px}
+.market .manage-workspace>.section-head,.market .manage-workspace .council-panel>.section-head:first-child{margin:0 0 8px}
+.market .manage-workspace>.section-head h2{font-size:23px}
+.market .manage-workspace>.muted{margin:0 0 18px}
+.market .manage-workspace .council-panel{margin-bottom:0}
+.market .manage-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin:16px 0}
+.market .manage-filters label{display:grid;gap:5px;min-width:0;color:#bac7bf;font-size:13px;font-weight:650}
+.market .manage-filters :is(input,select){min-width:0;width:100%;background:#08130d;color:#eef6eb;border:1px solid #365143;border-radius:9px;padding:10px 12px;min-height:42px;font:inherit}
+.market .manage-shop-list,.market .enquiry-list{display:grid;gap:9px}
+.market .manage-shop-row{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(0,370px);gap:16px;align-items:center;min-width:0;padding:13px;background:#0d1812;border:1px solid var(--line);border-radius:12px}
+.market .manage-shop-thumb{width:100%;aspect-ratio:4/3;border-radius:7px;object-fit:cover}
+.market .manage-shop-placeholder{display:grid;place-items:center;background:#172a1e;border:1px solid var(--line)}
+.market .manage-shop-info,.market .enquiry-row-info{min-width:0}
+.market .manage-shop-title,.market .enquiry-row-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:5px}
+.market .manage-shop-title h3,.market .enquiry-row-title h3{font-size:17px;overflow-wrap:anywhere}
+.market .manage-shop-info .market-owners{margin-bottom:4px}
+.market .manage-shop-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.market .manage-shop-actions .market-button{font-size:12px;padding:7px 10px;min-height:34px}
+.market .manage-overview-tile{display:grid;gap:4px;width:fit-content;max-width:100%;padding:16px 22px;border:1px solid var(--line);background:#0d1812;border-radius:10px;color:#b7c6bc}
+.market .manage-overview-tile strong{color:#c4ff70;font-size:25px}
+.market .enquiry-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;background:#0d1812;border:1px solid var(--line);border-radius:12px;min-width:0}
+.market .enquiry-row>.market-button{flex:none}
+.market .enquiry-meta,#market-dialog .enquiry-dialog-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.market .enquiry-excerpt{font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:8px 0 0}
+.market .enquiry-replied{color:#c4ff70;font-weight:700}
+.enquiry-badge.new{color:#f4d197;border-color:#806843;background:#3c301d}
+.enquiry-badge.progress{color:#b5daff;border-color:#355773;background:#183445}
+.enquiry-badge.resolved{color:#b7dba5;background:#20351c;border-color:#38533b}
+#market-dialog .enquiry-dialog-meta{margin-bottom:14px}
+#market-dialog .enquiry-response{margin-top:12px}
+#market-dialog .enquiry-form textarea{min-height:125px}
+#market-dialog .enquiry-form label small{display:block;text-align:right;margin-top:4px}
+.market .my-enquiries{margin-top:28px}
+@media(max-width:940px){.market .manage-shop-row{grid-template-columns:80px minmax(0,1fr)}.market .manage-shop-actions{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:740px){.market #contact-council{margin-left:0;width:100%}.market .manage-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.market .manage-nav-button{font-size:12px;padding:9px 5px}.market .manage-workspace{padding:14px}.market .manage-heading{gap:10px}.market .manage-heading h2{font-size:23px}.market .manage-heading .market-button{padding:9px 11px}.market .manage-filters{grid-template-columns:1fr;gap:8px}.market .manage-shop-row{padding:11px;gap:10px}.market .manage-workspace>.section-head{flex-wrap:wrap}.market .enquiry-row{align-items:stretch;flex-direction:column;gap:12px;padding:12px}.market .enquiry-row>.market-button{width:100%}}

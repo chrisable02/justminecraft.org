@@ -41,6 +41,9 @@ if(!live){
  try{local=JSON.parse(localStorage.getItem(key))||JSON.parse(localStorage.getItem('jmc-shopping-demo-v2'))||seed();if(!Array.isArray(local.shops)||!Array.isArray(local.requests))local=seed();local=cleanPreviewData(local);try{localStorage.setItem(key,JSON.stringify(local))}catch{}}catch{local=seed()}
 }
 let wantedExpanded=false;
+let manageView='inbox',manageShopFilter='published',manageShopQuery='',inboxFilter='open',inboxQuery='';
+const enquirySubjects={application:'Council Application',shop_question:'Shop Question',concern:'Report a Concern',rules_claims:'Rules & Claims',other:'Other'};
+const enquiryStatuses={new:'New',in_progress:'In Progress',resolved:'Resolved'};
 let previewIdentity=null,account=null,serverAccount=null,state={shops:[],requests:[]},tab=['mine','incoming','requests','manage'].includes(new URLSearchParams(location.search).get('tab'))?new URLSearchParams(location.search).get('tab'):'browse',category='All',search='',busy=false,viewed=null;
 const content=$('#market-content'),dialog=$('#market-dialog'),body=$('#dialog-body'),status=$('#market-status');
 const marketId=()=>crypto.randomUUID();
@@ -225,31 +228,27 @@ function card(s,items){
   const hit=btn('',()=>showShop(s.id,tab==='browse'?search:''),'shop-card-hit');hit.setAttribute('aria-label','Open '+(s.name||'shop'));el.append(hit);
   const title=b.querySelector('h3'),arrow=node('span','shop-card-arrow','›');arrow.setAttribute('aria-hidden','true');title.append(arrow);
   if((!s.archived&&owner(s))||(tab==='manage'&&account?.canManageOthers))actions.append(btn('Edit Shop',()=>editShop(s.id)));
- }if(actions.childNodes.length)b.append(actions);if(tab==='manage'&&account?.canManage){const controls=node('div','council-shop-actions');controls.append(btn('History',()=>showManagementHistory(s.id,s.name),'market-button'));if(account.canManageOthers)controls.append(btn('Change Owner',()=>chooseOwner(s),'market-button'));if(!s.draft){if(!s.archived)controls.append(btn(s.inactive?'Mark Active':'Mark Inactive',()=>changeInactive(s),'market-button'));controls.append(btn(s.archived?'Restore Shop':'Archive Shop',()=>changeArchived(s),'market-button'));}if(controls.childNodes.length)b.append(controls);}
+ }if(actions.childNodes.length)b.append(actions);
  return add(el,cover,b)
 }
 function render(){
  categoryButtons();
- $('#new-shop').hidden=!account?.canPost;
  const incomingTab=document.querySelector('[data-tab=incoming]');incomingTab.hidden=!account?.canPost||!state.shops.some(s=>owner(s)&&!s.draft);if(tab==='incoming'&&incomingTab.hidden)tab='browse';
  document.querySelector('[data-tab=manage]').hidden=!account?.canManage;if(tab==='manage'&&!account?.canManage)tab='browse';
+ $('#contact-council').hidden=tab!=='browse';
+ $('#new-shop').hidden=!account?.canPost||tab==='manage';
  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});
  $('.search-panel').hidden=tab!=='browse';
  content.replaceChildren();
- if(tab==='browse'||tab==='mine'||tab==='manage'){
+ if(tab==='manage'){renderManage();return}
+ if(tab==='browse'||tab==='mine'){
   let shops=state.shops.filter(s=>(!s.draft||owner(s)||account?.canManage)&&(tab!=='browse'||!s.draft)&&(tab!=='mine'||owner(s))&&(tab!=='browse'||category==='All'||shopCategories(s).includes(category)||category==='Services'&&s.items.some(i=>i.type==='service'))).map(s=>({s,...(tab!=='browse'?{ok:true,items:s.items}:matches(s))})).filter(x=>x.ok);
-  const title=tab==='manage'?'Manage Shops':tab==='mine'?'My Shops':search.trim()?'Search Results':'All Shops';
+  const title=tab==='mine'?'My Shops':search.trim()?'Search Results':'All Shops';
   if(tab==='browse'&&!search.trim()&&category==='All'){content.append(councilSummary(),highlights());}
-  if(tab==='manage'){
-   content.append(councilPanel());
-   content.append(add(node('div','section-head'),node('h2','','Out of Stock'),btn('View Out of Stock',()=>showStockReview(),'market-button')));
-   content.append(add(node('div','section-head'),node('h2','','Wanted Listings'),btn('Manage Requests',()=>showWantedModeration(),'market-button')));
-   content.append(add(node('div','section-head'),node('h2','','Management History'),btn('View History',()=>showManagementHistory(),'market-button')));
-  }
-  content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s'),tab==='manage'&&account?.canManageOthers?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null));
+  content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s')));
   if(!shops.length)content.append(empty(tab==='mine'?'You haven’t listed a shop yet':tab==='browse'&&!search.trim()&&category==='All'?'No shops listed yet':'No shops found',tab==='mine'?'List your first shop and add the items you sell.':tab==='browse'&&!search.trim()&&category==='All'?'Player-run shops will appear here once they are published.':'Try a different item, shop name or category.',tab==='mine'&&account?.canPost?btn('List a Shop',()=>editShop(), 'market-button primary'):undefined));
   else{const draft=shops.filter(x=>x.s.draft),published=shops.filter(x=>!x.s.draft);if(draft.length){content.append(section('Drafts',draft.length+' private'));const grid=node('div','shop-grid');grid.append(...draft.map(x=>card(x.s,x.items)));content.append(grid)}if(published.length){if(draft.length)content.append(section('Published Shops',published.length+' listed'));const grid=node('div','shop-grid');grid.append(...published.map(x=>card(x.s,x.items)));content.append(grid)}}
-  if(tab==='manage'){const archived=state.archivedShops||[];content.append(section('Archived Shops',archived.length+' archived'));if(archived.length){const grid=node('div','shop-grid');grid.append(...archived.map(s=>card(s,s.items)));content.append(grid)}else content.append(empty('No archived shops','Archived shops can be restored at any time.'))}
+
   if(tab==='browse'&&(category==='All'||category==='Services'||search.trim()))content.append(wantedSection(false));
  }else if(tab==='incoming'){
   const incoming=state.requests.filter(r=>state.shops.some(s=>s.id===r.shop_id&&owner(s)));
@@ -257,7 +256,7 @@ function render(){
   content.append(section('Incoming Requests',active.length+' pending'));renderRequests(active,true);
   if(history.length){content.append(section('Request History',history.length+' resolved'));renderRequests(history,true)}
  }else{
-  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false);if(account?.canPost)content.append(wantedSection(true))
+  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false);if(account?.canPost){content.append(myEnquiries(),wantedSection(true))}
  }
  content.append(node('p','help-note','Stock reflects customer reports and owner-confirmed restocks, not live inventory. Purchases and payments take place in-game.'));
 }
@@ -312,7 +311,7 @@ function councilRuleContent(rules){
  return wrap;
 }
 function councilAnnouncementCard(post,manage=false){
- const article=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','',post.title),node('small','muted',dateLabel(post.created))),add(node('small','muted market-owners'),node('span','','By'),post.author_name?playerLabel(post.author_name,post.author_id):node('span','','Shopping Council')),node('p','council-body',post.body));
+ const article=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','',post.title),node('small','muted',dateLabel(post.created))),add(node('small','muted market-owners'),post.author_name?playerLabel(post.author_name,post.author_id):node('span','','Shopping Council')),node('p','council-body',post.body));
  if(post.updated>post.created)article.append(node('small','muted','Updated '+dateLabel(post.updated)));
  if(manage)article.append(add(node('div','council-post-actions'),btn('Edit',()=>editAnnouncement(post)),btn('Remove',()=>removeAnnouncement(post),'market-button danger')));
  return article;
@@ -330,10 +329,113 @@ function showCouncilAnnouncements(postId){
  else list.append(...posts.map(p=>councilAnnouncementCard(p)));
  body.append(list);
 }
+function enquiryAvailable(){return live&&Array.isArray(state.enquiries)}
+function enquiryBadge(e){return node('span','badge enquiry-badge '+(e.status==='new'?'new':e.status==='in_progress'?'progress':'resolved'),enquiryStatuses[e.status]||'Unknown')}
+function enquiryTitle(e){return enquirySubjects[e.subject]||'Other'}
+function contactCouncil(){
+ if(!account?.canPost){open('Contact Shopping Council');body.append(node('p','',account?'Only active Whitelisted players can contact the Shopping Council.':'Log in with your whitelisted JMC account to contact the Shopping Council.'));return}
+ if(!enquiryAvailable()){open('Contact Shopping Council');body.append(node('p','muted','Council enquiries will be available once the shared Marketplace backend is updated.'));return}
+ open('Contact Shopping Council',true);
+ const f=node('form','enquiry-form'),[sw,subject]=field('Subject','select','',{required:true,options:[['','Choose a Subject'],...Object.entries(enquirySubjects)]}),[mw,msg]=field('Message','textarea','',{required:true,maxLength:2000,rows:7,placeholder:'Tell the Council what you need help with…'}),count=node('small','muted','0 / 2,000 Characters');
+ msg.addEventListener('input',()=>{count.textContent=msg.value.length.toLocaleString()+' / 2,000 Characters'});
+ mw.append(count);
+ f.append(node('p','muted','Your message is private to you and the Shopping Council. Check My Requests for a reply.'),sw,mw);
+ formActions(f,'Send Message',async()=>{if(!msg.value.trim())throw Error('Write a message first.');await mutate('enquiry.create',{subject:subject.value,message:msg.value.trim()},'Message sent to the Shopping Council.',()=>{open('Message Sent');body.append(node('p','','The Shopping Council has received your message. You can check its status and any response in My Requests.'),add(node('div','form-actions'),btn('Done',close),btn('View My Requests',()=>{close();tab='requests';render()},'market-button primary')))})});
+ body.append(f);
+}
+function enquiryRow(e,council=false){
+ const row=node('article','enquiry-row'),title=add(node('div','enquiry-row-title'),node('h3','',enquiryTitle(e)),enquiryBadge(e));
+ const meta=add(node('div','enquiry-meta'),council?playerLabel(e.sender_name,e.sender_id):null,node('small','muted',new Date(e.created).toLocaleString()));
+ const info=add(node('div','enquiry-row-info'),title,meta,node('p','enquiry-excerpt',e.message));
+ if(!council&&e.reply)info.append(node('small','enquiry-replied','Council Response Available'));
+ return add(row,info,btn(council?'Open Message':'View Message',()=>showEnquiry(e.id,council),'market-button'));
+}
+function showEnquiry(id,council=false){
+ if(council&&!account?.canManage||!council&&!account?.canPost)return;
+ const e=(council?state.councilEnquiries:state.enquiries)?.find(x=>x.id===id);if(!e)return;
+ open(enquiryTitle(e),council);
+ body.append(add(node('div','enquiry-dialog-meta'),enquiryBadge(e),playerLabel(e.sender_name,e.sender_id),node('small','muted',new Date(e.created).toLocaleString())),add(node('article','council-paper'),node('h3','','Message'),node('p','council-body',e.message)));
+ if(!council){
+  if(e.reply)body.append(add(node('article','council-paper enquiry-response'),node('h3','','Council Response'),e.reply_author_name?playerLabel(e.reply_author_name):null,node('p','council-body',e.reply)));
+  else body.append(node('p','muted','No response from the Council yet.'));
+  return;
+ }
+ const f=node('form','enquiry-form'),[sw,st]=field('Status','select',e.status,{options:Object.entries(enquiryStatuses)}),[rw,reply]=field('Response to Player','textarea',e.reply||'',{maxLength:2000,rows:6,placeholder:'Write your response (optional)…'});
+ f.append(sw,rw,node('p','muted','The sender can read your response in My Requests. No Discord message is sent.'));
+ if(e.reply_author_name)f.append(add(node('small','muted market-owners'),node('span','','Last response by'),playerLabel(e.reply_author_name)));
+ formActions(f,'Save Changes',()=>mutate('enquiry.update',{id:e.id,revision:e.revision,status:st.value,reply:reply.value.trim()},'Enquiry updated.'),close);
+ body.append(f);
+}
+function myEnquiries(){
+ const list=state.enquiries||[],wrap=node('section','my-enquiries');
+ wrap.append(section('Council Enquiries','',btn('Contact Shopping Council',contactCouncil,'market-button')));
+ if(!enquiryAvailable())wrap.append(node('p','muted','Council enquiries are not available yet.'));
+ else if(!list.length)wrap.append(empty('No Council Enquiries','Messages you send to the Shopping Council will appear here.'));
+ else wrap.append(add(node('div','enquiry-list'),...list.map(e=>enquiryRow(e))));
+ if(list.length>=100)wrap.append(node('p','muted','Showing your 100 most recent enquiries.'));
+ return wrap;
+}
+const manageSections=[['inbox','Council Inbox'],['shops','Shops'],['stock','Stock Review'],['wanted','Wanted Listings'],['editorial','Rules & Announcements'],['history','Management History']];
+function renderManage(){
+ if(!account?.canManage)return;
+ const waiting=(state.councilEnquiries||[]).filter(e=>e.status!=='resolved').length;
+ const heading=add(node('div','manage-heading'),add(node('div'),node('h2','','Shopping Council'),node('p','muted','Manage shops, review enquiries and maintain the Shopping District.')),btn('Refresh',()=>load().catch(e=>message(e.message,true))));
+ const nav=node('nav','manage-nav');nav.setAttribute('aria-label','Council management sections');
+ for(const [id,label] of manageSections){
+  const b=btn(label,()=>{manageView=id;render()},'manage-nav-button');b.setAttribute('aria-pressed',String(manageView===id));if(id===manageView)b.classList.add('active');if(id==='inbox'&&waiting)b.append(node('span','manage-count',waiting+(state.councilEnquiries.length>=200?'+':'')));nav.append(b)
+ }
+ const panel=node('section','manage-workspace');content.append(heading,nav,panel);
+ if(manageView==='inbox')renderCouncilInbox(panel);
+ else if(manageView==='shops')renderManageShops(panel);
+ else if(manageView==='editorial')panel.append(councilPanel());
+ else if(manageView==='stock'){panel.append(section('Stock Review',''));showStockReview(panel)}
+ else if(manageView==='wanted'){panel.append(section('Wanted Listings',''));showWantedModeration(panel)}
+ else if(manageView==='history'){panel.append(section('Management History',''));showManagementHistory(undefined,undefined,panel)}
+ content.append(node('p','help-note','Council controls apply only to the Marketplace.'));
+}
+function renderCouncilInbox(panel){
+ const list=state.councilEnquiries;
+ panel.append(section('Council Inbox',Array.isArray(list)?list.filter(e=>e.status!=='resolved').length+' Open':''),node('p','muted','Private messages from players, including Council applications, questions and concerns.'));
+ if(!Array.isArray(list)){panel.append(empty('Inbox Not Available Yet','The Marketplace backend must be updated before messages can be received.'));return}
+ const [fw,filter]=field('Status','select',inboxFilter,{options:[['open','Open Messages'],['new','New'],['in_progress','In Progress'],['resolved','Resolved'],['all','All Messages']]}),[sw,searchInput]=field('Search Messages','search',inboxQuery,{placeholder:'Player, subject or message'});
+ const rows=node('div','enquiry-list');
+ function refresh(){
+  inboxFilter=filter.value;inboxQuery=searchInput.value;
+  const q=normalized(inboxQuery);const filtered=list.filter(e=>(inboxFilter==='all'||(inboxFilter==='open'?e.status!=='resolved':e.status===inboxFilter))&&normalized(enquiryTitle(e)+' '+e.sender_name+' '+e.message).includes(q));
+  rows.replaceChildren(...(filtered.length?filtered.map(e=>enquiryRow(e,true)):[empty('No Matching Messages',inboxFilter==='open'?'New player enquiries will appear here.':'Try another status or search.')]));
+ }
+ filter.onchange=searchInput.oninput=refresh;
+ panel.append(add(node('div','manage-filters'),fw,sw),rows);if(list.length>=200)panel.append(node('p','muted','Showing up to 200 messages, with open messages first.'));refresh();
+}
+function renderManageShops(panel){
+ const all=[...state.shops,...(state.archivedShops||[])].filter(s=>!s.draft||owner(s)||account.canManageOthers);
+ const [fw,filter]=field('Shop Status','select',manageShopFilter,{options:[['published','Published Shops'],['active','Active'],['inactive','Inactive'],['archived','Archived'],['draft','Drafts'],['all','All Shops']]}),[sw,q]=field('Search Shops','search',manageShopQuery,{placeholder:'Shop name or owner'});
+ panel.append(section('Manage Shops','',account.canManageOthers?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null),node('p','muted','Inactive shops stay visible to players. Archived shops are hidden but can be restored.'),add(node('div','manage-filters'),fw,sw));
+ const rows=node('div','manage-shop-list');panel.append(rows);
+ function refresh(){
+  manageShopFilter=filter.value;manageShopQuery=q.value;const query=normalized(manageShopQuery);
+  const shops=all.filter(s=>(manageShopFilter==='all'||(manageShopFilter==='published'?!s.draft&&!s.archived:manageShopFilter==='draft'?s.draft:manageShopFilter==='archived'?s.archived:!s.archived&&!s.draft&&(manageShopFilter==='inactive'?s.inactive:!s.inactive)))&&normalized(s.name+' '+ownerNames(s)).includes(query));
+  rows.replaceChildren(...(shops.length?shops.map(manageShopRow):[empty('No Matching Shops','Try another status or search.')]));
+ }
+ filter.onchange=q.oninput=refresh;refresh();
+}
+function manageShopRow(s){
+ const label=s.draft?'Draft':s.archived?'Archived':s.inactive?'Inactive':'Active',tag=node('span','badge '+(s.inactive||s.archived?'inactive':''),label);
+ const thumb=s.photos?.length?photoImg(s.photos[0],'manage-shop-thumb',s.name):add(node('div','manage-shop-thumb manage-shop-placeholder'),itemIcon(s.items[0]||{}));
+ const info=add(node('div','manage-shop-info'),add(node('div','manage-shop-title'),node('h3','',s.name||'Untitled Shop'),tag),ownersLabel(s),node('small','muted',s.items.length+' '+(s.items.length===1?'Listing':'Listings')));
+ const actions=node('div','manage-shop-actions');
+ if(!s.draft)actions.append(btn('View Shop',()=>showShop(s.id)));
+ if((!s.archived&&owner(s))||account.canManageOthers)actions.append(btn(s.draft?'Edit Draft':'Edit Shop',()=>editShop(s.id)));
+ if(account.canManageOthers)actions.append(btn('Change Owner',()=>chooseOwner(s)));
+ if(!s.draft){if(!s.archived)actions.append(btn(s.inactive?'Mark Active':'Mark Inactive',()=>changeInactive(s)));actions.append(btn(s.archived?'Restore Shop':'Archive Shop',()=>changeArchived(s)))}
+ actions.append(btn('History',()=>showManagementHistory(s.id,s.name)));
+ return add(node('article','manage-shop-row'),thumb,info,actions)
+}
+
 function councilPanel(){
  const wrap=node('section','council-panel'),rules=state.shoppingRules||{body:'',revision:0},announcements=state.shoppingAnnouncements||[];
- wrap.append(section('Shopping Council','',btn('New Announcement',()=>editAnnouncement(),'market-button primary')));
- wrap.append(node('p','muted','Manage Shopping District rules, announcements and shop activity. These controls apply only to the Marketplace.'));
+ wrap.append(section('Rules & Announcements','',btn('New Announcement',()=>editAnnouncement(),'market-button primary')));
+ wrap.append(node('p','muted','Publish rules and announcements for players. No Discord notifications are sent.'));
  const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),btn('Edit Rules',()=>editRules(),'market-button')),councilRuleContent(rules));
  wrap.append(rulesBox);
  const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'post':'posts')));
@@ -349,20 +451,20 @@ function stockReviewRow(entry){
  const age=add(node('div','stock-review-age'),node('span',entry.days>=30?'stock-review-overdue':'muted',status),date?node('small','muted',date):null);
  return add(node('article','stock-review-row'),itemIcon({icon_id:entry.icon_id,item_id:entry.minecraft_id}),info,age,btn('View Shop',()=>showShop(entry.shop_id),'market-button'));
 }
-async function showStockReview(){
+async function showStockReview(panel){
  if(!account?.canManage)return;
- open('Out of Stock');
+ if(!panel)open('Out of Stock');const target=panel||body;
  const summary=node('p','muted','Loading current reports…'),list=node('div','history-list'),feedback=node('p','muted'),more=btn('Load More',()=>loadPage(),'market-button');
- more.hidden=true;body.append(summary,node('p','muted','Items out of stock for 30 days or longer are highlighted for Council review. No shops are automatically marked inactive.'),list,add(node('div','history-actions'),feedback,more));
+ more.hidden=true;target.append(summary,node('p','muted','Items out of stock for 30 days or longer are highlighted for Council review. No shops are automatically marked inactive.'),list,add(node('div','history-actions'),feedback,more));
  let offset=0,loading=false;
  async function loadPage(){
-  if(loading||!dialog.open||!list.isConnected||!account?.canManage)return;loading=true;more.disabled=true;
+  if(loading||(!panel&&!dialog.open)||!list.isConnected||!account?.canManage)return;loading=true;more.disabled=true;
   try{
    if(!live)throw Error('Stock review is available on the shared Marketplace.');
    const r=await fetch(api+'out-of-stock?offset='+offset,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(r.status===404)throw Error('Stock review will be available after the Marketplace backend is updated.');
    if(!r.ok)throw Error('Could not load stock reports. Please try again.');
-   const data=await r.json();if(!list.isConnected||!dialog.open||!account?.canManage)return;
+   const data=await r.json();if(!list.isConnected||(!panel&&!dialog.open)||!account?.canManage)return;
    summary.textContent=data.total+' Out of Stock · '+data.overdue+' Need Review (30+ Days)';
    for(const entry of data.entries)list.append(stockReviewRow(entry));
    offset+=data.entries.length;feedback.textContent=offset?'':'No items are currently reported out of stock.';more.hidden=!data.more;more.textContent='Load More';
@@ -392,16 +494,16 @@ function historyRow(entry){
  }
  return add(details,summary,changes);
 }
-async function showManagementHistory(shopId,shopName){
+async function showManagementHistory(shopId,shopName,panel){
  if(!account?.canManage)return;
- open(shopName?'History · '+shopName:'Management History');
+ if(!panel)open(shopName?'History · '+shopName:'Management History');const target=panel||body;
  const intro=node('p','muted','Changes recorded by the Marketplace, including who made them and the original values.');
  const list=node('div','history-list'),feedback=node('p','muted','Loading history…'),more=btn('Load More',()=>loadPage(),'market-button');more.hidden=true;
  const actions=add(node('div','history-actions'),feedback,more);
- body.append(intro,list,actions);
+ target.append(intro,list,actions);
  let cursor=null,loading=false;
  async function loadPage(){
-  if(loading||!account?.canManage||!dialog.open||!list.isConnected)return;
+  if(loading||!account?.canManage||(!panel&&!dialog.open)||!list.isConnected)return;
   loading=true;more.disabled=true;
   try{
    const query=new URLSearchParams();if(shopId)query.set('shop',shopId);if(cursor){query.set('before',String(cursor.created));query.set('cursor',cursor.id)}
@@ -409,7 +511,7 @@ async function showManagementHistory(shopId,shopName){
    const r=await fetch(api+'history?'+query,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(r.status===404)throw Error('History will be available after the Marketplace backend is updated.');
    if(!r.ok)throw Error('Could not load history. Please try again.');
-   const data=await r.json();if(!list.isConnected||!dialog.open||!account?.canManage)return;
+   const data=await r.json();if(!list.isConnected||(!panel&&!dialog.open)||!account?.canManage)return;
    for(const entry of data.entries)list.append(historyRow(entry));
    if(data.entries.length)cursor=data.entries.at(-1);
    feedback.textContent=cursor?'':'No changes recorded yet.';
@@ -433,7 +535,7 @@ function editRules(){
 function editAnnouncement(post){
  if(!account?.canManage)return;open(post?'Edit Announcement':'New Announcement',true);
  const f=node('form'),[tw,t]=field('Title','text',post?.title||'',{required:true,maxLength:120}),[bw,b]=field('Announcement','textarea',post?.body||'',{required:true,maxLength:5000,rows:8});
- f.append(node('p','muted','This announcement will be published on the Shopping tab.'),tw,bw);
+ f.append(node('p','muted','This announcement will be published on the Marketplace. No Discord notification is sent.'),tw,bw);
  formActions(f,post?'Save Changes':'Publish Announcement',()=>mutate('council.announcement.save',{id:post?.id,revision:post?.revision,title:t.value.trim(),body:b.value.trim()},'Shopping announcement published.'));body.append(f);
 }
 function removeAnnouncement(post){
@@ -442,19 +544,19 @@ function removeAnnouncement(post){
 }
 function changeInactive(shop){
  if(!account?.canManage||shop.draft)return;const inactive=!shop.inactive;open(inactive?'Mark Shop Inactive':'Mark Shop Active');
- body.append(node('p','',inactive?'Mark '+shop.name+' as inactive? The shop remains listed and its details, stock and requests stay unchanged. Opted-in owners will receive a friendly notification.'+(live?'':' No messages are sent in this preview.'):'Remove the Inactive badge from '+shop.name+'? Its listings and requests will remain unchanged.'));
+ body.append(node('p','',inactive?'Mark '+shop.name+' as inactive? The shop remains listed and its details, stock and requests stay unchanged.'+(state.deliveryEnabled?' Opted-in owners will receive a friendly notification.':' No Discord notifications will be sent.'):'Remove the Inactive badge from '+shop.name+'? Its listings and requests will remain unchanged.'));
  const f=node('form');formActions(f,inactive?'Mark Inactive':'Mark Active',()=>mutate('council.shop.inactive',{shop_id:shop.id,inactive,revision:shop.inactive_revision||0},inactive?'Shop marked inactive.':'Shop marked active.'));body.append(f);
 }
 function changeArchived(shop){
  if(!account?.canManage||shop.draft)return;const archived=!shop.archived;open(archived?'Archive Shop':'Restore Shop');
- body.append(node('p','',archived?'Archive '+shop.name+'? It will be hidden from players and visible only in Manage. Its listings, photos, stock and requests are kept so it can be restored later.':'Restore '+shop.name+' to public Shopping? Its previous details and requests will become visible again.'));
+ body.append(node('p','',archived?'Archive '+shop.name+'? It will be hidden from players and visible only in Manage. Its listings, photos, stock and requests are kept so it can be restored later.':'Restore '+shop.name+' to the Marketplace? Its previous details and requests will become visible again.'));
  const f=node('form');formActions(f,archived?'Archive Shop':'Restore Shop',()=>mutate('council.shop.archive',{shop_id:shop.id,archived,revision:shop.archived_revision||0},archived?'Shop archived.':'Shop restored.'));body.append(f);
 }
-function showWantedModeration(){
+function showWantedModeration(panel){
  if(!account?.canManage)return;
- open('Manage Wanted Listings');
+ if(!panel)open('Manage Wanted Listings');const target=panel||body;
  const active=(state.wanted||[]).filter(wantedActive).sort((a,b)=>b.created-a.created);
- body.append(node('p','muted',active.length+' Active Request'+(active.length===1?'':'s')+' · Removed requests remain in Management History.'));
+ target.append(node('p','muted',active.length+' Active Request'+(active.length===1?'':'s')+' · Removed requests remain in Management History.'));
  const list=node('div','wanted-list');
  for(const w of active){
   const details=add(node('div','wanted-detail'),itemName(w),playerLabel(w.requester_name),node('small','muted',(w.kind==='service'?'Service':quantityLabel(w.quantity,w.quantity_unit))+' · '+(w.price?paymentText(w.price,w.currency_id):'Negotiable')));
@@ -463,14 +565,14 @@ function showWantedModeration(){
   list.append(add(node('article','wanted-row'),details,add(node('div','wanted-actions'),btn('History',()=>showManagementHistory(w.id,w.name),'market-button'),btn('Remove',()=>moderateWanted(w),'market-button danger'))));
  }
  if(!active.length)list.append(empty('No active requests','New wanted listings will appear here.'));
- body.append(list);
+ target.append(list);
 }
 function moderateWanted(w){
  if(!account?.canManage||!wantedActive(w))return;
  open('Remove Wanted Listing');
  body.append(node('p','','Remove '+w.name+' requested by '+w.requester_name+'? It will no longer appear publicly. Its original details and your reason will be kept in History.'));
  const f=node('form'),[wrap,reason]=field('Reason','textarea','',{required:true,maxLength:300,rows:4});
- f.append(wrap);formActions(f,'Remove Request',()=>mutate('wanted.moderate',{id:w.id,reason:reason.value.trim()},'Wanted listing removed.',()=>showWantedModeration()),()=>showWantedModeration());body.append(f);
+ f.append(wrap);formActions(f,'Remove Request',()=>mutate('wanted.moderate',{id:w.id,reason:reason.value.trim()},'Wanted listing removed.',close),close);body.append(f);
 }
 function wantedActive(w){return w.status==='open'&&w.expires>Date.now()}
 function matchingShops(item){if(!item)return [];return state.shops.filter(s=>!s.draft&&s.items.some(i=>i.item_id===item&&i.stock!=='out'))}
@@ -731,13 +833,14 @@ function editShop(id,assigned=null){
  if(old&&(primaryOwner(old)||account.canManageOthers)){const removeLabel=old.draft?'Delete Draft':'Remove Shop';const del=btn(removeLabel,()=>{open(removeLabel);body.append(node('p','',old.draft?'Delete this draft?':'Remove this shop and close its outstanding requests?'));const form=node('form');formActions(form,removeLabel,()=>mutate('shop.remove',{id:old.id,revision:old.revision},'Shop removed.'),()=>editShop(old.id));body.append(form)});del.classList.add('destructive-action');const actions=f.querySelector('.form-actions');actions.insertBefore(del,actions.children[1])}
 }
 $('#new-shop').onclick=()=>editShop();
+$('#contact-council').onclick=contactCouncil;
 $('#search').addEventListener('input',e=>{search=e.target.value;tab='browse';render()});
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{message('');tab=b.dataset.tab;if(live&&['incoming','requests','mine','manage'].includes(tab)){load().catch(e=>message(e.message,true))}else{if(!live)demoState();render()}});
 // The same Account → Staff view setting used across JMC controls Manage.
 function syncView(){
  if(live){account=shoppingAccount(serverAccount)}
  else demoState();
- if(tab==='manage'&&!account?.canManage)tab='browse';
+ if(!account?.canManage){manageView='inbox';inboxQuery='';inboxFilter='open';if(tab==='manage')tab='browse'}
  render();
 }
 document.addEventListener('jmc:staff-view',()=>{if(dialog.open&&account?.canManage&&account.isStaff&&window.jmcStaffView!==true)close();syncView()});

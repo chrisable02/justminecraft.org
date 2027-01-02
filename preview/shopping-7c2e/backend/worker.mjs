@@ -9,6 +9,8 @@ const qtyLabel=(n,u=1)=>String(n/u)+' '+(u===1728?'shulker':u===64?'stack':'item
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const snow=/^\d{15,22}$/;
 const OWNER='439974580665188363';
+const enquirySubjects={application:'Council Application',shop_question:'Shop Question',concern:'Report a Concern',rules_claims:'Rules & Claims',other:'Other'};
+const enquiryFields='id,sender_name,subject,message,status,reply,reply_author_name,replied,created,updated,revision';
 class Failure extends Error{constructor(status,message){super(message);this.status=status}}
 function check(x,m='Invalid request.',s=400){if(!x)throw new Failure(s,m)}
 const db=(env,sql,...args)=>env.SHOP_DB.prepare(sql).bind(...args);
@@ -58,12 +60,14 @@ async function state(env,a){
   db(env,"SELECT id,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,status,moderated,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
   db(env,"SELECT o.listing_id,o.account_name,o.account_id=? AS mine FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE w.status='open' AND w.expires>? AND ?<>'' AND (w.requester=? OR o.account_id=?) ORDER BY o.created",authorized,now(),authorized,authorized,authorized),
   db(env,'SELECT body,revision,updated,author_name FROM shopping_rules WHERE id=1'),
-  db(env,'SELECT id,title,body,author_name,created,updated,revision FROM shopping_announcements WHERE removed=0 ORDER BY created DESC,id LIMIT 100')
+  db(env,'SELECT id,title,body,author_name,created,updated,revision FROM shopping_announcements WHERE removed=0 ORDER BY created DESC,id LIMIT 100'),
+  db(env,'SELECT '+enquiryFields+" FROM council_enquiries WHERE ?<>'' AND sender_id=? ORDER BY created DESC,id DESC LIMIT 100",authorized,authorized),
+  db(env,'SELECT sender_id,'+enquiryFields+" FROM council_enquiries WHERE ?=1 ORDER BY (status='resolved'),created DESC,id DESC LIMIT 200",manager)
  ]);
- const [shops,items,requests,prefs,updates,coowners,wanted,offers,rules,announcements]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,inactive:!!s.inactive,archived:!!s.archived,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
+ const [shops,items,requests,prefs,updates,coowners,wanted,offers,rules,announcements,enquiries,councilEnquiries]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,inactive:!!s.inactive,archived:!!s.archived,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
  for(const co of coowners){const shop=map.get(co.shop_id);if(shop)shop.coowners.push({id:co.account_id,name:co.account_name})}
  for(const item of items){const s=map.get(item.shop_id);if(s){const {shop_id,...rest}=item;s.items.push(rest)}}
- return {account:a,shops:[...map.values()].filter(s=>!s.archived),archivedShops:[...map.values()].filter(s=>s.archived),requests,updates,shoppingRules:rules[0]||{body:'',revision:0,updated:null,author_name:null},shoppingAnnouncements:announcements,wanted:wanted.map(w=>({...w,name:w.kind!=='item'?w.title:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,restockPreference:!!prefs[0]?.restock_enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
+ return {account:a,shops:[...map.values()].filter(s=>!s.archived),archivedShops:[...map.values()].filter(s=>s.archived),requests,updates,shoppingRules:rules[0]||{body:'',revision:0,updated:null,author_name:null},shoppingAnnouncements:announcements,enquiries,councilEnquiries,wanted:wanted.map(w=>({...w,name:w.kind!=='item'?w.title:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,restockPreference:!!prefs[0]?.restock_enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
 }
 async function eligibleMember(env,member,roles){
  const allowed=roles.find(r=>norm(r.name)==='whitelisted'),timeoutIds=roles.filter(r=>['timeout','timedout'].includes(norm(r.name))).map(r=>r.id);
@@ -304,6 +308,34 @@ async function wantedAction(env,a,b){
   check(result[1].meta.changes===1,'Already offered or active offer limit reached.',409);
  }else throw new Failure(400,'Unknown action.');
 }
+// An enquiry is private correspondence, never a broadcast or a notification job.
+async function enquiryAction(env,a,b){
+ requirePost(a);const t=now(),key=b.id===undefined?crypto.randomUUID():id(b.id),mutation=crypto.randomUUID();
+ if(b.action==='enquiry.create'){
+  const subject=option(b.subject,Object.keys(enquirySubjects)),message=text(b.message,2000,1);
+  const guard='EXISTS(SELECT 1 FROM council_enquiries WHERE id=? AND mutation=?)',args=[key,mutation];
+  const result=await env.SHOP_DB.batch([
+   db(env,'INSERT INTO council_enquiries(id,sender_id,sender_name,subject,message,created,updated,mutation) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM council_enquiries WHERE sender_id=? AND created>?)<5',key,a.id,a.name,subject,message,t,t,mutation,a.id,t-86400000),
+   historyRecord(env,a,'Council Enquiry Submitted',key,enquirySubjects[subject],false,[change('Status',null,'new')],t,guard,args)
+  ]);
+  check(result[0].meta.changes===1,'You can send up to five enquiries in 24 hours. Try again later.',429);return;
+ }
+ requireCouncil(a);
+ const revision=int(b.revision,1,1e9),status=option(b.status,['new','in_progress','resolved']);
+ const previous=await first(env,'SELECT * FROM council_enquiries WHERE id=?',key);check(previous,'Enquiry not found.',404);
+ check(previous.revision===revision,'Enquiry changed. Refresh and try again.',409);
+ const reply=b.reply===undefined?previous.reply:text(b.reply,2000),changed=reply!==previous.reply;
+ if(!changed&&status===previous.status)return;
+ const guard='EXISTS(SELECT 1 FROM council_enquiries WHERE id=? AND mutation=?)',args=[key,mutation],changes=[];
+ if(status!==previous.status)changes.push(change('Status',previous.status,status));
+ // Record that a reply was changed without duplicating private message text into the general audit.
+ if(changed)changes.push(change('Reply',previous.reply?'Existing reply':null,reply?'Reply updated':'Reply removed'));
+ const result=await env.SHOP_DB.batch([
+  db(env,'UPDATE council_enquiries SET status=?,reply=?,reply_author_id=?,reply_author_name=?,replied=?,updated=?,revision=revision+1,mutation=? WHERE id=? AND revision=?',status,reply,changed?(reply?a.id:null):previous.reply_author_id,changed?(reply?a.name:null):previous.reply_author_name,changed?(reply?t:null):previous.replied,t,mutation,key,revision),
+  historyRecord(env,a,'Council Enquiry Updated',key,enquirySubjects[previous.subject],false,changes,t,guard,args)
+ ]);
+ check(result[0].meta.changes===1,'Enquiry changed. Refresh and try again.',409);
+}
 // Council writes are authenticated and use mutation guards for atomic audit entries.
 async function councilAction(env,a,b){
  requireCouncil(a);
@@ -365,6 +397,7 @@ async function councilAction(env,a,b){
 async function action(request,env,a){
  const raw=await request.text();check(raw.length<=196608,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
  switch(b.action){
+  case 'enquiry.create':case 'enquiry.update':await enquiryAction(env,a,b);break;
  case 'council.rules.save':case 'council.announcement.save':case 'council.announcement.remove':case 'council.shop.inactive':case 'council.shop.archive':await councilAction(env,a,b);break;
  case 'wanted.create':case 'wanted.close':case 'wanted.offer':case 'wanted.moderate':await wantedAction(env,a,b);break;
  case 'shop.save':await saveShop(env,a,b);break;

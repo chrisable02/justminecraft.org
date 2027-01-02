@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -566,3 +566,43 @@ assert.ok(attributionOK&&timeoutOK&&formerOK,'QA privacy / attribution regressio
 
 await call('y','shop.save',{...shop,name:'Unauthorized photo reuse',photos:[photoFormer]},403);
 console.log('QA: former uploader cannot republish another shop’s private photo');
+
+
+// Council contact: eligible players only, separate inbox, reply privacy and audited revision guards.
+const enquiry={subject:'application',message:'I would like to join the Council.'};
+const beforeQueries=sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n;
+const beforeCouncil=sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n;
+for(const who of [null,'timeout','councilNoWhitelist','councilTimeout'])await call(who,'enquiry.create',enquiry,who?403:401);
+await call('b','enquiry.create',{...enquiry,subject:'arbitrary'},400);
+await call('b','enquiry.create',{...enquiry,message:' '},400);
+await call('b','enquiry.create',{...enquiry,message:'x'.repeat(2001)},400);
+const packet=await call('b','enquiry.create',{...enquiry,sender_id:A,sender_name:'Forged'});
+const q=packet.enquiries[0];
+assert.equal(q.message,enquiry.message);assert.equal(q.sender_name,'Shopper');assert.equal(q.status,'new');assert.equal(q.revision,1);
+assert.equal(q.sender_id,undefined);assert.equal(packet.councilEnquiries.length,0);
+for(const who of [null,'a','c','timeout','councilNoWhitelist','councilTimeout']){
+ const visible=await call(who,null);assert.equal(visible.enquiries.length,0);assert.equal(visible.councilEnquiries.length,0);
+ await call(who,'enquiry.update',{id:q.id,revision:1,status:'resolved',reply:'Unauthorized'},who?403:401);
+}
+await call('b','enquiry.update',{id:q.id,revision:1,status:'resolved'},403);
+const councilInbox=await call('council',null);assert.equal(councilInbox.councilEnquiries[0].sender_id,B);
+await call('council','enquiry.update',{id:q.id,revision:1,status:'bad'},400);
+await call('council','enquiry.update',{id:q.id,revision:1,status:'in_progress',reply:'x'.repeat(2001)},400);
+const councilReply=await call('council','enquiry.update',{id:q.id,revision:1,status:'in_progress',reply:'Thanks, we will review your application.'});
+assert.equal(councilReply.councilEnquiries[0].revision,2);
+let mine=(await call('b',null)).enquiries[0];assert.equal(mine.status,'in_progress');assert.equal(mine.reply,'Thanks, we will review your application.');assert.equal(mine.reply_author_name,'Test Council');
+assert.equal((await call('a',null)).enquiries.length,0);
+await call('council','enquiry.update',{id:q.id,revision:1,status:'resolved'},409);
+await call('owner','enquiry.update',{id:q.id,revision:2,status:'resolved'});
+mine=(await call('b',null)).enquiries[0];assert.equal(mine.status,'resolved');assert.equal(mine.revision,3);assert.equal(mine.reply_author_name,'Test Council');
+const auditEnquiry=(await history('council','?shop='+q.id)).entries;
+assert.equal(auditEnquiry.length,3);assert.ok(auditEnquiry.some(x=>x.actor_id===B&&x.action==='Council Enquiry Submitted'));assert.ok(auditEnquiry.some(x=>x.actor_id===COUNCIL&&x.action==='Council Enquiry Updated'));
+assert.ok(!JSON.stringify(auditEnquiry).includes(enquiry.message));assert.ok(!JSON.stringify(auditEnquiry).includes(mine.reply));
+await history('b','?shop='+q.id,403);
+for(const subject of ['shop_question','concern','rules_claims','other'])await call('b','enquiry.create',{subject,message:'Test'});
+await call('b','enquiry.create',{subject:'other',message:'Over limit'},429);
+sql.prepare('UPDATE council_enquiries SET created=? WHERE id=?').run(Date.now()-86400000-1000,q.id);
+await call('b','enquiry.create',{subject:'other',message:'After limit expired'});
+assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n,beforeQueries);
+assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n,beforeCouncil);
+console.log('Council enquiries: all subjects, private visibility, whitelist/timeout gates, sender authenticity, rate limits, revisions, replies, Council audit and no notification jobs passed');

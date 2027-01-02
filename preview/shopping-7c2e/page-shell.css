@@ -126,8 +126,8 @@ html body.jmc-home-preview #support .home-open-all{font-size:14px;min-height:42p
 html body.jmc-rules-preview main#main-content>.section,
 html body.jmc-info-preview main#top>#info,
 html body.jmc-stats-preview #jmc-stats>.stats-content,
-html body.jmc-gallery-preview main>.gallery-content,
-html body.jmc-store-preview main>.store-content{
+html body.jmc-gallery-preview main#main-content>.gallery-content,
+html body.jmc-store-preview main#main-content>.store-content{
  padding-top:30px!important;margin-top:0!important;
 }
 /* A cached online-player count can be wider than a newly resized viewport.

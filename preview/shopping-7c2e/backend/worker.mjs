@@ -55,7 +55,7 @@ async function state(env,a){
   db(env,`SELECT r.* FROM requests r JOIN shops s ON s.id=r.shop_id WHERE s.archived=0 AND ?<>'' AND (r.requester=? OR ${ownership()}) ORDER BY (r.status IN ('open','accepted')) DESC,r.created DESC LIMIT 300`,a?.canPost?a.id:'',a?.id||'',a?.id||'',a?.id||''),
   db(env,'SELECT enabled,restock_enabled FROM preferences WHERE account_id=?',a?.id||''),
   db(env,'SELECT u.id,u.shop_id,u.kind,u.summary,u.created FROM shop_updates u JOIN shops s ON s.id=u.shop_id WHERE s.removed=0 AND s.draft=0 AND s.archived=0 ORDER BY u.created DESC,u.id LIMIT 5'),db(env,'SELECT co.* FROM shop_coowners co JOIN shops s ON s.id=co.shop_id WHERE s.removed=0 AND '+visible+' ORDER BY co.account_name,co.account_id',...vis),
-  db(env,"SELECT id,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,status,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
+  db(env,"SELECT id,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,status,moderated,created,expires,requester=? AS mine FROM wanted_listings WHERE (status='open' AND expires>?) OR (?<>'' AND requester=?) ORDER BY (status='open' AND expires>?) DESC,created DESC,id LIMIT 400",authorized,now(),authorized,authorized,now()),
   db(env,"SELECT o.listing_id,o.account_name,o.account_id=? AS mine FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE w.status='open' AND w.expires>? AND ?<>'' AND (w.requester=? OR o.account_id=?) ORDER BY o.created",authorized,now(),authorized,authorized,authorized),
   db(env,'SELECT body,revision,updated,author_name FROM shopping_rules WHERE id=1'),
   db(env,'SELECT id,title,body,author_name,created,updated,revision FROM shopping_announcements WHERE removed=0 ORDER BY created DESC,id LIMIT 100')
@@ -244,17 +244,23 @@ async function requestStatus(env,a,b){
  if(r.kind==='restock'&&status==='completed'){await restockItem(env,a,{shop_id:r.shop_id,item_id:r.item_id});return}
  const rr=await run(env,`UPDATE requests SET status=?,updated=? WHERE id=? AND status=? AND EXISTS(SELECT 1 FROM shops WHERE id=requests.shop_id AND archived=0) AND (?='cancelled' AND requester=? OR ?<>'cancelled' AND EXISTS(SELECT 1 FROM shops s WHERE s.id=requests.shop_id AND s.removed=0 AND ${ownership()}))`,status,now(),rid,r.status,status,a.id,status,a.id,a.id);check(rr.meta.changes===1,'Request changed.',409)
 }
+const wantedName=w=>w.kind==='item'?itemNameFor(w.item_id):w.title;
+function wantedSnapshot(w){
+ return {'Requester':w.requester_name+' ('+w.requester+')','Listing Type':({item:'Item/Block',custom:'Custom Item',service:'Service'})[w.kind],'Name':wantedName(w),'Item / Icon':w.item_id,'Quantity':w.kind==='service'?null:qtyLabel(w.quantity,w.quantity_unit),'Offer':w.price===0?'Negotiable':w.price+' '+itemNameFor(w.currency_id),'Details':w.note};
+}
 async function wantedAction(env,a,b){
  requirePost(a);const t=now();
  if(b.action==='wanted.create'){
   const kind=option(b.kind??'item',['item','custom','service']),item=text(b.item_id,100,1);check(itemNameFor(item),'Select a Minecraft item or icon.');const title=kind!=='item'?text(b.title,90,1):'';
   const unit=kind==='service'?1:qtyUnit(b.quantity_unit),quantity=kind==='service'?1:qty(b.quantity,unit),price=int(b.price,0,100000),payment=currency(b.currency_id),note=text(b.note,600,kind==='service'?1:0);
-  const r=await run(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,created,expires)
+  const key=crypto.randomUUID(),w={requester:a.id,requester_name:a.name,kind,item_id:item,title,quantity,quantity_unit:unit,price,currency_id:payment,note};
+  const [r]=await env.SHOP_DB.batch([db(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,created,expires)
    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND status='open' AND expires>?)<3
    AND (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND created>?)<5
    AND NOT EXISTS(SELECT 1 FROM wanted_listings WHERE requester=? AND kind=? AND ((kind='item' AND item_id=?) OR (kind IN('service','custom') AND lower(title)=lower(?))) AND status='open' AND expires>?)
    AND (SELECT COUNT(*) FROM wanted_listings WHERE status='open' AND expires>?)<300`,
-   crypto.randomUUID(),a.id,a.name,item,kind,title,quantity,unit,price,payment,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,kind,item,title,t,t);
+   key,a.id,a.name,item,kind,title,quantity,unit,price,payment,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,kind,item,title,t,t),
+   historyRecord(env,a,'Wanted Request Posted',key,wantedName(w),false,snapshotChanges(null,wantedSnapshot(w)),t,'EXISTS(SELECT 1 FROM wanted_listings WHERE id=?)',[key])]);
   if(r.meta.changes!==1){
    const recent=await first(env,'SELECT COUNT(*) AS n FROM wanted_listings WHERE requester=? AND created>?',a.id,t-86400000);
    check(recent.n<5,'You can post up to five requests in 24 hours. Try again later.',429);
@@ -262,21 +268,36 @@ async function wantedAction(env,a,b){
    check(active.n<3,'You can have up to three active requests at a time.',409);
    throw new Failure(409,'An active duplicate request exists or the community request limit has been reached.');
   }
- }else if(b.action==='wanted.close'){
-  const status=option(b.status,['fulfilled','cancelled']);
-  const r=await run(env,"UPDATE wanted_listings SET status=? WHERE id=? AND requester=? AND status='open' AND expires>?",status,id(b.id),a.id,t);
-  check(r.meta.changes===1,'Only the requester can close an active listing.',409);
+ }else if(b.action==='wanted.close'||b.action==='wanted.moderate'){
+  const moderate=b.action==='wanted.moderate';
+  if(moderate)requireCouncil(a);
+  const status=moderate?'cancelled':option(b.status,['fulfilled','cancelled']),reason=moderate?text(b.reason,300,1):null,key=id(b.id);
+  const w=await first(env,"SELECT * FROM wanted_listings WHERE id=? AND status='open' AND expires>?",key,t);
+  check(w&&(moderate||w.requester===a.id),'Only the requester or Shopping Council can close an active listing.',409);
+  const changes=[change('Status','Open',moderate?'Removed by Council':status==='fulfilled'?'Fulfilled':'Cancelled'),...snapshotChanges(null,wantedSnapshot(w))];
+  if(moderate)changes.push(change('Moderation Reason',null,reason));
+  const guard="EXISTS(SELECT 1 FROM wanted_listings WHERE id=? AND status='open' AND expires>? AND (?=1 OR requester=?))",args=[key,t,+moderate,a.id];
+  const result=await env.SHOP_DB.batch([
+   historyRecord(env,a,moderate?'Wanted Request Removed':status==='fulfilled'?'Wanted Request Fulfilled':'Wanted Request Cancelled',key,wantedName(w),false,changes,t,guard,args),
+   db(env,"UPDATE wanted_listings SET status=?,moderated=? WHERE id=? AND status='open' AND expires>? AND (?=1 OR requester=?)",status,+moderate,...args)
+  ]);
+  check(result[1].meta.changes===1,'The request is no longer active.',409);
  }else if(b.action==='wanted.offer'){
   check(typeof b.enabled==='boolean','Invalid setting.');
-  const key=id(b.id),listing=await first(env,"SELECT requester FROM wanted_listings WHERE id=? AND status='open' AND expires>?",key,t);
+  const key=id(b.id),listing=await first(env,"SELECT * FROM wanted_listings WHERE id=? AND status='open' AND expires>?",key,t);
   check(listing&&listing.requester!==a.id,'Choose another player’s active request.',409);
-  if(!b.enabled){await run(env,'DELETE FROM wanted_offers WHERE listing_id=? AND account_id=?',key,a.id);return}
-  const r=await run(env,`INSERT INTO wanted_offers(listing_id,account_id,account_name,created)
-   SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM wanted_listings WHERE id=? AND requester<>? AND status='open' AND expires>?)
-   AND (SELECT COUNT(*) FROM wanted_offers WHERE listing_id=?)<20
+  const active="EXISTS(SELECT 1 FROM wanted_listings WHERE id=? AND requester<>? AND status='open' AND expires>?)";
+  const changes=[change('Offer',b.enabled?'Not Offered':'Offered',b.enabled?'Offered':'Withdrawn'),change('Requester',null,listing.requester_name+' ('+listing.requester+')')];
+  if(!b.enabled){
+   const guard=active+' AND EXISTS(SELECT 1 FROM wanted_offers WHERE listing_id=? AND account_id=?)',args=[key,a.id,t,key,a.id];
+   await env.SHOP_DB.batch([historyRecord(env,a,'Wanted Offer Withdrawn',key,wantedName(listing),false,changes,t,guard,args),db(env,'DELETE FROM wanted_offers WHERE listing_id=? AND account_id=? AND '+active,key,a.id,key,a.id,t)]);
+   return;
+  }
+  const guard=active+` AND (SELECT COUNT(*) FROM wanted_offers WHERE listing_id=?)<20
    AND (SELECT COUNT(*) FROM wanted_offers o JOIN wanted_listings w ON w.id=o.listing_id WHERE o.account_id=? AND w.status='open' AND w.expires>?)<10
-   ON CONFLICT(listing_id,account_id) DO NOTHING`,key,a.id,a.name,t,key,a.id,t,key,a.id,t);
-  check(r.meta.changes===1,'Already offered or active offer limit reached.',409);
+   AND NOT EXISTS(SELECT 1 FROM wanted_offers WHERE listing_id=? AND account_id=?)`,args=[key,a.id,t,key,a.id,t,key,a.id];
+  const result=await env.SHOP_DB.batch([historyRecord(env,a,'Wanted Offer Made',key,wantedName(listing),false,changes,t,guard,args),db(env,'INSERT INTO wanted_offers(listing_id,account_id,account_name,created) SELECT ?,?,?,? WHERE '+guard,key,a.id,a.name,t,...args)]);
+  check(result[1].meta.changes===1,'Already offered or active offer limit reached.',409);
  }else throw new Failure(400,'Unknown action.');
 }
 // Council writes are authenticated and use mutation guards for atomic audit entries.
@@ -341,7 +362,7 @@ async function action(request,env,a){
  const raw=await request.text();check(raw.length<=196608,'Request too large.',413);let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
  switch(b.action){
  case 'council.rules.save':case 'council.announcement.save':case 'council.announcement.remove':case 'council.shop.inactive':case 'council.shop.archive':await councilAction(env,a,b);break;
- case 'wanted.create':case 'wanted.close':case 'wanted.offer':await wantedAction(env,a,b);break;
+ case 'wanted.create':case 'wanted.close':case 'wanted.offer':case 'wanted.moderate':await wantedAction(env,a,b);break;
  case 'shop.save':await saveShop(env,a,b);break;
  case 'shop.transfer':await transferShop(env,a,b);break;
  case 'shop.remove':await removeShop(env,a,b);break;

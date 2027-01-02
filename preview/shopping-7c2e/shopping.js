@@ -238,6 +238,7 @@ function render(){
   if(tab==='manage'){
    content.append(councilPanel());
    content.append(add(node('div','section-head'),node('h2','','Out of Stock'),btn('View Out of Stock',()=>showStockReview(),'market-button')));
+   content.append(add(node('div','section-head'),node('h2','','Wanted Listings'),btn('Manage Requests',()=>showWantedModeration(),'market-button')));
    content.append(add(node('div','section-head'),node('h2','','Management History'),btn('View History',()=>showManagementHistory(),'market-button')));
   }
   content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s'),tab==='manage'&&account?.canManageOthers?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null));
@@ -444,6 +445,28 @@ function changeArchived(shop){
  body.append(node('p','',archived?'Archive '+shop.name+'? It will be hidden from players and visible only in Manage. Its listings, photos, stock and requests are kept so it can be restored later.':'Restore '+shop.name+' to public Shopping? Its previous details and requests will become visible again.'));
  const f=node('form');formActions(f,archived?'Archive Shop':'Restore Shop',()=>mutate('council.shop.archive',{shop_id:shop.id,archived,revision:shop.archived_revision||0},archived?'Shop archived.':'Shop restored.'));body.append(f);
 }
+function showWantedModeration(){
+ if(!account?.canManage)return;
+ open('Manage Wanted Listings');
+ const active=(state.wanted||[]).filter(wantedActive).sort((a,b)=>b.created-a.created);
+ body.append(node('p','muted',active.length+' Active Request'+(active.length===1?'':'s')+' · Removed requests remain in Management History.'));
+ const list=node('div','wanted-list');
+ for(const w of active){
+  const details=add(node('div','wanted-detail'),itemName(w),playerLabel(w.requester_name),node('small','muted',(w.kind==='service'?'Service':quantityLabel(w.quantity,w.quantity_unit))+' · '+(w.price?paymentText(w.price,w.currency_id):'Negotiable')));
+  if(w.note)details.append(node('p','wanted-note',w.note));
+  details.append(node('small','muted','Expires '+dateLabel(w.expires)));
+  list.append(add(node('article','wanted-row'),details,add(node('div','wanted-actions'),btn('History',()=>showManagementHistory(w.id,w.name),'market-button'),btn('Remove',()=>moderateWanted(w),'market-button danger'))));
+ }
+ if(!active.length)list.append(empty('No active requests','New wanted listings will appear here.'));
+ body.append(list);
+}
+function moderateWanted(w){
+ if(!account?.canManage||!wantedActive(w))return;
+ open('Remove Wanted Listing');
+ body.append(node('p','','Remove '+w.name+' requested by '+w.requester_name+'? It will no longer appear publicly. Its original details and your reason will be kept in History.'));
+ const f=node('form'),[wrap,reason]=field('Reason','textarea','',{required:true,maxLength:300,rows:4});
+ f.append(wrap);formActions(f,'Remove Request',()=>mutate('wanted.moderate',{id:w.id,reason:reason.value.trim()},'Wanted listing removed.',()=>showWantedModeration()),()=>showWantedModeration());body.append(f);
+}
 function wantedActive(w){return w.status==='open'&&w.expires>Date.now()}
 function matchingShops(item){if(!item)return [];return state.shops.filter(s=>!s.draft&&s.items.some(i=>i.item_id===item&&i.stock!=='out'))}
 function wantedSection(mine){
@@ -452,7 +475,7 @@ function wantedSection(mine){
  wrap.append(section(mine?'My Wanted Listings':'Wanted Listings','',action),node('p','muted',mine?'Your community requests.':'Can’t find what you need in a shop? Ask the community.'));
  const rows=node('div','wanted-list'),sorted=all.slice().sort((a,b)=>Number(wantedActive(b))-Number(wantedActive(a))||b.created-a.created);
  for(const w of sorted.slice(0,mine||wantedExpanded?sorted.length:3)){
-  const open=wantedActive(w),status=open?'Open':w.status==='open'?'Expired':w.status==='fulfilled'?'Fulfilled':'Cancelled';
+  const open=wantedActive(w),status=open?'Open':w.status==='open'?'Expired':w.status==='fulfilled'?'Fulfilled':w.moderated?'Removed by Council':'Cancelled';
   const card=node('article','wanted-row'),details=add(node('div','wanted-detail'),itemName(w),node('small','muted',(w.kind==='service'?'Service':quantityLabel(w.quantity,w.quantity_unit))+' · '+(w.price? paymentText(w.price,w.currency_id):'Negotiable')),playerLabel(w.requester_name,w.requester));
   if(w.note)details.append(node('p','wanted-note',w.note));
   if(open)details.append(node('small','muted','Expires '+dateLabel(w.expires)));else details.append(node('small','muted',status));

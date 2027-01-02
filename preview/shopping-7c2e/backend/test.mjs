@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -505,3 +505,44 @@ assert.equal((await stockReview('council')).entries.find(x=>x.item_id===reviewIt
 await call('council','council.shop.archive',{shop_id:reviewShop.id,archived:true,revision:0});
 assert.ok(!(await stockReview('council')).entries.some(x=>x.item_id===reviewItem.id));
 console.log('Council stock review: 30-day flag, age preserved by edits, new cycle, archive exclusion and server-side permissions passed');
+
+// Wanted history records original content, state transitions, and real actors.
+const modFixture={kind:'custom',title:'Moderation Test',item_id:'paper',quantity:1,quantity_unit:1,price:2,currency_id:'diamond',note:'Original wording for audit'};
+const fixture=(await call('owner','wanted.create',modFixture)).wanted.find(x=>x.title===modFixture.title);
+let wh=await history('council','?shop='+fixture.id);
+assert.equal(wh.entries.length,1);
+assert.equal(wh.entries[0].action,'Wanted Request Posted');
+assert.equal(wh.entries[0].actor_id,OWNER);
+assert.equal(wh.entries[0].changes.find(x=>x.field==='Details').after,modFixture.note);
+await call('owner','wanted.create',modFixture,409);
+assert.equal((await history('council','?shop='+fixture.id)).entries.length,1);
+await call('b','wanted.offer',{id:fixture.id,enabled:true});
+await call('b','wanted.offer',{id:fixture.id,enabled:true},409);
+await call('b','wanted.offer',{id:fixture.id,enabled:false});
+await call('b','wanted.offer',{id:fixture.id,enabled:false});
+wh=await history('council','?shop='+fixture.id);
+assert.equal(wh.entries.length,3);
+assert.equal(wh.entries.find(x=>x.action==='Wanted Offer Made').actor_id,B);
+assert.equal(wh.entries.find(x=>x.action==='Wanted Offer Withdrawn').actor_id,B);
+assert.equal((await call(null,null)).wanted.find(x=>x.id===fixture.id).offers.length,0);
+for(const who of [null,'a','b','c','timeout','councilNoWhitelist','councilTimeout'])await call(who,'wanted.moderate',{id:fixture.id,reason:'Test'},who?403:401);
+await call('council','wanted.moderate',{id:fixture.id,reason:' '},400);
+await call('council','wanted.moderate',{id:fixture.id,reason:'Test moderation'});
+assert.ok(!(await call(null,null)).wanted.some(x=>x.id===fixture.id));
+const removed=(await call('owner',null)).wanted.find(x=>x.id===fixture.id);assert.equal(removed.moderated,1);assert.equal(removed.status,'cancelled');assert.equal(removed.note,modFixture.note);
+await call('council','wanted.moderate',{id:fixture.id,reason:'Again'},409);
+await call('b','wanted.offer',{id:fixture.id,enabled:true},409);
+wh=await history('council','?shop='+fixture.id);assert.equal(wh.entries.length,4);
+const modEntry=wh.entries.find(x=>x.action==='Wanted Request Removed');assert.equal(modEntry.actor_id,COUNCIL);
+assert.equal(modEntry.changes.find(x=>x.field==='Moderation Reason').after,'Test moderation');
+assert.equal(modEntry.changes.find(x=>x.field==='Details').after,modFixture.note);
+assert.ok((await history('council','?shop='+customRow.id)).entries.some(x=>x.action==='Wanted Request Fulfilled'));
+assert.equal((await call(null,null)).history,undefined);
+console.log('Wanted moderation: original evidence, offer audit, permissions, duplicate prevention, removal and retained records passed');
+const cancelled=(await call('owner','wanted.create',{...modFixture,title:'Cancelled Evidence'})).wanted.find(w=>w.title==='Cancelled Evidence');
+await call('owner','wanted.close',{id:cancelled.id,status:'cancelled'});
+const cancelledLog=(await history('council','?shop='+cancelled.id)).entries.find(x=>x.action==='Wanted Request Cancelled');
+assert.equal(cancelledLog.actor_id,OWNER);
+assert.equal(cancelledLog.changes.find(x=>x.field==='Details').after,modFixture.note);
+assert.ok(!(await call(null,null)).wanted.some(w=>w.id===cancelled.id));
+console.log('Wanted cancellation retains original wording after removal from public view');

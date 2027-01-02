@@ -388,7 +388,7 @@ function wantedSection(mine){
  return wrap;
 }
 function wantedForm(){
- if(!canAct())return;open('Post a Request');const f=node('form'),suggest=node('div','wanted-suggestions');
+ if(!canAct())return;open('Post a Request',true);const f=node('form'),suggest=node('div','wanted-suggestions');
  const [kw,k]=field('Request Type','select','item',{options:[['item','Item/Block'],['custom','Custom Item'],['service','Service']]}),[tw,t]=field('Request Name','text','',{maxLength:90,placeholder:'e.g. Swift Sneak III Book'}),picker=itemPicker('Item/Block','',recommend),icon=itemPicker('Listing Icon','paper'),[qw,q,qu]=quantityFields('Quantity'),[pw,p]=field('Total Offer','number','0',{required:true,min:0,max:100000,step:1}),payment=itemPicker('Payment Item','diamond'),[nw,n]=field('Details','textarea','',{maxLength:600,placeholder:'Any details or trade preferences'});
  function recommend(){suggest.replaceChildren();const standard=k.value==='item',term=normalized(t.value);const shops=standard?matchingShops(picker.value):state.shops.filter(s=>!s.draft&&s.items.some(i=>listingKind(i)===k.value&&i.stock!=='out'&&term.length>2&&normalized(i.name).includes(term)));if(shops.length){suggest.append(node('strong','','Try these shops first'),node('p','muted','They already offer what you need. Availability may vary.'));for(const s of shops.slice(0,5))suggest.append(btn(s.name+(s.inactive?' · Inactive':''),()=>showShop(s.id),'market-button'))}}
  if(search.trim()){const found=catalogEntries.find(([id,name])=>normalized(name)===normalized(search)||normalized(id)===normalized(search));if(found)picker.value=found[0]}

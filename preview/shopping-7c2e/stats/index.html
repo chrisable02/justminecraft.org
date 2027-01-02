@@ -134,6 +134,10 @@ html body.jmc-stats-preview #jmc-stats .stats-main-ranking .stats-table-wrap{hei
 @media(max-width:1050px){html body.jmc-stats-preview #jmc-stats .stats-main-ranking{grid-template-columns:minmax(0,1fr);gap:20px}html body.jmc-stats-preview #jmc-stats .stats-podium-panel{max-width:760px;width:100%;margin:auto}}
 @media(max-width:700px){html body.jmc-stats-preview #jmc-stats .podium-place{--step:88px;--figure:clamp(100px,30vw,200px)}html body.jmc-stats-preview #jmc-stats .podium-place-2{--step:105px;--figure:clamp(100px,30vw,200px)}html body.jmc-stats-preview #jmc-stats .podium-place-1{--step:125px;--figure:clamp(100px,30vw,200px)}html body.jmc-stats-preview #jmc-stats .podium-base{padding:6px 3px;gap:3px}html body.jmc-stats-preview #jmc-stats .overall-podium{gap:5px}html body.jmc-stats-preview #jmc-stats .podium-rank{font-size:21px}html body.jmc-stats-preview #jmc-stats .podium-place-1 .podium-rank{font-size:26px}}
 
+/* Shorter podium bases keep all three labels comfortably inside their borders. */
+html body.jmc-stats-preview #jmc-stats .podium-base{padding:6px;gap:4px}
+html body.jmc-stats-preview #jmc-stats .podium-name,
+html body.jmc-stats-preview #jmc-stats .podium-points{line-height:1.25}
 /* Keep all eight ranking columns visible; only the rows scroll vertically. */
 html body.jmc-stats-preview #jmc-stats .stats-ranking-table .stats-table-wrap{min-width:0;width:100%;overflow-y:auto;overflow-x:hidden}
 html body.jmc-stats-preview #jmc-stats .overall-table{table-layout:fixed;width:100%;min-width:0;max-width:100%}

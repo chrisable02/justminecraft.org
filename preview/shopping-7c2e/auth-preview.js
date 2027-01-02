@@ -102,7 +102,7 @@ function showView(staff){
  document.dispatchEvent(new CustomEvent('jmc:staff-view',{detail:{active:staff}}));
  if(!staff&&eligible&&document.getElementById('staffMain')){
   document.getElementById('staffMain').style.setProperty('display','none','important');
-  location.replace('/');
+  location.replace('/preview/shopping-7c2e/');
  }
 }
 function accountSwitch(id,label){

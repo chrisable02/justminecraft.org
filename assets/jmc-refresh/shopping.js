@@ -235,7 +235,7 @@ function card(s,items,readOnly=false){
 function render(){
  categoryButtons();
  const incomingTab=document.querySelector('[data-tab=incoming]');incomingTab.hidden=!account?.canPost||!state.shops.some(s=>owner(s)&&!s.draft);if(tab==='incoming'&&incomingTab.hidden)tab='browse';
- document.querySelector('[data-tab=manage]').hidden=!account?.canManage;if(tab==='manage'&&!account?.canManage)tab='browse';
+ document.querySelector('[data-tab=manage]').hidden=!account?.canManage;if(loaded&&tab==='manage'&&!account?.canManage)tab='browse';
  $('#contact-council').hidden=tab!=='browse';
  $('#new-shop').hidden=tab==='manage';
  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});
@@ -381,12 +381,12 @@ const manageSections=[['inbox','Council Inbox'],['shops','Shops'],['stock','Stoc
 function renderManage(){
  if(!account?.canManage)return;
  const waiting=(state.councilEnquiries||[]).filter(e=>e.status!=='resolved').length;
- const heading=add(node('div','manage-heading'),add(node('div'),node('h2','','Shopping Council'),node('p','muted','Manage shops, respond to players and maintain the Shopping District.')),btn('Refresh',()=>load().catch(e=>message(e.message,true))));
- const nav=node('nav','manage-nav');nav.setAttribute('aria-label','Council management sections');
+ const heading=add(node('div','manage-heading jmc-management-heading'),add(node('div'),node('h2','','Shopping Council Management'),node('p','muted','Manage shops, respond to players and maintain the Shopping District.')),btn('Refresh',()=>load().catch(e=>message(e.message,true))));
+ const nav=node('nav','manage-nav jmc-management-nav');nav.setAttribute('aria-label','Council management sections');
  for(const [id,label] of manageSections){
-  const b=btn(label,()=>{manageView=id;render()},'manage-nav-button');b.setAttribute('aria-pressed',String(manageView===id));if(id===manageView)b.classList.add('active');if(id==='inbox'&&waiting)b.append(node('span','manage-count',waiting+(state.councilEnquiries.length>=200?'+':'')));nav.append(b)
+  const b=btn(label,()=>{manageView=id;render()},'manage-nav-button');b.setAttribute('aria-pressed',String(manageView===id));if(id===manageView)b.classList.add('active');if(id==='inbox'&&waiting)b.append(node('span','manage-count jmc-management-count',waiting+(state.councilEnquiries.length>=200?'+':'')));nav.append(b)
  }
- const panel=node('section','manage-workspace');content.append(heading,nav,panel);
+ const panel=node('section','manage-workspace jmc-management-workspace');content.append(heading,nav,panel);
  if(manageView==='inbox')renderCouncilInbox(panel);
  else if(manageView==='shops')renderManageShops(panel);
  else if(manageView==='editorial')panel.append(councilPanel());
@@ -487,8 +487,8 @@ function historyValue(value,field=''){
 }
 function historyRow(entry){
  const details=node('details','history-entry'),summary=node('summary','history-summary');
- const heading=add(node('span','history-heading'),node('strong','',String(entry.action||'Change').replace('Council Enquiry','Council Message')),node('span','muted',entry.target_name||'Untitled Shop'));
- const actor=add(node('span','history-actor'),playerLabel(entry.actor_name,entry.actor_id),node('small','muted',new Date(entry.created).toLocaleString()));
+ const heading=add(node('span','history-heading'),node('strong','',String(entry.action||'Change').replace('Council Enquiry','Council Message')),node('small','muted',entry.target_name||'Untitled Shop'));
+ const player=playerLabel(entry.actor_name,entry.actor_id);player.classList.add('jmc-history-player');const time=node('time','muted',new Date(entry.created).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));const actor=add(node('span','history-actor'),player,time);
  summary.append(heading,actor);
  const changes=node('div','history-changes');
  if(!entry.changes?.length)changes.append(node('p','muted','No field changes.'));
@@ -502,10 +502,15 @@ function historyRow(entry){
 async function showManagementHistory(shopId,shopName,panel){
  if(!account?.canManage)return;
  if(!panel)open(shopName?'History · '+shopName:'Management History');const target=panel||body;
- const intro=node('p','muted','Changes recorded by the Marketplace, including who made them and the original values.');
- const list=node('div','history-list'),feedback=node('p','muted','Loading history…'),more=btn('Load More',()=>loadPage(),'market-button');more.hidden=true;
+ const intro=node('p','muted jmc-history-intro','Review recorded shop, listing, request and moderation changes.');
+ const list=node('div','history-list jmc-history-list'),feedback=node('p','muted','Loading history…'),more=btn('Load More',()=>loadPage(),'market-button');more.hidden=true;
+ const searchBox=node('input');searchBox.type='search';searchBox.placeholder='Search History';searchBox.setAttribute('aria-label','Search loaded history');
+ const actionFilter=node('select');actionFilter.setAttribute('aria-label','Filter history by action');actionFilter.append(new Option('All Actions',''));
+ const count=node('p','jmc-history-count');const entries=[];let hasMore=false;
+ function renderRows(){const q=searchBox.value.trim().toLowerCase(),action=actionFilter.value;const rows=entries.filter(e=>(!action||e.action===action)&&(!q||[e.action,e.target_name,e.actor_name,JSON.stringify(e.changes)].join(' ').toLowerCase().includes(q)));list.replaceChildren(...rows.map(historyRow));count.textContent=rows.length+' '+(rows.length===1?'Record':'Records')+(hasMore?' · Showing loaded records; load more to search older history':'');if(!rows.length&&entries.length)list.append(node('p','muted','No matching history records.'));}
+ searchBox.addEventListener('input',renderRows);actionFilter.addEventListener('change',renderRows);
  const actions=add(node('div','history-actions'),feedback,more);
- target.append(intro,list,actions);
+ target.append(intro,add(node('div','jmc-history-filters'),searchBox,actionFilter),count,list,actions);
  let cursor=null,loading=false;
  async function loadPage(){
   if(loading||!account?.canManage||(!panel&&!dialog.open)||!list.isConnected)return;
@@ -517,7 +522,7 @@ async function showManagementHistory(shopId,shopName,panel){
    if(r.status===404)throw Error('Management history is temporarily unavailable. Please try again later.');
    if(!r.ok)throw Error('Could not load history. Please try again.');
    const data=await r.json();if(!list.isConnected||(!panel&&!dialog.open)||!account?.canManage)return;
-   for(const entry of data.entries)list.append(historyRow(entry));
+   entries.push(...data.entries);hasMore=!!data.more;const selected=actionFilter.value;actionFilter.replaceChildren(new Option('All Actions',''),...[...new Set(entries.map(e=>e.action))].sort().map(a=>new Option(String(a).replace('Council Enquiry','Council Message'),a)));actionFilter.value=selected;renderRows();
    if(data.entries.length)cursor=data.entries.at(-1);
    feedback.textContent=cursor?'':'No changes recorded yet.';
    more.hidden=!data.more;more.textContent='Load More';

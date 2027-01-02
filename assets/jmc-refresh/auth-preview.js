@@ -287,6 +287,6 @@ if(eligible&&menu){
 }
 const name=u.nickname||u.global_name||u.username;for(const id of ['jmcUserAvatar','jmcMenuAvatar']){const el=document.getElementById(id);if(el&&u.avatar_url)el.src=u.avatar_url}document.getElementById('jmcUserName').textContent=name;document.getElementById('jmcMenuName').textContent=name;document.getElementById('jmcMenuUsername').textContent='@'+u.username;
 showView(readView());
-box.classList.add('logged-in')}).catch(()=>{const login=box.querySelector('.jmc-login');if(login){login.textContent='Account unavailable';login.title='Discord verification is temporarily unavailable. Refresh to try again.';login.setAttribute('aria-label','Discord account verification temporarily unavailable')}if(join)join.classList.add('jmc-join-ready')}).finally(()=>{box.classList.add('auth-ready');if(window.jmcStaffView===undefined){window.jmcStaffView=false;document.dispatchEvent(new CustomEvent('jmc:staff-view',{detail:{active:false}}))}});})();
+box.classList.add('logged-in')}).catch(()=>{const login=box.querySelector('.jmc-login');if(login){login.textContent='Account';login.title='Discord verification is temporarily unavailable. Refresh to try again.';login.setAttribute('aria-label','Discord account verification temporarily unavailable')}if(join)join.classList.add('jmc-join-ready')}).finally(()=>{box.classList.add('auth-ready');if(window.jmcStaffView===undefined){window.jmcStaffView=false;document.dispatchEvent(new CustomEvent('jmc:staff-view',{detail:{active:false}}))}});})();
 
 

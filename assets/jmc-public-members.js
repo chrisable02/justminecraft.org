@@ -49,7 +49,7 @@ window.jmcCachedSkinFace=async(name,provided)=>{
  if(!src)return null;
  try{return await face(src)}catch{return null}
 };
-const fallback="https://crafthead.net/helm/char/64";
+const fallback="/assets/jmc-refresh/demo-heads/neutral.svg";
 window.jmcSkin=async(img,name,size=48,provided="",override="")=>{
  const mark={};heads.set(img,mark);img.onerror=null;const n=username(name),id=uuid(provided);
  const apply=src=>{if(heads.get(img)===mark){img.src=src;img.onerror=()=>{if(heads.get(img)===mark){img.onerror=null;img.src=fallback}}}};

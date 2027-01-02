@@ -551,6 +551,31 @@ dialog,textarea,.photoFilmstrip,.photoFooter p,#tabs{overscroll-behavior:contain
 .road-end-art--nether{width:49.70703125%;filter:drop-shadow(0 3px 0 #351310) drop-shadow(0 0 9px #f25c4444)}
 .road-end-art--end{width:50.29296875%;filter:drop-shadow(0 3px 0 #1f102f) drop-shadow(0 0 9px #9c56d744)}
 .hero .road-end-wordmark{width:min(360px,100%);margin:8px 0 18px}.hero .road-end-wordmark img{max-width:none;max-height:none;margin:0;height:auto}.hero .road-end-wordmark .road-end-art--nether{filter:drop-shadow(0 3px 0 #351310) drop-shadow(0 0 9px #f25c4444)}.hero .road-end-wordmark .road-end-art--end{filter:drop-shadow(0 3px 0 #1f102f) drop-shadow(0 0 9px #9c56d744)}.feature-media .road-end-wordmark{width:100%;margin:0 auto}
+
+:host #app .manager-workspace{margin-top:24px;min-width:0}
+:host #app .manager-intro{color:#a9b9af;margin:5px 0 18px}
+:host #app .manager-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,230px);gap:10px;margin:0 0 18px}
+:host #app .manager-filters :is(input,select){width:100%;margin:0;min-height:42px}
+:host #app .manager-result-count{font-size:12px;color:#a9b9af;margin:12px 0}
+:host #app .history-entry{border-top:1px solid #ffffff16;margin:0;padding:0;background:none;border-radius:0}
+:host #app .history-summary{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,.7fr) minmax(145px,.65fr) 16px;align-items:center;gap:14px;padding:14px 4px;cursor:pointer;list-style:none;min-width:0}
+:host #app .history-summary::-webkit-details-marker{display:none}
+:host #app .history-summary:hover{background:#8bea3508}
+:host #app .history-heading{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+:host #app .history-heading small,:host #app .history-summary time{color:#a9b9af;font-size:12px}
+:host #app .history-actor{overflow-wrap:anywhere}
+:host #app .history-chevron{font-size:17px;color:#a9b9af;transition:transform .15s}
+:host #app .history-entry[open] .history-chevron{transform:rotate(180deg)}
+:host #app .history-fields{display:grid;gap:10px;padding:0 12px 16px;overflow-wrap:anywhere}
+:host #app .history-fields>div{display:grid;grid-template-columns:minmax(100px,160px) minmax(0,1fr);gap:12px}
+:host #app .history-fields>div>span{color:#a9b9af;font-size:13px}
+:host #app .history-fields>div>strong{font-size:13px;white-space:pre-wrap}
+:host #app .manager-more{margin:14px 0}
+:host #app .manager-event-row{padding:14px 0;border-top:1px solid #ffffff16;margin:0}
+:host #app .manager-status{display:inline-block;font-size:11px;color:#c4ff70;margin-top:6px}
+.hero .road-end-wordmark .road-end-art--nether{width:49.70703125%}.hero .road-end-wordmark .road-end-art--end{width:50.29296875%}
+@media(max-width:650px){:host #app .manager-filters{grid-template-columns:1fr}:host #app .history-summary{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}:host #app .history-actor{grid-column:1}:host #app .history-summary time{grid-column:1}:host #app .history-chevron{grid-column:2;grid-row:1}:host #app .history-fields>div{grid-template-columns:1fr;gap:2px}}
+
 </style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
@@ -597,7 +622,7 @@ function importState(data){
  loading=false;unavailable='';
 }
 function activeEdit(){
- return pop.open||route==='staff'&&(!isStaff||id==='applications')||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open],.featuredSettings[open],.reminderAdmin[open],.notificationNewsAdmin[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
+ return pop.open||route==='staff'&&(!isStaff||id==='applications')||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open],.featuredSettings[open],.reminderAdmin[open],.notificationNewsAdmin[open],.history-entry[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
 }
 function clearPrivate(){
  isStaff=false;s.reports=[];s.history=[];
@@ -1227,13 +1252,52 @@ async function saveFeatured(ev){
 }
 function applicationInbox(){return '<div class="sectionHeading"><h2>Event Team Applications</h2></div><p>Review applications submitted through the Events page.</p><div data-jmc-applications-inbox="event-team"></div>'}
 function applicationAdmin(){return window.jmcApplicationAccess?.eventTeamAdmin===true}
+
+const managerActionNames={'event.edit':'Event Edited','event.create':'Event Created','event.duplicate':'Event Duplicated','event.remove':'Event Removed','event.cancel':'Event Cancelled','event.feature':'Featured Event Changed','competition.settings':'Competition Settings Updated','competition.featured':'Featured Competition Updated','banner.save':'Featured Banner Updated','competition.archive':'Competition Archived','competition.new':'Competition Created','entry.edit':'Entry Edited','entry.submit':'Entry Submitted','entry.withdraw':'Entry Withdrawn','historical.entry.edit':'Past Entry Edited','report.resolve':'Report Resolved'};
+let managerHistorySearch='',managerHistoryType='',managerHistoryTarget='',managerHistoryLimit=20,managerEventsSearch='',managerEventsStatus='';
+function managerLabel(v){return String(v??'Change').replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}
+function managerDetail(r){let d=r.detail;if(typeof d==='string'){try{return JSON.parse(d)}catch{return d}}return d??''}
+function managerTarget(r,d){const k=r.target??r.targetId??'',e=eventBy(k),q=[s.competition,...s.events.map(e=>e.competition),...s.archive].filter(Boolean).find(q=>q.id===k),entry=[s.competition,...s.events.map(e=>e.competition),...s.archive].filter(Boolean).flatMap(q=>q.entries||[]).find(e=>e.id===k);return String(d?.name||d?.title||e?.name||q?.title||entry?.name|| (k==='official'?'Official Featured Event':k)||'Event Management')}
+function managerType(r){return String(r.action||'').split('.')[0]}
+function managerAction(r){return managerActionNames[r.action]||managerLabel(r.action)}
+function managerValue(v,k=''){if(v===null||v===undefined||v==='')return 'None';if(typeof v==='boolean')return v?'Yes':'No';if(['base','end','start','created','at'].includes(k)&&typeof v==='number'&&v>0)return fmt(v,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});if(Array.isArray(v))return v.map(x=>managerValue(x)).join(', ');if(typeof v==='object')return Object.entries(v).map(([key,val])=>managerLabel(key)+': '+managerValue(val,key)).join(' · ');return String(v)}
+function managerHistoryMatches(r){
+ const d=managerDetail(r),q=managerHistorySearch.toLowerCase().trim();
+ return (!managerHistoryType||managerType(r)===managerHistoryType)&&(!managerHistoryTarget||r.target===managerHistoryTarget||d?.competition===managerHistoryTarget||d?.source===managerHistoryTarget)&&(!q||[managerAction(r),managerTarget(r,d),r.name,r.by,r.actor,managerValue(d)].join(' ').toLowerCase().includes(q))
+}
+function managerHistoryRow(r){
+ const d=managerDetail(r),actor=r.by??r.name??r.actor??'Staff',at=r.at||r.createdAt||r.created;
+ const fields=d&&typeof d==='object'&&!Array.isArray(d)?Object.entries(d).filter(([k])=>k!=='changes'):[['Details',d]];
+ const changes=r.changes??d?.changes;
+ const fieldHtml=fields.filter(([,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>'<div><span>'+esc(managerLabel(k))+'</span><strong>'+esc(managerValue(v,k))+'</strong></div>').join('');
+ const changeHtml=Array.isArray(changes)?changes.filter(c=>c&&typeof c==='object').map(c=>'<div><span>'+esc(managerLabel(c.field))+'</span><strong>'+esc(managerValue(c.before))+' → '+esc(managerValue(c.after))+'</strong></div>').join(''):'';
+ return '<details class="history-entry"><summary class="history-summary"><span class="history-heading"><strong>'+esc(managerAction(r))+'</strong><small>'+esc(managerTarget(r,d))+'</small></span><span class="history-actor">'+esc(actor)+'</span><time>'+esc(at?fmt(at,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')+'</time><span class="history-chevron" aria-hidden="true">⌄</span></summary><div class="history-fields">'+(fieldHtml+changeHtml||'<small>No additional details were recorded.</small>')+'</div></details>'
+}
+function managerHistoryRows(){const a=s.history.filter(managerHistoryMatches);return '<div class="manager-result-count">'+a.length+' '+(a.length===1?'Record':'Records')+(s.history.length>=200?' · Showing the Most Recent 200 Recorded Changes':'')+'</div>'+(a.slice(0,managerHistoryLimit).map(managerHistoryRow).join('')||'<div class="emptyState">No matching history records.</div>')+(a.length>managerHistoryLimit?'<button type="button" class="manager-more" id="managerHistoryMore">Show More</button>':'')}
+function managerHistory(){const types=[...new Set(s.history.map(managerType).filter(Boolean))],target=managerHistoryTarget&&eventBy(managerHistoryTarget);return '<div class="manager-workspace"><h2>History</h2><p class="manager-intro">Review recorded event, competition, entry and moderation changes.</p><div class="manager-filters"><input id="managerHistorySearch" type="search" placeholder="Search History" aria-label="Search History" value="'+esc(managerHistorySearch)+'"><select id="managerHistoryType" aria-label="Filter History"><option value="">All Actions</option>'+types.map(t=>'<option value="'+esc(t)+'" '+(t===managerHistoryType?'selected':'')+'>'+esc(managerLabel(t))+'</option>').join('')+'</select></div>'+(managerHistoryTarget?'<div class="row"><small>Event: '+esc(target?.name||managerHistoryTarget)+'</small><button type="button" id="clearHistoryTarget">Clear Filter</button></div>':'')+'<div id="managerHistoryRows">'+managerHistoryRows()+'</div></div>'}
+function managerEventStatus(e){return e.cancel?'Cancelled':past(e)?'Ended':e.start<=now()?'In Progress':'Upcoming'}
+function managerEventsRows(){const query=managerEventsSearch.toLowerCase().trim(),items=sorted().filter(e=>(!managerEventsStatus||managerEventStatus(e)===managerEventsStatus)&&(!query||[e.name,e.host,e.description,e.category].join(' ').toLowerCase().includes(query)));return '<div class="manager-result-count">'+items.length+' '+(items.length===1?'Event':'Events')+'</div>'+(items.map(e=>'<div class="mgrEvent manager-event-row"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small><span class="manager-status">'+managerEventStatus(e)+'</span></div><div class="row">'+link('View','event/'+e.id)+link('Edit','edit/'+e.id)+duplicateLink(e)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('History','openEventHistory('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="emptyState">No matching events.</div>')}
+function managerEvents(){return '<div class="manager-workspace"><h2>Events</h2><p class="manager-intro">Find and manage official and community events.</p><div class="manager-filters"><input id="managerEventsSearch" type="search" placeholder="Search Events" aria-label="Search Events" value="'+esc(managerEventsSearch)+'"><select id="managerEventsStatus" aria-label="Filter Events"><option value="">All Statuses</option>'+['Upcoming','In Progress','Ended','Cancelled'].map(t=>'<option '+(t===managerEventsStatus?'selected':'')+'>'+t+'</option>').join('')+'</select></div><div id="managerEventsRows">'+managerEventsRows()+'</div></div>'}
+function openEventHistory(k){if(!isStaff||!validId(k))return;managerHistoryTarget=k;managerHistorySearch='';managerHistoryType='';managerHistoryLimit=20;go('staff/history')}
+function bindManagerWorkspace(){
+ const hs=$('managerHistorySearch'),ht=$('managerHistoryType'),hr=$('managerHistoryRows');
+ function refreshHistory(){if(!hr)return;hr.innerHTML=managerHistoryRows()}
+ if(hs)hs.oninput=()=>{managerHistorySearch=hs.value;managerHistoryLimit=20;refreshHistory()};
+ if(ht)ht.onchange=()=>{managerHistoryType=ht.value;managerHistoryLimit=20;refreshHistory()};
+ if(hr)hr.onclick=e=>{if(e.target.closest('#managerHistoryMore')){managerHistoryLimit+=20;refreshHistory()}};
+ if($('clearHistoryTarget'))$('clearHistoryTarget').onclick=()=>{managerHistoryTarget='';managerHistoryLimit=20;render()};
+ const es=$('managerEventsSearch'),et=$('managerEventsStatus'),er=$('managerEventsRows');
+ if(es)es.oninput=()=>{managerEventsSearch=es.value;er.innerHTML=managerEventsRows()};
+ if(et)et.onchange=()=>{managerEventsStatus=et.value;er.innerHTML=managerEventsRows()};
+}
+
 function staff(){
  const items=sorted(),section=['events','reports','history','applications'].includes(id)?id:'contest',q=s.competition;
  const tabs='<div class="sectionHeading"><h2>Event Team Management</h2></div><div class="mgrNav">'+[['contest','Competition',q?.entries.length||0],['events','Events',items.length],['reports','Reports',s.reports.length],['history','History',s.history.length],['applications','Applications',0]].map(([key,label,count])=>'<a href="#staff/'+key+'" '+(key===section?'aria-current="page"':'')+'>'+label+' <span>'+count+'</span></a>').join('')+'</div>';
  if(section==='applications')return tabs+applicationInbox();
  if(section==='reports')return tabs+(s.reports.map(r=>'<div class="panel managerRecord"><b>'+esc(r.reason||'Report')+'</b> · '+esc(r.by||'Player')+' '+(r.at?fmt(r.at):'')+'<p class="lines">'+esc(r.t??r.message)+'</p>'+(validId(r.eventId||r.event_id)?link('View','event/'+(r.eventId||r.event_id)):'')+(validId(r.id)?' '+btn('Resolve','resolveReport('+actionId(r.id)+')'):'')+'</div>').join('')||'<div class="panel">No open reports</div>');
- if(section==='history')return tabs+(s.history.map(r=>'<div class="panel managerRecord"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
- if(section==='events')return tabs+(items.map(e=>'<div class="panel mgrEvent"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small></div><div class="row">'+link('Edit','edit/'+e.id)+duplicateLink(e)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="panel">No events</div>');
+ if(section==='history')return tabs+managerHistory();
+ if(section==='events')return tabs+managerEvents();
  if(!q)return tabs+featuredSettings(q)+'<div class="panel">No active competition. '+btn('New Competition','newContest()')+'</div>';
  return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View Competition','voting')+'</div><details><summary>Competition Settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button> '+(phase(q)==='results'?btn('Archive Results','archive()'):'')+'</form></details></div>'+featuredSettings(q)+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-Only Standings Preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published Standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<div class="emptyState">No entries yet.</div>')+'</div>'
 }
@@ -1393,7 +1457,7 @@ if(route==='overview'&&old!==route){overviewMonth=new Date(new Date().getFullYea
 if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
 app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form(id?duplicateTemplate(eventBy(id)):{}):route==='edit'?form(eventBy(id)):route==='staff'?(isStaff?staff():applicationInbox()):route==='past'?(id?historicalDetail():'<h2>Past Events</h2>'+pastRows()):overview();
-bindBannerPreview();if(route==='community')listing();tick();if($('eventForm')){
+bindBannerPreview();if(route==='community')listing();if(route==='staff'&&isStaff)bindManagerWorkspace();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
  let span=route==='create'&&id?duplicateTemplate(eventBy(id)).duration*60000:parseInput(fields.finish.value)-parseInput(fields.date.value);
  fields.date.onchange=()=>{const t=parseInput(fields.date.value);if(Number.isFinite(t)&&span>0)fields.finish.value=local(t+span)};

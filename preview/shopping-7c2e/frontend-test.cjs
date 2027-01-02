@@ -79,3 +79,5 @@ const makeCoowner=Function('node','field','btn','playerLabel',coownerSource+';re
 const coowner=makeCoowner({coowners:[{id:'b',name:'BaconBro_22'}]},()=> 'a');
 const chip=coowner.box.querySelector('.coowner-chip');assert.equal(chip.tagName,'span');assert.equal(chip.children[0].textContent,'BaconBro_22');const remove=chip.querySelector('.coowner-remove');assert.equal(remove.attrs['aria-label'],'Remove BaconBro_22');assert.ok(remove.innerHTML.includes('<svg'));remove.onclick();assert.deepEqual(coowner.ids(),[]);
 console.log('Co-owner pill and separate accessible remove button: passed');
+
+assert.ok(source.includes('actions.insertBefore(del,actions.children[1])'));assert.ok(!source.includes('actions.prepend(del)'));console.log('Cancel precedes Delete Draft; Save and Publish stay last: passed');

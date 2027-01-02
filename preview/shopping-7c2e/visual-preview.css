@@ -8,7 +8,7 @@ html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-c
   background:#07100d!important;border-bottom:1px solid #ffffff17!important;
 }
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before {
-  content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:68%;height:auto;
+  content:""!important;display:block!important;position:absolute;z-index:-1;inset:0 0 0 auto;width:68%;height:auto;filter:none!important;transform:none!important;
   opacity:1;pointer-events:none;
   background:linear-gradient(90deg,#07100d 0%,#07100de8 14%,#07100d78 40%,#07100d12 72%),
              linear-gradient(0deg,#07100d50 0%,transparent 32%,transparent 82%,#07100d34 100%),
@@ -32,14 +32,14 @@ html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-s
 @media(min-width:1000px){html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{width:65%}}
 @media(max-width:740px){
   html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)){min-height:0!important;padding:29px 0 112px!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{width:100%;inset:0;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),var(--intro-art) center bottom/100% auto no-repeat!important}
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{width:100%;inset:0;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),var(--intro-art) center bottom/100% auto no-repeat!important;background-position:center,center bottom!important}
   html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) h1{font-size:clamp(35px,9vw,48px)!important}
   html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container > p{max-width:100%!important;font-size:15px!important}
   html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) + section{padding-top:24px!important}
 }
 @media(forced-colors:active){
   html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)){background:Canvas!important;color:CanvasText!important;padding:28px 0!important;min-height:0!important;border-bottom:1px solid CanvasText!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{display:none}
+  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{display:none!important;content:none!important}
   html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) :is(h1,p,.kicker,.news-kicker){color:CanvasText!important}
 }
 

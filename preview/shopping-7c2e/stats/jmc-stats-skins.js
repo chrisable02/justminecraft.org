@@ -133,7 +133,9 @@ function isSlim(image){
 function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=null,cape=null){
  const ctx=canvas.getContext("2d"),p=viewYaw!==null?{yaw:viewYaw,head:[0,0,0],arms:[[0,0,0],[0,0,0]],legs:[[0,0,0],[0,0,0]]}:choice===22?pose[position]||pose[0]:choice?extraPoses[(choice===9?11:choice)-1]||pose[position]:pose[position]||pose[0],legacy=skin.height*2===skin.width,arm=isSlim(skin)?3:4,ratio=skin.width/64,faces=[];
  ctx.clearRect(0,0,canvas.width,canvas.height);
- const tilt=12*TAU,scale=highRes?Infinity:preview?5.8:9;
+ // Podium canvases share one orthographic scale, safe for every classic/slim and legacy/current pose.
+ const podiumScale=Math.min((canvas.width-16)/33.967,(canvas.height-12)/35.546);
+ const tilt=12*TAU,scale=canvas.classList?.contains('podium-skin')?podiumScale:highRes?Infinity:preview?5.8:9;
  const project=point=>{const [x,y,z]=rotY(point,p.yaw*TAU);return [x,-y*Math.cos(tilt)+z*Math.sin(tilt),y*Math.sin(tilt)+z*Math.cos(tilt)]};
  // UV order: right side, front, left side, back, top and bottom.
  function box(w,h,d,x,y,pivot,angles,u,v,inflate=0,mirror=false,texture=skin){
@@ -188,12 +190,12 @@ function draw(canvas,skin,position,choice=0,preview=false,highRes=false,viewYaw=
 }
 window.jmcStatsSkin=function(canvas,player,position,choice=0){
  const seed=0;
- draw(canvas,sampleSkin(seed),position,choice,false,true);
+ draw(canvas,sampleSkin(seed),position,choice);
  const request=Symbol();canvas.jmcRequest=request;
  async function paint(retry){
  const skin=await skinFor(player);
  if(canvas.jmcRequest!==request)return;
- if(skin){draw(canvas,skin,position,choice,false,true);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else{canvas.setAttribute('aria-label','Skin unavailable; showing a placeholder');if(retry)setTimeout(()=>{if(canvas.isConnected&&canvas.jmcRequest===request)paint(false)},12500)}
+ if(skin){draw(canvas,skin,position,choice);canvas.setAttribute("aria-label",player.name+"'s Minecraft skin")}else{canvas.setAttribute('aria-label','Skin unavailable; showing a placeholder');if(retry)setTimeout(()=>{if(canvas.isConnected&&canvas.jmcRequest===request)paint(false)},12500)}
  }
  paint(true);
 };

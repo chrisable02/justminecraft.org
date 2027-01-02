@@ -58,3 +58,51 @@ html body.jmc-info-preview #info .info-reference {min-width:0}
   html body.jmc-info-preview #info .info-jump-links {grid-template-columns:minmax(0,1fr)}
 }
 /* Homepage's cinematic hero and the deliberately compact Albert error page retain their own composition. */
+
+/* Compact phones: preserve the full wordmark and both existing account controls. */
+@media(max-width:370px){
+ html body.jmc-visual-preview header.nav .container.nav-inner{gap:6px!important}
+ html body.jmc-visual-preview header.nav .brand{gap:4px!important;font-size:12px!important;letter-spacing:-.035em}
+ html body.jmc-visual-preview header.nav .brand-mark{width:32px;height:32px;flex-basis:32px}
+ html body.jmc-visual-preview header.nav .brand-mark img{width:32px;height:32px}
+ html body.jmc-visual-preview header.nav .brand>span:last-child{overflow:visible;text-overflow:clip}
+ html body.jmc-visual-preview header.nav .jmc-login{font-size:9.5px!important;padding-inline:6px!important}
+ html body.jmc-visual-preview header.nav .mobile-menu-btn{width:36px;flex-basis:36px;min-width:36px}
+}
+/* Keep the left and right podium glows inside the scene without clipping the skins. */
+@media(max-width:900px){
+ html body.jmc-stats-preview #jmc-stats .overall-podium .podium-place-2 .podium-stage::before{left:0}
+ html body.jmc-stats-preview #jmc-stats .overall-podium .podium-place-3 .podium-stage::before{right:0}
+}
+@media(max-width:600px){
+ html body.jmc-stats-preview #jmc-stats .overall-table{display:block;width:100%;min-width:0;max-width:100%}
+ html body.jmc-stats-preview #jmc-stats .overall-table thead{display:block;position:sticky;top:0;z-index:2;background:#1a211b}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody{display:block}
+ html body.jmc-stats-preview #jmc-stats .overall-table tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:8px 6px;gap:5px 2px}
+ html body.jmc-stats-preview #jmc-stats .overall-table th,
+ html body.jmc-stats-preview #jmc-stats .overall-table td{display:block;width:auto!important;min-width:0!important;max-width:none;padding:4px 2px!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;border:0;text-align:center;font-size:11px!important}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(1){grid-area:1/1}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(2){grid-area:1/2/2/5;text-align:left}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(8){grid-area:1/5;white-space:nowrap!important}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(3){grid-area:2/1}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(4){grid-area:2/2}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(5){grid-area:2/3}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(6){grid-area:2/4}
+ html body.jmc-stats-preview #jmc-stats .overall-table :is(th,td):nth-child(7){grid-area:2/5}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(n+3):nth-child(-n+7){color:#b7c6bc}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(n+3):nth-child(-n+7)::before{display:block;margin-bottom:2px;color:#8da196;font-size:10px;font-weight:650}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(3)::before{content:"1st"}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(4)::before{content:"2nd"}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(5)::before{content:"3rd"}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(6)::before{content:"4th+"}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td:nth-child(7)::before{content:"Firsts"}
+ html body.jmc-stats-preview #jmc-stats .overall-table th button{white-space:normal!important;overflow-wrap:normal!important;min-height:23px}
+ html body.jmc-stats-preview #jmc-stats .overall-table .player-link{justify-content:flex-start;white-space:normal!important;overflow-wrap:anywhere;word-break:normal}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody tr{border-bottom:1px solid #ffffff16}
+ html body.jmc-stats-preview #jmc-stats .overall-table tbody td[colspan]{grid-column:1/-1;white-space:normal!important;text-align:center}
+}
+
+@media(max-width:700px){
+ html body.jmc-stats-preview #jmc-stats .stats-profile-viewer{position:relative;isolation:isolate}
+ html body.jmc-stats-preview #jmc-stats .stats-profile-viewer::before{inset:-10% 0}
+}

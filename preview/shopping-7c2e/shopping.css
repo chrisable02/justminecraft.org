@@ -678,3 +678,64 @@ html body #market-dialog .jmc-number-field input[type=number]{padding-right:41px
 #market-dialog .wanted-editor-preview .wanted-detail{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
 #market-dialog .wanted-editor-preview .wanted-detail .item-name{font-weight:700}
 #market-dialog .wanted-editor-preview .wanted-note{margin:0;white-space:pre-wrap}
+
+/* Marketplace section hierarchy: one surface, real cards only where they help.
+   Keep shop cards, controls, media, status badges, and individual listing editors. */
+.market .search-panel,
+.market .council-summary,
+.market .wanted-section,
+.market .manage-workspace{
+  background:transparent;border:0;border-radius:0;padding:0 0 20px;border-bottom:1px solid var(--line);
+}
+.market .search-panel{margin-bottom:24px}
+.market .council-summary{margin:24px 0}
+.market .council-summary-grid{gap:24px}
+.market .council-summary-card{background:transparent;border:0;border-radius:0;padding:0}
+.market .council-summary-card+.council-summary-card{border-left:1px solid var(--line);padding-left:24px}
+.market .market-highlights{gap:24px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.market .highlight-panel{background:transparent;border:0;border-radius:0;padding:0}
+.market .highlight-panel+.highlight-panel{border-left:1px solid var(--line);padding-left:24px}
+.market .wanted-section{padding:0 0 20px}
+.market .manage-workspace{padding:20px 0 0;border-top:1px solid var(--line);border-bottom:0}
+.market .manage-shop-list,.market .enquiry-list,.market .request-list,.market .council-posts,
+.market .history-list,#market-dialog .history-list,#market-dialog .council-posts{gap:0}
+.market :is(.manage-shop-row,.enquiry-row,.request-card,.council-paper,.stock-review-row),
+#market-dialog :is(.council-paper,.stock-review-row){
+  background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line);
+  padding:16px 0;
+}
+.market :is(.manage-shop-row,.enquiry-row,.request-card,.stock-review-row):last-child,
+#market-dialog :is(.council-paper,.stock-review-row):last-child{border-bottom:0}
+.market .council-panel>.council-paper{padding-bottom:22px}
+.market .council-posts>.section-head{margin-top:22px}
+.market .empty-market,#market-dialog .empty-market{background:transparent;border:0;border-radius:0;padding:28px 12px}
+.market .history-entry,#market-dialog .history-entry{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.market .history-summary,#market-dialog .history-summary{padding:14px 0}
+.market .history-changes,#market-dialog .history-changes{padding:0 0 16px}
+.market .history-value,#market-dialog .history-value{border-radius:0;background:transparent;padding:4px 12px}
+#market-dialog .rules-editor-preview{border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;padding:0 0 0 18px}
+#market-dialog .shop-detail-location{border:0;border-radius:0;background:transparent;padding:0}
+#market-dialog .shop-detail-catalog .detail-table{border:0;border-radius:0;overflow:visible}
+#market-dialog .shop-detail-catalog .detail-item,
+#market-dialog .shop-detail-catalog .detail-item:nth-child(even){background:transparent;padding-inline:0}
+#market-dialog .shop-detail-catalog .detail-table>p{padding-inline:0}
+#market-dialog .enquiry-dialog-meta{margin-bottom:4px}
+#market-dialog .enquiry-response{margin-top:8px}
+#market-dialog .council-paper.enquiry-response{border-top:1px solid var(--line)}
+#market-dialog .form-actions{padding-top:16px;border-top:1px solid var(--line)}
+/* Notifications on the Marketplace preview use headings and switch rows. */
+html body #jmcNotificationsDialog .notificationGrid{gap:16px 24px}
+html body #jmcNotificationsDialog .notificationGroup{background:transparent;border:0;border-top:1px solid #ffffff18;border-radius:0;padding:12px 0 0}
+html body #jmcNotificationsDialog .notificationGroup .notificationSwitch{background:transparent;border:0;border-bottom:1px solid #ffffff13;border-radius:0;padding:9px 0}
+html body #jmcNotificationsDialog .notificationGroup .notificationSwitch:hover{color:#c4ff70}
+@media(max-width:740px){
+  .market .council-summary-grid{gap:16px}
+  .market .council-summary-card+.council-summary-card{border-left:0;padding:16px 0 0;border-top:1px solid var(--line)}
+  .market .market-highlights{gap:16px}
+}
+@media(max-width:700px){
+  .market .highlight-panel+.highlight-panel{border-left:0;padding:16px 0 0;border-top:1px solid var(--line)}
+}
+@media(max-width:780px){
+  #market-dialog .rules-editor-preview{padding:16px 0 0;border-left:0;border-top:1px solid var(--line)}
+}

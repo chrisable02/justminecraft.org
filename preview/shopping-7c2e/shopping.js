@@ -262,11 +262,13 @@ function councilSummary(){
  const head=add(node('div','council-summary-head'),node('h2','','Shopping District'));
  const grid=node('div','council-summary-grid');
  const excerpt=(value)=>String(value||'').replace(/&#x20;|&#32;|&nbsp;/gi,' ').replace(/\*\*/g,'').trim().replace(/\s+/g,' ');
- const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),btn('View Rules',showCouncilRules,'council-summary-link'));
+ const author=(name)=>name?playerLabel(name):null;
+ const footer=(link,name)=>add(node('div','council-summary-footer'),link,author(name));
+ const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),footer(btn('View Rules',showCouncilRules,'council-summary-link'),rules.author_name));
  const announcements=add(node('div','council-summary-card'),node('h3','','Announcements'));
  if(!posts.length)announcements.append(node('p','council-summary-excerpt','No announcements yet.'));
- for(const post of posts){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,()=>showCouncilAnnouncements(post.id),'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));announcements.append(row)}
- announcements.append(btn('View All Announcements',()=>showCouncilAnnouncements(),'council-summary-link'));
+ for(const [index,post] of posts.entries()){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,()=>showCouncilAnnouncements(post.id),'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));if(index<posts.length-1&&post.author_name)row.append(add(node('div','council-summary-footer council-summary-post-author'),author(post.author_name)));announcements.append(row)}
+ announcements.append(footer(btn('View All Announcements',()=>showCouncilAnnouncements(),'council-summary-link'),posts.at(-1)?.author_name));
  return add(wrap,head,add(grid,rulesCard,announcements));
 }
 function normalizeCouncilRules(value){

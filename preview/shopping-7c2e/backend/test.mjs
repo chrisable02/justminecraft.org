@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -437,3 +437,17 @@ for(const who of [null,'y','council','leader','owner','x']){
 }
 delete env.JMC_SHOPPING_LEADER_ID;
 console.log('Private draft and photo access restricted to owners and leadership');
+
+// Custom wanted items retain quantities, custom names and representative icons.
+const customWanted={kind:'custom',title:'Swift Sneak III Book',item_id:'enchanted_book',quantity:2,quantity_unit:1,price:4,currency_id:'diamond',note:''};
+await call('owner','wanted.create',{...customWanted,title:''},400);
+await call('owner','wanted.create',{...customWanted,item_id:'invalid'},400);
+const customRow=(await call('owner','wanted.create',customWanted)).wanted.find(x=>x.title===customWanted.title);
+assert.equal(customRow.name,'Swift Sneak III Book');assert.equal(customRow.item_id,'enchanted_book');assert.equal(customRow.quantity,2);assert.equal(customRow.kind,'custom');
+await call('owner','wanted.create',{...customWanted,title:'swift sneak iii book'},409);
+await call('owner','wanted.create',{...customWanted,title:'Mending Book'});
+assert.equal((await call(null,null)).wanted.find(x=>x.id===customRow.id).name,'Swift Sneak III Book');
+await call('b','wanted.offer',{id:customRow.id,enabled:true});
+assert.equal((await call('owner',null)).wanted.find(x=>x.id===customRow.id).offers[0].account_name,'Shopper');
+await call('owner','wanted.close',{id:customRow.id,status:'fulfilled'});
+console.log('Custom wanted items: names, icons, quantity, duplicate checks and lifecycle passed');

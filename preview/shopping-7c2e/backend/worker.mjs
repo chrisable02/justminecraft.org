@@ -63,7 +63,7 @@ async function state(env,a){
  const [shops,items,requests,prefs,updates,coowners,wanted,offers,rules,announcements]=rs.map(x=>x.results||[]);const map=new Map(shops.map(s=>[s.id,{...s,draft:!!s.draft,inactive:!!s.inactive,archived:!!s.archived,bulk:!!s.bulk,custom:!!s.custom,photos:JSON.parse(s.photos),categories:shopCategories({...s,categories:JSON.parse(s.categories)}),location_details:JSON.parse(s.location_details),coowners:[],items:[]}]));
  for(const co of coowners){const shop=map.get(co.shop_id);if(shop)shop.coowners.push({id:co.account_id,name:co.account_name})}
  for(const item of items){const s=map.get(item.shop_id);if(s){const {shop_id,...rest}=item;s.items.push(rest)}}
- return {account:a,shops:[...map.values()].filter(s=>!s.archived),archivedShops:[...map.values()].filter(s=>s.archived),requests,updates,shoppingRules:rules[0]||{body:'',revision:0,updated:null,author_name:null},shoppingAnnouncements:announcements,wanted:wanted.map(w=>({...w,name:w.kind==='service'?w.title:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,restockPreference:!!prefs[0]?.restock_enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
+ return {account:a,shops:[...map.values()].filter(s=>!s.archived),archivedShops:[...map.values()].filter(s=>s.archived),requests,updates,shoppingRules:rules[0]||{body:'',revision:0,updated:null,author_name:null},shoppingAnnouncements:announcements,wanted:wanted.map(w=>({...w,name:w.kind!=='item'?w.title:itemNameFor(w.item_id),offers:offers.filter(o=>o.listing_id===w.id).map(({account_name,mine})=>({account_name,mine:!!mine}))})),preference:!!prefs[0]?.enabled,restockPreference:!!prefs[0]?.restock_enabled,deliveryEnabled:env.DELIVERY_ENABLED==='true'};
 }
 async function eligibleMember(env,member,roles){
  const allowed=roles.find(r=>norm(r.name)==='whitelisted'),timeoutIds=roles.filter(r=>['timeout','timedout'].includes(norm(r.name))).map(r=>r.id);
@@ -208,12 +208,12 @@ async function requestStatus(env,a,b){
 async function wantedAction(env,a,b){
  requirePost(a);const t=now();
  if(b.action==='wanted.create'){
-  const kind=option(b.kind??'item',['item','service']),item=text(b.item_id,100,1);check(itemNameFor(item),'Select a Minecraft item or icon.');const title=kind==='service'?text(b.title,90,1):'';
+  const kind=option(b.kind??'item',['item','custom','service']),item=text(b.item_id,100,1);check(itemNameFor(item),'Select a Minecraft item or icon.');const title=kind!=='item'?text(b.title,90,1):'';
   const unit=kind==='service'?1:qtyUnit(b.quantity_unit),quantity=kind==='service'?1:qty(b.quantity,unit),price=int(b.price,0,100000),payment=currency(b.currency_id),note=text(b.note,600,kind==='service'?1:0);
   const r=await run(env,`INSERT INTO wanted_listings(id,requester,requester_name,item_id,kind,title,quantity,quantity_unit,price,currency_id,note,created,expires)
    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND status='open' AND expires>?)<3
    AND (SELECT COUNT(*) FROM wanted_listings WHERE requester=? AND created>?)<5
-   AND NOT EXISTS(SELECT 1 FROM wanted_listings WHERE requester=? AND kind=? AND ((kind='item' AND item_id=?) OR (kind='service' AND lower(title)=lower(?))) AND status='open' AND expires>?)
+   AND NOT EXISTS(SELECT 1 FROM wanted_listings WHERE requester=? AND kind=? AND ((kind='item' AND item_id=?) OR (kind IN('service','custom') AND lower(title)=lower(?))) AND status='open' AND expires>?)
    AND (SELECT COUNT(*) FROM wanted_listings WHERE status='open' AND expires>?)<300`,
    crypto.randomUUID(),a.id,a.name,item,kind,title,quantity,unit,price,payment,note,t,t+7*86400000,a.id,t,a.id,t-86400000,a.id,kind,item,title,t,t);
   if(r.meta.changes!==1){

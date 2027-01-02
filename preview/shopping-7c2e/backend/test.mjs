@@ -756,3 +756,7 @@ try{
  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n,beforeCouncil);
  console.log('Community vouches: monthly Eastern rollover, one per player, privacy, no self-vouch, staff selections, immutable results, no DM delivery passed');
 }finally{Date.now=realNow;globalThis.fetch=realFetch}
+
+await call('timeout','preference',{target:'shop-updates',enabled:true},403);
+await call('timeout','preference',{target:'shop-updates',enabled:false},200);
+console.log('Timeout blocks notification opt-in; opt-out remains available');

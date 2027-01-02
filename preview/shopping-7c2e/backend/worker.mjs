@@ -412,6 +412,7 @@ async function action(request,env,a){
  case 'request.status':await requestStatus(env,a,b);break;
  case 'preference':{
   requireAccount(a);const target=option(b.target??'shop-updates',['shop-updates','restock-updates','all']),enabled=bool(b.enabled),t=now();
+  if(enabled)requirePost(a); // Opt-outs remain available to any authenticated account.
   const statements=[];
   if(target==='all'){check(!enabled,'All notifications can only be turned off.');statements.push(db(env,'INSERT INTO preferences(account_id,enabled,restock_enabled,updated) VALUES(?,0,0,?) ON CONFLICT(account_id) DO UPDATE SET enabled=0,restock_enabled=0,updated=excluded.updated',a.id,t))}
   else {const column=target==='shop-updates'?'enabled':'restock_enabled';statements.push(db(env,'INSERT INTO preferences(account_id,enabled,restock_enabled,updated) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET '+column+'=excluded.'+column+',updated=excluded.updated',a.id,target==='shop-updates'?enabled:0,target==='restock-updates'?enabled:0,t))}

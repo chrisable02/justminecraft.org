@@ -59,7 +59,7 @@ function ownerNames(s){return [s.owner_name,...(s.coowners||[]).map(x=>x.name)].
 function playerLabel(name,id){const label=node('span','market-player'),im=node('img','market-player-head');im.alt='';im.width=20;im.height=20;im.loading='lazy';im.referrerPolicy='no-referrer';im.src='../demo-heads/neutral.svg';label.append(im,node('span','',name||'Unknown Player'));if(/^[a-z0-9_]{1,16}$/i.test(String(name||''))){if(typeof window.jmcSkin==='function')window.jmcSkin(im,name,20,seasonMemberUUIDs.get(name.toLowerCase())||'');else{im.onerror=()=>{im.onerror=null;im.src='../demo-heads/neutral.svg'};im.src='https://crafthead.net/helm/'+encodeURIComponent(name)+'/64'}}return label}
 function ownersLabel(s){return add(node('span','shop-meta market-owners'),playerLabel(s.owner_name,s.owner),...(s.coowners||[]).map(c=>playerLabel(c.name,c.id)))}
 
-function canAct(){if(account?.canPost)return true;message(account?'Only active whitelisted JMC players can do this.':'Log in with your whitelisted JMC account.',true);return false}
+function canAct(title='JMC Membership Required'){if(account?.canPost)return true;open(title);const prompt=node('div','help-note');body.append(prompt);if(window.jmcMembershipPrompt)window.jmcMembershipPrompt(prompt,'market-button');else prompt.textContent='Active Whitelisted JMC membership required.';return false}
 function message(s,error=false){status.textContent=s;status.className=error?'error':'market-status-sr'}
 function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{message('Browser storage is unavailable. Changes will last until you close this page.',true)}}
 const shoppingAccount=a=>{if(!a)return null;const manage=!!a.canPost&&!!a.canManage&&(!a.isStaff||window.jmcStaffView===true);return {...a,canManage:manage,canManageOthers:manage&&!!a.canManageOthers}};
@@ -237,7 +237,7 @@ function render(){
  const incomingTab=document.querySelector('[data-tab=incoming]');incomingTab.hidden=!account?.canPost||!state.shops.some(s=>owner(s)&&!s.draft);if(tab==='incoming'&&incomingTab.hidden)tab='browse';
  document.querySelector('[data-tab=manage]').hidden=!account?.canManage;if(tab==='manage'&&!account?.canManage)tab='browse';
  $('#contact-council').hidden=tab!=='browse';
- $('#new-shop').hidden=!account?.canPost||tab==='manage';
+ $('#new-shop').hidden=tab==='manage';
  document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-pressed',String(b.dataset.tab===tab))});
  $('.search-panel').hidden=tab!=='browse';
  content.replaceChildren();
@@ -335,7 +335,7 @@ function enquiryAvailable(){return live&&Array.isArray(state.enquiries)}
 function enquiryBadge(e){return node('span','badge enquiry-badge '+(e.status==='new'?'new':e.status==='in_progress'?'progress':'resolved'),enquiryStatuses[e.status]||'Unknown')}
 function enquiryTitle(e){return enquirySubjects[e.subject]||'Other'}
 function contactCouncil(){
- if(!account?.canPost){open('Contact Shopping Council');body.append(node('p','',account?'Only active whitelisted players can contact the Shopping Council.':'Log in with your whitelisted JMC account to contact the Shopping Council.'));return}
+ if(!canAct('Contact Shopping Council'))return;
  if(!enquiryAvailable()){open('Contact Shopping Council');body.append(node('p','muted','Council messages are temporarily unavailable. Please try again later.'));return}
  open('Contact Shopping Council',true);
  const f=node('form','enquiry-form'),[sw,subject]=field('Subject','select','',{required:true,options:[['','Choose a Subject'],...Object.entries(enquirySubjects)]}),[mw,msg]=field('Message','textarea','',{required:true,maxLength:2000,rows:7,placeholder:'Tell the Council what you need help with…'}),count=node('small','muted','0 / 2,000 Characters');
@@ -583,7 +583,7 @@ function wantedActive(w){return w.status==='open'&&w.expires>Date.now()}
 function matchingShops(item){if(!item)return [];return state.shops.filter(s=>!s.draft&&s.items.some(i=>i.item_id===item&&i.stock!=='out'))}
 function wantedSection(mine){
  const wrap=node('section','wanted-section'),all=(state.wanted||[]).filter(w=>mine?w.mine:wantedActive(w)&&(category!=='Services'||w.kind==='service')&&normalized(search).split(/\s+/).filter(Boolean).every(q=>normalized(w.name+' '+w.item_id).includes(q)));
- const action=account?.canPost?btn('Post a Request',()=>wantedForm(),'market-button'):null;
+ const action=btn('Post a Request',()=>wantedForm(),'market-button');
  wrap.append(section(mine?'My Wanted Listings':'Wanted Listings','',action),node('p','muted',mine?'Your community requests.':'Can’t find what you need in a shop? Ask the community.'));
  const rows=node('div','wanted-list'),sorted=all.slice().sort((a,b)=>Number(wantedActive(b))-Number(wantedActive(a))||b.created-a.created);
  for(const w of sorted.slice(0,mine||wantedExpanded?sorted.length:3)){
@@ -651,7 +651,7 @@ function showShop(id,initialSearch=''){
  info.append(location);
  const actions=node('div','catalog-actions');
  if((!s.archived&&owner(s))||(tab==='manage'&&account?.canManageOthers))actions.append(btn('Edit Shop',()=>editShop(id),'market-button primary'));
- else if(!s.archived&&account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom/Bulk Order',()=>orderForm(s),'market-button primary'));
+ else if(!s.archived&&(s.bulk||s.custom))actions.append(btn('Request Custom/Bulk Order',()=>orderForm(s),'market-button primary'));
  if(actions.childNodes.length)info.append(actions);
  if(s.photos?.length){const gallery=node('div','shop-detail-gallery'),stage=photoImg(s.photos[0],'shop-photo-stage',s.name+' · Photo 1 of '+s.photos.length),strip=node('div','photo-strip'),counter=node('span','shop-photo-count','1 / '+s.photos.length);
   const buttons=s.photos.map((p,k)=>{const b=btn('',()=>{stage.src=photoURL(p);stage.alt=s.name+' · Photo '+(k+1)+' of '+s.photos.length;counter.textContent=(k+1)+' / '+s.photos.length;buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(k===j)))},'photo-thumb');b.append(photoImg(p,'','Photo '+(k+1)));b.setAttribute('aria-label','View photo '+(k+1));b.setAttribute('aria-pressed',String(k===0));return b});
@@ -669,7 +669,7 @@ function showShop(id,initialSearch=''){
  function rows(){const q=normalized(query.value);const filtered=s.items.filter(i=>normalized(i.name+' '+i.item_id).includes(q)&&(filter.value==='all'||filter.value==='item'&&listingKind(i)==='vanilla'||filter.value==='custom'&&listingKind(i)==='custom'||filter.value==='service'&&i.type==='service'||i.stock===filter.value));const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));page=Math.min(page,pages-1);list.replaceChildren();
   for(const i of filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){const row=add(node('div','detail-item'),add(node('div','detail-item-info'),itemName(i),badge(i.stock,i.type)),node('span','price',price(i)));
   const existing=i.stock==='out';
-  if(!s.archived&&!owner(s)&&account?.canPost&&i.type!=='service'){const b=btn(existing?'Already Reported':'Report Out of Stock',()=>restock(s,i));b.disabled=existing;row.append(b)}else if(!s.archived&&owner(s)&&i.type!=='service'&&i.stock!=='in'){row.append(btn('Mark Restocked',()=>mutate('item.restock',{shop_id:s.id,item_id:i.id},i.name+' marked restocked.',()=>showShop(id))));}list.append(row)}
+  if(!s.archived&&!owner(s)&&i.type!=='service'){const b=btn(existing?'Already Reported':'Report Out of Stock',()=>restock(s,i));b.disabled=existing;row.append(b)}else if(!s.archived&&owner(s)&&i.type!=='service'&&i.stock!=='in'){row.append(btn('Mark Restocked',()=>mutate('item.restock',{shop_id:s.id,item_id:i.id},i.name+' marked restocked.',()=>showShop(id))));}list.append(row)}
   if(!filtered.length)list.append(node('p','muted','No matching listings.'));const renderPagination=box=>{box.replaceChildren();box.hidden=pages===1;if(pages===1)return;const prev=btn('Previous',()=>movePage(-1)),next=btn('Next',()=>movePage(1)),label=node('small','muted',filtered.length+' Listing'+(filtered.length===1?'':'s')+' · Page '+(page+1)+' of '+pages);label.setAttribute('role','status');prev.disabled=page===0;next.disabled=page===pages-1;box.append(prev,label,next)};if(s.items.length>6){renderPagination(pageControls);if(pageTop.isConnected)renderPagination(pageTop)}
  }
  query.oninput=filter.onchange=()=>{page=0;rows()};rows();

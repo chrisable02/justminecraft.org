@@ -1,48 +1,3 @@
-/* Marketplace-style photo headers, preview only. The image and its fade share
-   the same right-hand pseudo-element, so there is no hard vertical image edge. */
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) {
-  --intro-art:none;--intro-art-position:center 53%;
-  position:relative!important;isolation:isolate;overflow:hidden;
-  height:auto!important;min-height:254px!important;max-height:none!important;
-  padding:52px 0 42px!important;display:flex!important;align-items:center;
-  background:#07100d!important;border-bottom:1px solid #ffffff17!important;
-}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before {
-  content:""!important;display:block!important;position:absolute;z-index:-1;inset:0 0 0 auto;width:68%;height:auto;filter:none!important;transform:none!important;
-  opacity:1;pointer-events:none;
-  background:linear-gradient(90deg,#07100d 0%,#07100de8 14%,#07100d78 40%,#07100d12 72%),
-             linear-gradient(0deg,#07100d50 0%,transparent 32%,transparent 82%,#07100d34 100%),
-             var(--intro-art) center 52%/cover no-repeat!important;
-  background-position:center,center,var(--intro-art-position)!important;
-  background-repeat:no-repeat!important;
-}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container {position:relative;z-index:1;justify-content:center;min-width:0}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) :is(.kicker,.news-kicker) {color:#a4ed57!important;margin:0!important}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) h1 {font-size:clamp(42px,5.8vw,68px)!important;color:#f4f7f2!important;font-weight:900!important;line-height:1.08!important;margin:8px 0 12px!important;letter-spacing:-.025em!important}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container > p {font-size:16px!important;line-height:1.7!important;color:#bac9bf!important;max-width:560px!important;margin:0!important}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) + section {padding-top:32px!important}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-gallery:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/rumgie-base.webp.webp')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-world:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/s2-vortex-colonies.png.webp?v=1eefbda98d1a')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-news:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/community-hat-hall.webp.webp')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-rules:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/court-room.webp.webp?v=64b4c7c713ce')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-info:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/s3-spawn.png.webp?v=41a8886d9c3e')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-stats:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/smoochgang.webp.webp?v=ce6620492e11')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-store:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/community-hat-hall.webp.webp?v=d7abfb33221e')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-staff:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/shopping-council-meeting.png.webp?v=710f8759562a')}
-@media(min-width:1000px){html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{width:65%}}
-@media(max-width:740px){
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)){min-height:0!important;padding:29px 0 112px!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{width:100%;inset:0;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),var(--intro-art) center bottom/100% auto no-repeat!important;background-position:center,center bottom!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) h1{font-size:clamp(35px,9vw,48px)!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) > .container > p{max-width:100%!important;font-size:15px!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) + section{padding-top:24px!important}
-}
-@media(forced-colors:active){
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)){background:Canvas!important;color:CanvasText!important;padding:28px 0!important;min-height:0!important;border-bottom:1px solid CanvasText!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content))::before{display:none!important;content:none!important}
-  html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro:first-child:not(.hero:has(.hero-content)) :is(h1,p,.kicker,.news-kicker){color:CanvasText!important}
-}
-
 /* Whole-site visual pass: use dividers for information; retain cards for real
    objects, photos, products, charts, control groups and interactive surfaces. */
 body.jmc-visual-preview {
@@ -50,13 +5,6 @@ body.jmc-visual-preview {
   --preview-green:#a4ed57;
   --preview-control:#8bea3559;
 }
-body.jmc-visual-preview .jmc-preview-intro .kicker,
-body.jmc-visual-preview .jmc-preview-intro .news-kicker {letter-spacing:.11em}
-body.jmc-visual-preview .jmc-preview-intro h1 {letter-spacing:-.025em!important}
-body.jmc-visual-preview .jmc-preview-intro .intro-credit {
-  position:absolute;right:0;bottom:-29px;max-width:100%;text-align:right;font-size:10px;letter-spacing:.045em;color:#f6faf7b8;text-shadow:0 1px 5px #000,0 0 5px #000;
-}
-
 /* Rules: a readable handbook with a quick index, not six stacked cards. */
 body.jmc-rules-preview main>.section>.container {
   display:grid;grid-template-columns:minmax(190px,245px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start;
@@ -194,9 +142,11 @@ html body.jmc-visual-preview dialog {overscroll-behavior:contain}
 }
 
 
-@media(forced-colors:active){
-  body.jmc-visual-preview .jmc-preview-intro .intro-credit {display:none}
-}
+
 html body.jmc-gallery-preview .gallery-content .filters{border-bottom:1px solid var(--preview-divider);padding-bottom:18px;margin-bottom:24px}
 
-@media(max-width:740px){body.jmc-visual-preview .jmc-preview-intro .intro-credit{bottom:-95px}}
+
+
+/* Match Marketplace content offset below the shared photo divider. */
+html body main > .jmc-page-intro:first-child + section {padding-top:30px!important}
+@media(max-width:740px){html body main > .jmc-page-intro:first-child + section {padding-top:24px!important}}

@@ -45,11 +45,12 @@
 /* Canonical labels for every preview header, including shared injected menus. */
 (()=>{
   const root='/preview/shopping-7c2e/';
-  const labels={'':'Home','events/':'Events','shopping/':'Marketplace','rules/':'Rules','server-info/':'Info','world/':'World Guide','stats/':'Leaderboards','store/':'Store','staff/':'Staff'};
+  const labels={'':'Home','server-info/':'Info','rules/':'Rules','world/':'World Guide','events/':'Events','shopping/':'Marketplace','stats/':'Leaderboards','store/':'Store','staff/':'Staff'};
+  const rank=Object.values(labels);
   const normalize=()=>{
     for(const a of document.querySelectorAll('header.nav .nav-links>a,.mobile-drawer a')){
       const u=new URL(a.href,location.href);
-      if(u.origin!==location.origin)continue;
+      if(u.origin!==location.origin||a.classList.contains('join-nav-link'))continue;
       let path=u.pathname.startsWith(root)?u.pathname.slice(root.length):u.pathname.replace(/^\//,'');
       path=path.replace(/index\.html$/,'');
       if(path&&!path.endsWith('/'))path+='/';
@@ -57,6 +58,14 @@
       if(!Object.hasOwn(labels,path))continue;
       if(a.textContent.trim()!==labels[path])a.textContent=labels[path];
       if(u.pathname!==root+path)a.href=root+path+u.search+u.hash;
+    }
+    for(const nav of document.querySelectorAll('header.nav .nav-links,.mobile-drawer')){
+      const links=[...nav.children].filter(a=>a.matches('a')&&!a.classList.contains('join-nav-link')&&rank.includes(a.textContent.trim()));
+      const sorted=[...links].sort((a,b)=>rank.indexOf(a.textContent.trim())-rank.indexOf(b.textContent.trim()));
+      if(links.some((a,i)=>a!==sorted[i])){
+        const anchor=nav.querySelector('.join-nav-link,.header-indicator');
+        for(const link of sorted)nav.insertBefore(link,anchor);
+      }
     }
   };
   const start=()=>{

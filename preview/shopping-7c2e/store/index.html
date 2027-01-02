@@ -60,7 +60,7 @@ function update(owned){cards.forEach(card=>{const price=card.querySelector('[dat
 update(0);
 window.jmcSession().then(d=>{if(!d.authenticated||!d.user){status.textContent='Log in with Discord to see your upgrade prices.';return;}if(!Array.isArray(d.user.roles))throw Error('Roles unavailable');const owned=Math.max(0,...d.user.roles.map(r=>ranks[String(r.name).trim().toLowerCase()]||0));update(owned);const name=Object.keys(ranks).find(k=>ranks[k]===owned);status.textContent=name?'Your Rank: '+name.charAt(0).toUpperCase()+name.slice(1):'No Donator Rank Detected';}).catch(()=>{status.textContent='Rank verification unavailable. Standard prices shown.';});
 })();
-</script><script src="/assets/jmc-public-members.js?v=0e750be0fc19"></script><script>
+</script><script src="/assets/jmc-public-members.js?v=536dc77cd0d0"></script><script>
 (()=>{const wall=document.getElementById('supporter-wall'),status=document.getElementById('supporter-status');
 const ranks=['legend','sponsor','patron','supporter'];
 const tags=new Map([...document.querySelectorAll('.store-rank h3 img.store-pixel-tag')].map(img=>[img.alt.toLowerCase(),img]));

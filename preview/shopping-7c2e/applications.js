@@ -10,6 +10,8 @@
     guide:{title:'World Guide',heading:'Apply to Be a Guide',prompt:'Tell us why you would like to help new players and share your knowledge of JMC.'},
     'event-team':{title:'Event Team',heading:'Apply to the Event Team',prompt:'Tell us why you would like to join the Event Team and what types of events you would enjoy organizing.'}
   };
+  const eventSubjects={application:'Event Team Application',event_idea:'Official Event Suggestion',event_question:'Event Question',competition:'Competition or Voting Question',concern:'Report an Event Concern',other:'Other'};
+  const subjectName=x=>eventSubjects[x.subject||'application']||'Event Team Application';
   const states={new:'New',in_review:'In Review',closed:'Closed'};
   const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
   const button=(txt,primary=false)=>{const b=node('button',primary?'jmc-app-action primary':'jmc-app-action',txt);b.type='button';return b};
@@ -28,7 +30,7 @@
     if(retry)accessPromise=null;
     if(!accessPromise)accessPromise=request('access').then(a=>{
       const counts={};for(const k of ['staff','guide','event-team'])if(Number.isSafeInteger(a.counts?.[k])&&a.counts[k]>=0)counts[k]=a.counts[k];
-      const x={canApply:a.canApply===true,staffAdmin:a.staffAdmin===true,eventTeamAdmin:a.eventTeamAdmin===true,counts};
+      const x={canApply:a.canApply===true,staffAdmin:a.staffAdmin===true,eventTeamAdmin:a.eventTeamAdmin===true,eventContactEnabled:a.eventContactEnabled===true,counts};
       window.jmcApplicationAccess=x;document.dispatchEvent(new CustomEvent('jmc:application-access',{detail:x}));return x;
     }).catch(e=>{accessPromise=null;throw e});
     return accessPromise;
@@ -41,7 +43,7 @@
     dialog.addEventListener('close',()=>{openGeneration++;dialog.replaceChildren();trigger?.focus?.();trigger=null;busy=false});
     document.body.append(dialog);return dialog;
   }
-  function renderHeading(kind){const h=node('h2','',''+types[kind].heading);h.id='jmc-app-heading';return h}
+  function renderHeading(kind){const h=node('h2','',kind==='event-team'?'Contact the Event Team':types[kind].heading);h.id='jmc-app-heading';return h}
   async function openApplication(kind,from){
     if(!Object.hasOwn(types,kind)||dialog?.open)return;trigger=from;const opening=++openGeneration;
     ensureDialog().replaceChildren(renderHeading(kind),status('Checking your account…'));
@@ -49,41 +51,43 @@
     let a,previewOnly=false;
     try{a=await loadAccess()}catch(e){if(e.message==='Applications are not enabled on this preview yet.'){previewOnly=true;a={canApply:true}}else{if(dialog.open&&opening===openGeneration)dialog.replaceChildren(renderHeading(kind),status(e.message,true),cancel);return}}
     if(!dialog.open||opening!==openGeneration)return;
+    const isEvent=kind==='event-team';
     if(!a.canApply){
-      dialog.replaceChildren(renderHeading(kind),status('Log in with Discord using your active Whitelisted JMC account to apply.'));
+      dialog.replaceChildren(renderHeading(kind),status('Log in with Discord using your active Whitelisted JMC account to '+(isEvent?'contact the Event Team.':'apply.')));
       const login=node('a','jmc-app-action primary','Log In with Discord');login.href='https://auth.justminecraft.org/login';
       dialog.append(login,cancel);return;
     }
-    const intro=node('p','jmc-app-note',types[kind].prompt);
-    const privacy=node('p','jmc-app-note','Your application is private and only available to the appropriate review team.');
+    const intro=node('p','jmc-app-note',isEvent?'Send an idea, question, concern, or application to the Event Team.':types[kind].prompt);
+    const privacy=node('p','jmc-app-note',isEvent?'Your message is private to you and the Event Team. Check My Events for a response.':'Your application is private and only available to the appropriate review team.');
     const form=node('form','jmc-app-form');
+    const subject=node('select');subject.required=true;const blank=node('option','','Choose a Subject');blank.value='';subject.append(blank);for(const [value,label] of Object.entries(eventSubjects)){const o=node('option','',label);o.value=value;subject.append(o)};
     const message=node('textarea');message.required=true;message.minLength=20;message.maxLength=2000;message.rows=7;
-    message.placeholder='Tell us about your interest and relevant experience';
-    const error=status('');const actions=node('div','jmc-app-actions');const submit=button('Submit Application',true);submit.type='submit';
-    actions.append(cancel,submit);form.append(wrap('Application',message),error,actions);
+    message.placeholder=isEvent?'Tell the Event Team what you need help with…':'Tell us about your interest and relevant experience';
+    const error=status('');const actions=node('div','jmc-app-actions');const submit=button(isEvent?'Send Message':'Submit Application',true);submit.type='submit';
+    actions.append(cancel,submit);const messageField=wrap(isEvent?'Message':'Application',message);if(isEvent){subject.addEventListener('change',()=>{message.placeholder=subject.value==='application'?'Tell us why you would like to join the Event Team and the events you would enjoy organizing.':'Tell the Event Team what you need help with…'});const count=node('small','jmc-app-note','0 / 2,000 Characters');message.addEventListener('input',()=>{count.textContent=message.value.length.toLocaleString()+' / 2,000 Characters'});messageField.append(count);form.append(wrap('Subject',subject))}form.append(messageField,error,actions);
     const history=node('section','jmc-app-history');
     dialog.replaceChildren(renderHeading(kind),intro,privacy,form,history);
-    if(previewOnly){submit.disabled=true;message.disabled=true;error.textContent='Applications are not enabled on this preview yet.';return}
+    if(previewOnly||isEvent&&!a.eventContactEnabled){submit.disabled=true;error.textContent=isEvent?'Event Team messaging is awaiting the preview backend update.':'Applications are not enabled on this preview yet.';return}
     request('mine').then(r=>{
       if(!history.isConnected)return;
       const mine=(r.applications||[]).filter(x=>x.kind===kind);
       if(!mine.length)return;
-      history.append(node('h3','','Your Applications'));
+      history.append(node('h3','',isEvent?'Your Event Team Messages':'Your Applications'));
       for(const x of mine){
         const row=node('div','jmc-app-history-row');
-        row.append(node('strong','',states[x.status]||x.status),node('small','',fmt(x.created)));
+        row.append(node('strong','',isEvent?subjectName(x)+' · '+(states[x.status]||x.status):states[x.status]||x.status),node('small','',fmt(x.created)));if(isEvent)row.append(node('p','',x.message));
         if(x.reply)row.append(node('p','',x.reply));
         history.append(row);
       }
-      if(mine.some(x=>x.status!=='closed')){submit.disabled=true;message.disabled=true;error.textContent='You already have an open application for this team.'}
+      if(isEvent){const openSubjects=new Set(mine.filter(x=>x.status!=='closed').map(x=>x.subject||'application'));for(const o of subject.options)if(openSubjects.has(o.value))o.disabled=true;}else if(mine.some(x=>x.status!=='closed')){submit.disabled=true;message.disabled=true;error.textContent='You already have an open application for this team.'}
     }).catch(()=>{});
     form.addEventListener('submit',async e=>{
       e.preventDefault();if(busy)return;
       busy=true;submit.disabled=true;cancel.disabled=true;error.textContent='';
-      try{await request('submit',{kind,message:message.value});
-        form.remove();history.replaceChildren(status('Application submitted. You can check its status here later.'));
+      try{await request('submit',{kind,message:message.value,...(isEvent?{subject:subject.value}:{})});
+        form.remove();history.replaceChildren(status(isEvent?'Message sent. You can check its status in My Events.':'Application submitted. You can check its status here later.'));
       }catch(e){error.textContent=e.message;error.className='jmc-app-error';error.setAttribute('role','alert');submit.disabled=false}
-      finally{busy=false;cancel.disabled=false;if(!form.isConnected)dialog.append(cancel)}
+      finally{busy=false;cancel.disabled=false;if(!form.isConnected){if(isEvent){cancel.textContent='Done';const view=button('View My Events',true);view.onclick=()=>{close();location.hash='mine'};const row=node('div','jmc-app-actions');row.append(cancel,view);dialog.append(row)}else dialog.append(cancel)}}
     });
   }
   function inboxMount(mount){
@@ -93,18 +97,18 @@
     const options=mode==='staff'?['staff','guide']:['event-team'];
     let kind=options[0],filter='open',cursor=null,generation=0,busy=false;
     const toolbar=node('div','jmc-app-queue-tabs'),body=node('div','jmc-app-queue-body');
-    const queueButtons=options.map(k=>{const b=button(types[k].title+' Applications');b.onclick=()=>{kind=k;cursor=null;load(false)};toolbar.append(b);return b});
+    const queueButtons=options.map(k=>{const b=button(mode==='event-team'?'Event Team Messages':types[k].title+' Applications');b.onclick=()=>{kind=k;cursor=null;load(false)};toolbar.append(b);return b});
     const list=button('Open');const archive=button('Closed');list.onclick=()=>{filter='open';cursor=null;load(false)};archive.onclick=()=>{filter='closed';cursor=null;load(false)};
     toolbar.append(list,archive);mount.replaceChildren(toolbar,body);
     function row(x){
       const card=node('article','jmc-app-entry'),head=node('div','jmc-app-entry-head');
-      head.append(node('strong','',x.applicant_name),node('small','',fmt(x.created)),node('span','jmc-app-badge',states[x.status]||x.status));
+      head.append(node('strong','',x.kind==='event-team'?subjectName(x)+' · '+x.applicant_name:x.applicant_name),node('small','',fmt(x.created)),node('span','jmc-app-badge',states[x.status]||x.status));
       const message=node('p','jmc-app-entry-message',x.message);card.append(head,message);
       if(x.availability)card.append(node('p','jmc-app-note','Availability: '+x.availability));
       if(x.reviewer_name)card.append(node('p','jmc-app-note','Reviewed by '+x.reviewer_name));
-      const details=node('details','jmc-app-review'),summary=node('summary','','Review Application'),f=node('form','jmc-app-form');
+      const details=node('details','jmc-app-review'),summary=node('summary','',x.kind==='event-team'?'Open Message':'Review Application'),f=node('form','jmc-app-form');
       const select=node('select');for(const [v,t] of Object.entries(states)){const o=node('option','',t);o.value=v;select.append(o)}select.value=x.status;
-      const reply=node('textarea');reply.maxLength=2000;reply.rows=3;reply.value=x.reply||'';reply.placeholder='Optional reply visible to the applicant';
+      const reply=node('textarea');reply.maxLength=2000;reply.rows=3;reply.value=x.reply||'';reply.placeholder=x.kind==='event-team'?'Optional response visible to the player':'Optional reply visible to the applicant';
       const output=status('');const save=button('Save Review',true);save.type='submit';
       f.append(wrap('Status',select),wrap('Reply (Optional)',reply),output,save);details.append(summary,f);card.append(details);
       f.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;output.textContent='';try{
@@ -116,7 +120,7 @@
     }
     async function load(append=false){
       const n=++generation;
-      if(!append){body.replaceChildren(status('Loading applications…'));cursor=null}
+      if(!append){body.replaceChildren(status(mode==='event-team'?'Loading messages…':'Loading applications…'));cursor=null}
       queueButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(options[i]===kind)));list.setAttribute('aria-pressed',String(filter==='open'));archive.setAttribute('aria-pressed',String(filter==='closed'));
       try{
         const a=await loadAccess();
@@ -128,7 +132,7 @@
         if(!append)body.replaceChildren();
         body.querySelector('.jmc-app-more')?.remove();
         for(const x of data.applications||[])body.append(row(x));
-        if(!append&&!(data.applications||[]).length)body.append(status('No '+(filter==='open'?'open':'closed')+' applications.'));
+        if(!append&&!(data.applications||[]).length)body.append(status('No '+(filter==='open'?'open':'closed')+(mode==='event-team'?' messages.':' applications.')));
         cursor=data.next;
         if(cursor){const more=button('Load More');more.classList.add('jmc-app-more');more.onclick=()=>{if(busy)return;busy=true;more.disabled=true;load(true).finally(()=>{busy=false})};body.append(more)}
       }catch(e){if(n===generation){body.replaceChildren(status(e.message,true));const retry=button('Retry');retry.onclick=()=>{loadAccess(true).catch(()=>{});load(false)};body.append(retry)}}
@@ -136,7 +140,17 @@
     // Load only when the manager opens an inbox, not every page load.
     if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){observer.disconnect();load(false)}});observer.observe(mount)}else load(false);
   }
-  function scan(){for(const root of [document,document.querySelector('#eventsRoot')?.shadowRoot].filter(Boolean)){styleRoot(root);for(const m of root.querySelectorAll('[data-jmc-applications-inbox]'))inboxMount(m)}}
+  function ownMessages(mount){
+    if(mount.dataset.appReady)return;mount.dataset.appReady='1';
+    mount.append(status('Loading messages…'));request('mine').then(r=>{
+      if(!mount.isConnected)return;mount.replaceChildren();
+      const messages=(r.applications||[]).filter(x=>x.kind==='event-team');
+      if(!messages.length){mount.append(status('No Event Team messages yet.'));return}
+      for(const x of messages){const row=node('details','jmc-app-entry'),head=node('summary','jmc-app-entry-head');
+        head.append(node('strong','',subjectName(x)),node('small','',fmt(x.created)),node('span','jmc-app-badge',states[x.status]||x.status));row.append(head,node('p','jmc-app-entry-message',x.message));if(x.reply){row.append(node('h4','','Event Team Response'),node('p','jmc-app-entry-message',x.reply))}else row.append(status('No response yet.'));mount.append(row)}
+    }).catch(e=>{if(mount.isConnected)mount.replaceChildren(status(e.message,true))})
+  }
+  function scan(){for(const root of [document,document.querySelector('#eventsRoot')?.shadowRoot].filter(Boolean)){styleRoot(root);for(const m of root.querySelectorAll('[data-jmc-applications-inbox]'))inboxMount(m);for(const m of root.querySelectorAll('[data-jmc-event-messages]'))ownMessages(m)}}
   document.addEventListener('click',e=>{
     const b=e.composedPath().find(n=>n instanceof Element&&n.matches('[data-jmc-apply]'));
     if(b){e.preventDefault();openApplication(b.dataset.jmcApply,b)}

@@ -507,9 +507,10 @@ async function getPhoto(env,a,k){
 }
 
 const applicationKinds=['staff','guide','event-team'];
-const applicationAccess=a=>({canApply:!!a?.canPost,staffAdmin:!!a?.isStaff,eventTeamAdmin:!!a?.canManageEventApplications});
+const eventContactSubjects=['application','event_idea','event_question','competition','concern','other'];
+const applicationAccess=a=>({canApply:!!a?.canPost,staffAdmin:!!a?.isStaff,eventTeamAdmin:!!a?.canManageEventApplications,eventContactEnabled:true});
 const applicationQueue=(a,kind)=>kind==='event-team'?!!a?.canManageEventApplications:!!a?.isStaff;
-const applicationColumns='id,kind,applicant_name,message,availability,status,created,updated,reviewer_name,reply,revision';
+const applicationColumns='id,kind,subject,applicant_name,message,availability,status,created,updated,reviewer_name,reply,revision';
 async function applicationsRoute(request,env,a,route,url){
  const access=applicationAccess(a);
  if(request.method==='GET'&&route==='applications/access'){
@@ -546,13 +547,14 @@ async function applicationsRoute(request,env,a,route,url){
   check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
   const kind=option(b.kind,applicationKinds),t=now();
   if(route==='applications/submit'){
-   requirePost(a);const message=text(b.message,2000,20);
-   const key=crypto.randomUUID();
-   const result=await run(env,"INSERT OR IGNORE INTO community_applications(id,kind,applicant_id,applicant_name,message,created,updated) SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_applications WHERE applicant_id=? AND created>?)<3",key,kind,a.id,a.name,message,t,t,a.id,t-86400000);
+   requirePost(a);const subject=kind==='event-team'?option(b.subject??'application',eventContactSubjects):'application';
+   check(kind==='event-team'||b.subject===undefined||b.subject==='application','Invalid subject.');
+   const message=text(b.message,2000,20),key=crypto.randomUUID();
+   const result=await run(env,"INSERT OR IGNORE INTO community_applications(id,kind,subject,applicant_id,applicant_name,message,created,updated) SELECT ?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM community_applications WHERE applicant_id=? AND created>?)<3",key,kind,subject,a.id,a.name,message,t,t,a.id,t-86400000);
    if(!result.meta.changes){
-    const existing=await first(env,"SELECT 1 AS ok FROM community_applications WHERE applicant_id=? AND kind=? AND status<>'closed'",a.id,kind);
-    check(!existing,'You already have an open application for this team.',409);
-    throw new Failure(429,'Daily application limit reached. Try again later.');
+    const existing=await first(env,"SELECT 1 AS ok FROM community_applications WHERE applicant_id=? AND kind=? AND subject=? AND status<>'closed'",a.id,kind,subject);
+    check(!existing,kind==='event-team'?'You already have an open message with this subject.':'You already have an open application for this team.',409);
+    throw new Failure(429,'Daily submission limit reached. Try again later.');
    }
    return json({id:key,status:'new'},201);
   }

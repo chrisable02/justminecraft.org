@@ -191,6 +191,10 @@
 .jmc-home-preview .hero .player-head-grid{display:flex;flex-wrap:nowrap;width:100%;height:69px;min-height:69px;align-items:center;justify-content:center;gap:12px;flex:0 0 auto;overflow:visible;box-sizing:border-box}
 .jmc-home-preview .hero .player-head-grid.has-overflow{justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;scroll-behavior:auto;mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);padding-inline:28px}
 .jmc-home-preview .hero .player-head-grid.has-overflow::-webkit-scrollbar{display:none}
+.jmc-home-preview .hero .player-head-grid.has-loop{overflow:hidden;padding-inline:0;touch-action:pan-y}
+.jmc-home-preview .hero .player-ticker-track,.jmc-home-preview .hero .player-ticker-set{display:flex;align-items:center;gap:12px;flex:0 0 auto;width:max-content;min-width:0}
+.jmc-home-preview .hero .player-ticker-track{will-change:transform}
+
 .jmc-home-preview .hero .player-head-grid:focus-visible,.jmc-home-preview .hero .player-chip:focus-visible{outline:2px solid #a4ed57;outline-offset:2px;border-radius:6px}
 .jmc-home-preview .hero .player-head-grid.has-overflow .player-role-tip{display:none}
 .jmc-home-preview .hero .player-head-grid.has-overflow .player-empty{flex:0 0 220px;font-size:12px}
@@ -410,7 +414,7 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const tip=document.createElement('div');tip.id='jmcPlayerTickerTip';tip.className='player-role-tip';tip.hidden=true;tip.setAttribute('aria-hidden','true');document.body.append(tip);
- let hovered=null,focused=null,visible=true,frame=0,last=0,position=0,direction=1,holdUntil=0,touching=false;
+ let hovered=null,focused=null,visible=true,frame=0,last=0,position=0,holdUntil=0,touching=false,track=null,cycle=0,touchX=0,touchY=0,touchStartPosition=0;
  const hideTip=()=>{tip.hidden=true;tip.replaceChildren()};
  function showTip(chip){
    if(!chip||!chip.isConnected||!grid.classList.contains('has-overflow')){hideTip();return}
@@ -423,62 +427,71 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
    tip.style.setProperty('left',Math.max(10,Math.min(innerWidth-t.width-10,r.left+(r.width-t.width)/2))+'px','important');
    tip.style.setProperty('top',Math.max(8,r.top-t.height-9)+'px','important');
  }
+
  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0};
- const paused=()=>document.hidden||!visible||reduced.matches||hovered||focused||touching||!grid.classList.contains('has-overflow');
+ const paused=()=>document.hidden||!visible||reduced.matches||hovered||focused||touching||!track||cycle<=0;
+ function paint(){if(track&&cycle>0){position=((position%cycle)+cycle)%cycle;track.style.transform='translate3d('+(-position).toFixed(3)+'px,0,0)'}}
  function animate(now){
-   frame=0;
-   if(paused()){last=0;return}
-   if(!last)last=now;
-   const dt=Math.min(now-last,50);last=now;
-   const max=Math.max(0,grid.scrollWidth-grid.clientWidth);
-   if(now>=holdUntil&&max>1){
-     position=Math.max(0,Math.min(max,position+direction*dt*.027));
-     if(position>=max&&direction>0){direction=-1;holdUntil=now+1300}
-     else if(position<=0&&direction<0){direction=1;holdUntil=now+1300}
-     grid.scrollLeft=position;
-   }
+   frame=0;if(paused()){last=0;return}
+   if(!last)last=now;const dt=Math.min(now-last,64);last=now;
+   if(now>=holdUntil){position+=dt*.024;paint()}
    if(!paused())frame=requestAnimationFrame(animate);
  }
- function resume(delay=0){stop();position=grid.scrollLeft;holdUntil=Math.max(holdUntil,performance.now()+delay);if(!paused())frame=requestAnimationFrame(animate)}
+ function resume(delay=0){stop();holdUntil=Math.max(holdUntil,performance.now()+delay);if(!paused())frame=requestAnimationFrame(animate)}
  function updateOverflow(){
-   const chips=[...grid.children].filter(el=>el.matches('.player-chip'));
-   const real=chips.filter(el=>!el.classList.contains('player-chip--loading'));
-   const items=[...grid.children].filter(el=>el.matches('.player-chip,.player-empty'));
+   const existing=track&&track.parentElement===grid?track:null;
+   const items=existing?[...existing.firstElementChild.children]:[...grid.children].filter(el=>el.matches('.player-chip,.player-empty'));
+   const real=items.filter(el=>el.matches('.player-chip:not(.player-chip--loading)'));
    const gap=parseFloat(getComputedStyle(grid).columnGap)||12;
    const widths=items.reduce((sum,el)=>sum+el.getBoundingClientRect().width,0)+Math.max(0,items.length-1)*gap;
-   const extra=widths>grid.clientWidth+1;
-   const overflow=Boolean(real.length&&extra);
-   grid.classList.toggle('has-overflow',overflow);
+   const overflow=Boolean(real.length&&widths>grid.clientWidth+1);
+   const loop=overflow&&!reduced.matches;
+   grid.classList.toggle('has-overflow',overflow);grid.classList.toggle('has-loop',loop);
    for(const chip of real){chip.tabIndex=overflow||chip.querySelector('.player-role-tip')?0:-1;chip.setAttribute('aria-label',[chip.querySelector('.player-name')?.textContent||'Online player',...Array.from(chip.querySelectorAll('.role-badge'),b=>b.textContent)].join(', '))}
-   if(!overflow){stop();grid.scrollLeft=0;direction=1;holdUntil=0;hideTip()}
-   else {if(!hovered&&!focused)resume(700);showTip(hovered||focused)}
+   observer.disconnect();
+   if(loop){
+     if(!existing){
+       track=document.createElement('div');track.className='player-ticker-track';
+       const first=document.createElement('div');first.className='player-ticker-set';
+       for(const item of items)first.append(item);
+       const copy=first.cloneNode(true);copy.setAttribute('aria-hidden','true');
+       for(const c of copy.querySelectorAll('.player-chip'))c.tabIndex=-1;
+       track.append(first,copy);grid.replaceChildren(track);position=0;
+     }else track=existing;
+     cycle=track.children[1].offsetLeft-track.children[0].offsetLeft;
+     if(cycle<=0)cycle=widths+gap;
+     grid.scrollLeft=0;paint();resume(0);showTip(hovered||focused);
+   }else{
+     if(existing)grid.replaceChildren(...items);
+     stop();track=null;cycle=0;position=0;holdUntil=0;grid.scrollLeft=0;hideTip();
+   }
+   observer.observe(grid,{childList:true});
+   if(grid.querySelector('.player-chip--loading'))return;
+   grid.setAttribute('aria-busy','false');
+   if(real.length>0 || /^(?:0\s*\/|OFFLINE)/.test(count.textContent)){
+     try{sessionStorage.setItem(key,String(Math.min(50,real.length)))}catch{}
+   }
  }
  const chipFrom=e=>e.target.closest?.('.player-chip:not(.player-chip--loading)');
  grid.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const chip=chipFrom(e);if(chip){hovered=chip;stop();showTip(chip)}});
- grid.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const chip=chipFrom(e);if(chip&&hovered===chip&&(!e.relatedTarget||!chip.contains(e.relatedTarget))){hovered=null;if(focused)showTip(focused);else hideTip();resume(300)}});
- grid.addEventListener('pointerleave',()=>{hovered=null;if(focused)showTip(focused);else hideTip();resume(300)});
- grid.addEventListener('focusin',e=>{focused=chipFrom(e);if(focused){stop();showTip(focused)}});
- grid.addEventListener('focusout',e=>{if(!grid.contains(e.relatedTarget)){focused=null;if(hovered)showTip(hovered);else hideTip();resume(300)}});
- grid.addEventListener('touchstart',()=>{touching=true;stop();hideTip()},{passive:true});
- const endTouch=()=>{touching=false;resume(3500)};
+ grid.addEventListener('pointerout',e=>{if(e.pointerType==='touch')return;const chip=chipFrom(e);if(chip&&hovered===chip&&(!e.relatedTarget||!chip.contains(e.relatedTarget))){hovered=null;if(focused)showTip(focused);else hideTip();resume(0)}});
+ grid.addEventListener('pointerleave',()=>{hovered=null;if(focused)showTip(focused);else hideTip();resume(0)});
+ grid.addEventListener('focusin',e=>{focused=chipFrom(e);if(focused){stop();if(track&&track.contains(focused)){const g=grid.getBoundingClientRect(),r=focused.getBoundingClientRect();if(r.left<g.left+28||r.right>g.right-28){position+=r.left-g.left-32;paint()}grid.scrollLeft=0}showTip(focused)}});
+ grid.addEventListener('focusout',e=>{if(!grid.contains(e.relatedTarget)){focused=null;if(hovered)showTip(hovered);else hideTip();resume(0)}});
+ grid.addEventListener('touchstart',e=>{touching=true;stop();hideTip();touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;touchStartPosition=position},{passive:true});
+ grid.addEventListener('touchmove',e=>{if(!track||!touching)return;const dx=e.touches[0].clientX-touchX,dy=e.touches[0].clientY-touchY;if(Math.abs(dx)>Math.abs(dy)){position=touchStartPosition-dx;paint()}},{passive:true});
+ const endTouch=()=>{touching=false;resume(1200)};
  grid.addEventListener('touchend',endTouch,{passive:true});grid.addEventListener('touchcancel',endTouch,{passive:true});
- grid.addEventListener('scroll',()=>{if(paused()){position=grid.scrollLeft;showTip(hovered||focused)}},{passive:true});
+ grid.addEventListener('scroll',()=>{if(track&&grid.scrollLeft)grid.scrollLeft=0;if(paused())showTip(hovered||focused)},{passive:true});
  document.addEventListener('scroll',()=>{if(hovered||focused)showTip(hovered||focused)},{passive:true});
- document.addEventListener('visibilitychange',()=>resume(500));reduced.addEventListener?.('change',updateOverflow);
- if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume(500)}).observe(grid);
- if('ResizeObserver' in window)new ResizeObserver(updateOverflow).observe(grid);
- else window.addEventListener('resize',updateOverflow,{passive:true});
- new MutationObserver(()=>{
+ document.addEventListener('visibilitychange',()=>resume(0));reduced.addEventListener?.('change',updateOverflow);
+ const observer=new MutationObserver(()=>{
    if(hovered&&!hovered.isConnected)hovered=null;if(focused&&!focused.isConnected)focused=null;
    updateOverflow();
-   if(grid.querySelector('.player-chip--loading'))return;
-   grid.setAttribute('aria-busy','false');
-   const actual=grid.querySelectorAll('.player-chip').length;
-   if(actual>0 || /^(?:0\s*\/|OFFLINE)/.test(count.textContent)){
-     try{sessionStorage.setItem(key,String(Math.min(50,actual)))}catch{}
-   }
- }).observe(grid,{childList:true});
-
+ });observer.observe(grid,{childList:true});
+ if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;resume(0)}).observe(grid);
+ if('ResizeObserver' in window)new ResizeObserver(updateOverflow).observe(grid);
+ else window.addEventListener('resize',updateOverflow,{passive:true});
 })();
 </script><div class="player-updated"><span class="live-pip"></span><span id="playerUpdated">Updating live status…</span></div>
 </div></section></section>

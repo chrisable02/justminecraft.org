@@ -81,7 +81,7 @@ let busy=false,loaded=false;
 function renderFunding(d){
  if(d.currency!=="USD"||!Number.isSafeInteger(d.amount_cents)||d.amount_cents<0||!Number.isSafeInteger(d.goal_cents)||d.goal_cents<=0)throw Error("Invalid funding");
  const p=d.amount_cents/d.goal_cents*100,funded=d.amount_cents>=d.goal_cents;
- amount.textContent=money.format(d.amount_cents/100);goal.textContent="/ "+money.format(d.goal_cents/100);percent.textContent=Math.round(p)+"%";
+ amount.textContent=money.format(d.amount_cents/100);goal.textContent="/ "+money.format(d.goal_cents/100);percent.textContent=(funded?Math.round(p):Math.floor(p))+"%";
  fill.style.width=Math.min(100,p)+"%";track.setAttribute("aria-valuemax",String(d.goal_cents/100));track.setAttribute("aria-valuenow",String(Math.min(d.amount_cents,d.goal_cents)/100));track.setAttribute("aria-valuetext",money.format(d.amount_cents/100)+" of "+money.format(d.goal_cents/100)+(funded?", goal reached":""));
  section.classList.toggle("is-funded",funded);badge.hidden=!funded;
  message.textContent=funded?"This month's server costs are covered. Thank you for keeping JMC online.":"Help cover our "+money.format(d.goal_cents/100)+" monthly dedicated server cost.";

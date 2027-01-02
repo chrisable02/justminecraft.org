@@ -581,3 +581,37 @@ html body #market-dialog .editor-action-buttons>button.primary:hover{background:
  #market-dialog .editor-action-buttons:has(>button:nth-of-type(3)):not(:has(>button:nth-of-type(4)))>button.primary{grid-column:1/-1}
  #market-dialog .editor-action-buttons:has(>button:nth-of-type(2)):not(:has(>button:nth-of-type(3)))>button.primary{grid-column:auto}
 }
+
+/* Marketplace input controls use one JMC chevron and themed number steppers. */
+#market-dialog{--market-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23b5c6bb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html body #market-dialog select{appearance:none;-webkit-appearance:none;background-image:var(--market-chevron)!important;background-repeat:no-repeat!important;background-position:right 13px center!important;background-size:16px 16px!important;padding-right:36px!important}
+html body #market-dialog button.picker-selection .picker-chevron{font-size:0;display:block;width:16px;height:16px;flex:0 0 16px;background:var(--market-chevron) center/16px no-repeat;margin-left:auto}
+#market-dialog .picker-selection[aria-expanded=true] .picker-chevron{transform:rotate(180deg)}
+#market-dialog .shop-editor-form .item-summary::before,#market-dialog .shop-editor-form details[open]>.item-summary::before{content:'';width:16px;height:16px;left:10px;top:50%;background:var(--market-chevron) center/16px no-repeat;transform:translateY(-50%) rotate(-90deg)}
+#market-dialog .shop-editor-form details[open]>.item-summary::before{transform:translateY(-50%)}
+#market-dialog .jmc-number-field{position:relative;min-width:0;margin:12px 0}
+#market-dialog .jmc-number-field>label{margin:0}
+#market-dialog .jmc-number-field input[type=number]{appearance:textfield;-moz-appearance:textfield;padding-right:41px}
+#market-dialog .jmc-number-field input[type=number]::-webkit-inner-spin-button,#market-dialog .jmc-number-field input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#market-dialog .jmc-number-steps{position:absolute;bottom:4px;right:5px;height:38px;width:28px;display:grid;grid-template-rows:1fr 1fr;gap:2px;z-index:1}
+html body #market-dialog .jmc-number-steps>button.jmc-number-step{display:grid;place-items:center;min-height:0!important;height:18px!important;width:28px!important;padding:0!important;background:#192b20!important;border:1px solid #45604b!important;border-radius:4px!important}
+html body #market-dialog .jmc-number-steps>button.jmc-number-step:hover{background:#28412a!important;border-color:#8bea35!important}
+#market-dialog .jmc-number-step::before{content:'';width:16px;height:16px;background:var(--market-chevron) center/16px no-repeat}
+#market-dialog .jmc-number-step.increase::before{transform:rotate(180deg)}
+#market-dialog .jmc-number-field:has(input:disabled) .jmc-number-steps,#market-dialog .jmc-number-field:has(input:read-only) .jmc-number-steps{display:none}
+#market-dialog .payment-fields>.jmc-number-field{margin:0}
+@media(max-width:450px){
+ #market-dialog .coordinate-fields .jmc-number-steps{position:static;display:flex;width:100%;height:auto;gap:3px;margin-top:4px}
+ html body #market-dialog .coordinate-fields .jmc-number-steps>button.jmc-number-step{height:28px!important;width:auto!important;flex:1}
+ #market-dialog .coordinate-fields .jmc-number-field input[type=number]{padding-right:8px}
+}
+#market-dialog select{color-scheme:dark}
+#market-dialog select option{background:#0c1812;color:#f4f7f2}
+html body #market-dialog button.picker-selection{padding-right:13px!important}
+html body #market-dialog .jmc-number-field input[type=number]{padding-right:41px!important}
+@media(max-width:450px){html body #market-dialog .coordinate-fields .jmc-number-field input[type=number]{padding-right:8px!important}}
+@media(max-width:450px){
+ #market-dialog .quantity-fields{grid-template-columns:minmax(0,1fr)}
+ #market-dialog .quantity-fields>.jmc-number-field{margin-bottom:0}
+ #market-dialog .quantity-fields>label{margin-top:0}
+}

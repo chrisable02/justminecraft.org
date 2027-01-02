@@ -281,15 +281,14 @@ dialog:not(.photoViewer){padding:16px;width:calc(100vw - 24px)}dialog.picker{wid
 :host *::-webkit-scrollbar-button{display:none}
 :host *::-webkit-scrollbar-corner,:host *::-webkit-resizer{background:#0b1712}
 </style><style>
-/* Preview only: Marketplace-inspired artwork and flatter event management. */
-.eventsIntro{
- height:auto!important;min-height:250px;padding:42px 0!important;display:flex;align-items:center;
- background:linear-gradient(90deg,#07100d 0%,#07100d 34%,#07100dde 48%,#07100d55 74%,#07100d20 100%),url('/assets/thumbs/s2-war-camp.png.webp?v=75fa47ffe916') right 52%/min(70%,1050px) auto no-repeat,#07100d!important;
-}
-.eventsIntro h1{font-size:clamp(38px,4.8vw,62px)!important;letter-spacing:-.025em;margin:9px 0 12px}
-.eventsIntro p{max-width:min(560px,52%);color:#c5cfc7;line-height:1.6}
-.eventsIntro .eventsContainer{position:relative}
-.eventsIntro .eventsCredit{display:block;position:absolute;right:0;bottom:-22px;color:#d6e2d9;font-size:11px;text-shadow:0 1px 6px #000}
+/* Preview only: Marketplace-style photo header and flatter event management. */
+.eventsIntro{position:relative!important;isolation:isolate;overflow:hidden;height:auto!important;min-height:254px;padding:52px 0 42px!important;display:flex;align-items:center;background:#07100d!important}
+.eventsIntro::before{content:"";position:absolute;z-index:-1;inset:0 0 0 auto;width:68%;height:auto;opacity:1;pointer-events:none;background:linear-gradient(90deg,#07100d 0%,#07100de8 14%,#07100d78 40%,#07100d12 72%),linear-gradient(0deg,#07100d50 0%,transparent 32%,transparent 82%,#07100d34 100%),url('/assets/thumbs/s2-war-camp.png.webp?v=75fa47ffe916') center 53%/cover no-repeat!important}
+@media(min-width:1000px){.eventsIntro::before{width:65%}}
+.eventsIntro h1{font-size:clamp(42px,5.8vw,68px)!important;letter-spacing:-.025em;margin:8px 0 12px}
+.eventsIntro p{max-width:560px;color:#bac9bf;line-height:1.7}
+.eventsIntro .eventsContainer{position:relative;z-index:1}
+.eventsIntro .eventsCredit{display:block;position:absolute;right:0;bottom:-29px;font-size:10px;letter-spacing:.045em;color:#f6faf7b8;text-shadow:0 1px 5px #000,0 0 5px #000}
 .eventsContent{padding-top:32px}
 .eventsToolbar{border-bottom:1px solid var(--line);padding-bottom:14px}
 #app :is(form#eventForm,.adminfields,.panel.mgrTop,.panel.mgrEvent,.panel.featuredSettings,.panel.reminderAdmin,.panel.customCompetitionSettings,.panel.notificationNewsAdmin){
@@ -305,17 +304,17 @@ dialog:not(.photoViewer){padding:16px;width:calc(100vw - 24px)}dialog.picker{wid
 :host input[type=file]:not(:disabled)::file-selector-button:hover{border-color:var(--g);background:var(--controlHover)}
 :host input[type=checkbox]{accent-color:var(--g)}
 dialog{overscroll-behavior:contain}
-@media(max-width:900px){.eventsIntro p{max-width:min(550px,65%)}}
-@media(max-width:620px){
- .eventsIntro{min-height:240px;padding:30px 0 100px!important;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 100px),#07100d9c calc(100% - 60px),#07100d12 100%),url('/assets/thumbs/s2-war-camp.png.webp?v=75fa47ffe916') bottom center/100% auto no-repeat,#07100d!important}
+@media(max-width:740px){
+ .eventsIntro{min-height:0;padding:29px 0 112px!important}
+ .eventsIntro::before{width:100%;inset:0;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),url('/assets/thumbs/s2-war-camp.png.webp?v=75fa47ffe916') center bottom/100% auto no-repeat!important}
  .eventsIntro h1{font-size:clamp(35px,9vw,48px)!important}
  .eventsIntro p{max-width:100%;font-size:15px}
- .eventsIntro .eventsCredit{bottom:-86px}
+ .eventsIntro .eventsCredit{bottom:-95px}
  .eventsContent{padding-top:24px}
 }
 @media(forced-colors:active){
  .eventsIntro{background:Canvas!important;color:CanvasText;padding:28px 0!important;min-height:0}
- .eventsIntro p{color:CanvasText}.eventsCredit{display:none!important}
+ .eventsIntro p{color:CanvasText}.eventsIntro::before,.eventsCredit{display:none!important}
  :host select:not([multiple]):not([size]){appearance:auto;background-image:none!important;padding-right:12px!important}
 }
 </style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="/preview/shopping-7c2e/news/">News</a><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script>

@@ -1,0 +1,56 @@
+/* One Marketplace-derived header component, including the Events shadow root. */
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child {
+  box-sizing:border-box!important;position:relative!important;isolation:isolate;overflow:hidden!important;contain:paint;
+  display:block!important;height:auto!important;min-height:261px!important;max-height:none!important;
+  width:100%!important;margin:0!important;padding:52px 0 42px!important;text-align:left!important;
+  background:#07100d!important;border:0!important;border-radius:0!important;border-bottom:1px solid #ffffff1a!important;box-shadow:none!important;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before {
+  content:""!important;display:block!important;position:absolute!important;z-index:-1!important;
+  inset:0 0 0 auto!important;width:65%!important;height:auto!important;opacity:1!important;pointer-events:none;
+  filter:none!important;transform:none!important;
+  background:linear-gradient(90deg,#07100d 0%,#07100de8 14%,#07100d78 40%,#07100d12 72%),
+             linear-gradient(0deg,#07100d50 0%,transparent 32%,transparent 82%,#07100d34 100%),
+             var(--jmc-page-photo) center 53%/cover no-repeat!important;
+  background-position:center,center,center 53%!important;background-repeat:no-repeat!important;
+}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::after {content:none!important;display:none!important}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child > .jmc-page-intro-inner {
+  box-sizing:border-box!important;width:var(--jmc-shell-width,min(1600px,calc(100% - 40px)))!important;max-width:var(--jmc-shell-max,1600px)!important;
+  min-height:166px!important;position:relative!important;z-index:1;display:block!important;
+  margin:0 auto!important;padding:0!important;background:none!important;border:0!important;
+}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-intro-copy {max-width:700px;min-width:0;position:relative}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-kicker {
+  display:block!important;font:900 12px/18px Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  letter-spacing:.15em!important;text-transform:uppercase!important;color:#8bea35!important;margin:0!important;
+}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child h1 {
+  font:900 clamp(42px,5.8vw,68px)/1.08 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  letter-spacing:0!important;color:#f4f7f2!important;margin:8px 0 12px!important;padding:0!important;text-align:left!important;
+}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child p {
+  display:block!important;font:400 16px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  color:#bac9bf!important;width:100%!important;max-width:560px!important;margin:0!important;padding:0!important;text-align:left!important;
+}
+main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-credit {
+  position:absolute!important;right:0!important;bottom:-29px!important;text-align:right!important;max-width:100%;
+  color:#f6faf7b8!important;font:400 10px/15.5px Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+  letter-spacing:.045em!important;text-shadow:0 1px 5px #000,0 0 5px #000;
+}
+@media(max-width:999px){main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before {width:68%!important}}
+@media(max-width:740px){
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child {min-height:0!important;padding:29px 0 112px!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before {width:100%!important;inset:0!important;background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),var(--jmc-page-photo-small,var(--jmc-page-photo)) center bottom/100% auto no-repeat!important;background-position:center,center bottom!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child > .jmc-page-intro-inner {width:var(--jmc-shell-width,calc(100% - 28px))!important;min-height:0!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child h1 {font-size:clamp(35px,9vw,48px)!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child p {font-size:15px!important;max-width:100%!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-credit {bottom:-95px!important}
+}
+@media(forced-colors:active){
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child {background:Canvas!important;color:CanvasText!important;min-height:0!important;padding:28px 0!important;border-bottom:1px solid CanvasText!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child > .jmc-page-intro-inner {min-height:0!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before,main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-credit{display:none!important;content:none!important}
+  main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child :is(h1,p,.jmc-page-kicker){color:CanvasText!important}
+}

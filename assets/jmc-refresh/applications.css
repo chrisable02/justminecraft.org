@@ -1,0 +1,41 @@
+/* Shared application dialog and private inbox. No extra panels around simple fields. */
+.jmc-application-dialog{box-sizing:border-box;width:min(600px,calc(100% - 28px));max-height:min(86dvh,760px);overflow-y:auto;overscroll-behavior:contain;padding:24px;background:#0f1b15;color:#eaf4e9;border:1px solid #405448;border-radius:14px;box-shadow:0 22px 65px #0009;font:inherit}
+.jmc-application-dialog::backdrop{background:#020805c9}
+.jmc-application-dialog h2{font-size:24px;line-height:1.25;margin:0 0 14px}
+.jmc-application-dialog h3{font-size:17px;margin:0 0 10px}
+.jmc-app-note{color:#b5c6bb;font-size:14px;line-height:1.55;margin:8px 0 12px}
+.jmc-app-error{color:#ffbbaf;font-size:14px;margin:8px 0}
+.jmc-app-form{display:grid;gap:13px}
+.jmc-app-field{display:grid;gap:6px;font-size:14px;font-weight:700;color:#eaf4e9}
+.jmc-app-field :is(textarea,select){box-sizing:border-box;width:100%;padding:11px 12px;background:#0c1812;border:1px solid #ffffff30;border-radius:10px;color:#eaf4e9;font:inherit;resize:vertical;font-weight:400}
+.jmc-app-field select{min-height:42px;color-scheme:dark}
+.jmc-app-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 15px;color:#c4ff70;background:#8bea3514;border:1px solid #8bea3559;border-radius:10px;font:inherit;font-size:14px;font-weight:800;line-height:1.2;text-decoration:none;cursor:pointer;box-sizing:border-box;text-align:center}
+.jmc-app-action:hover:not(:disabled),.jmc-app-action[aria-pressed=true]{background:#8bea3526;border-color:#a4ed57}
+.jmc-app-action.primary{color:#142010;background:#8bea35;border-color:#8bea35}
+.jmc-app-action.primary:hover:not(:disabled){background:#a4f26b}
+.jmc-app-action:disabled{opacity:.5;cursor:not-allowed}
+.jmc-app-action:focus-visible,.jmc-app-field :is(textarea,select):focus-visible{outline:2px solid #a4ed57;outline-offset:3px}
+.jmc-app-actions{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ffffff20;padding-top:14px}
+.jmc-app-history,.jmc-app-entry{margin-top:15px;padding:16px 0;border-top:1px solid #ffffff20}
+.jmc-app-history:empty{display:none}
+.jmc-app-history-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #ffffff1a;padding:8px 0}
+.jmc-app-history-row p{flex-basis:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.jmc-app-history-row small,.jmc-app-entry-head small{color:#b5c6bb;font-size:12px}
+.jmc-app-queue-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-bottom:14px;border-bottom:1px solid #ffffff24}
+.jmc-app-entry-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.jmc-app-badge{color:#c4ff70;font-size:12px;border:1px solid #8bea3559;border-radius:5px;padding:3px 7px}
+.jmc-app-entry-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.jmc-app-review summary{cursor:pointer;color:#c4ff70;font-weight:700;margin:10px 0}
+.jmc-staff-apply-row{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #ffffff20;padding-top:16px;margin-top:20px}
+.jmc-staff-apply-row p{margin:0;color:#b5c6bb;font-size:14px}
+@media(max-width:600px){.jmc-application-dialog{padding:18px}.jmc-app-actions>*{flex:1}.jmc-staff-apply-row{align-items:flex-start;flex-direction:column;gap:12px}}
+
+/* Community recognition shares the applications form and separator layout. */
+.jmc-app-field input{box-sizing:border-box;width:100%;min-height:42px;padding:11px 12px;background:#0c1812;border:1px solid #ffffff30;border-radius:10px;color:#eaf4e9;font:inherit;font-weight:400}
+.jmc-app-field input:focus-visible{outline:2px solid #a4ed57;outline-offset:3px}
+.jmc-vouch-matches{display:grid;gap:6px;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.jmc-vouch-matches:empty{display:none}
+.jmc-vouch-matches .jmc-app-action{justify-content:start;text-align:left}
+.jmc-app-queue-tabs button[hidden]{display:none}
+html body.jmc-home-preview #community .jmc-staff-apply-row{flex:0 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+@media(max-width:760px){html body.jmc-home-preview #community .jmc-staff-apply-row{justify-content:start;align-items:start}}

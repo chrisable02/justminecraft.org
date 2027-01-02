@@ -1,3 +1,6 @@
 /* Equal header geometry on all Shopping preview routes. */
 @media(min-width:1191px) and (max-width:1390px){html body header.nav .nav-links{gap:12px!important;padding-inline:4px!important}html body header.nav .nav-links>a{font-size:14px!important}}
 @media(min-width:1391px){html body header.nav .nav-links{gap:clamp(19px,1.65vw,28px)!important}}
+
+/* The longer Leaderboards label shares the existing desktop navigation budget. */
+@media(min-width:1191px) and (max-width:1390px){html body header.nav .nav-links{column-gap:10px!important}}

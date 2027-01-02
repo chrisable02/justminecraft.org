@@ -236,6 +236,7 @@ function render(){
   if(tab==='browse'&&!search.trim()&&category==='All'){content.append(councilSummary(),highlights());}
   if(tab==='manage'){
    content.append(councilPanel());
+   if(account?.canManageOthers&&(!live||savedPreviewData())){const controls=add(node('div','section-head'),node('p','muted',live?'Saved preview shops':'Back up your preview shops'),btn('Download Backup',downloadPreviewBackup,'market-button'));if(live)controls.append(btn('Import Existing Shops',importLocalPreview,'market-button primary'));content.append(controls)}
    if(live&&account?.canManageOthers&&discordShopImports.some(source=>!state.shops.concat(state.archivedShops||[]).some(shop=>normalized(shop.owner_name)===normalized(source.ownerName)&&normalized(shop.name)===normalized(source.name)))){
     content.append(add(node('div','section-head'),node('p','muted','Prepared Discord shop drafts'),btn('Import Shop Drafts',importDiscordShopDrafts,'market-button')));
    }
@@ -479,6 +480,58 @@ function coownerFields(old,primary){
  function display(members){results.replaceChildren();const matches=members.filter(x=>x.id!==primary()&&!chosen.some(y=>y.id===x.id));for(const x of matches){const b=btn('',()=>{if(chosen.length>=10)return;chosen.push({id:x.id,name:x.name});q.value='';generation++;results.replaceChildren();refresh()});b.append(playerLabel(x.name,x.id));results.append(b)}if(!matches.length)results.append(node('span','muted','No eligible players found.'))}
  function search(){const token=++generation,term=q.value.trim();results.replaceChildren();if(term.length<2)return;setTimeout(async()=>{if(token!==generation)return;try{const members=await findMembers(term);if(token===generation)display(members)}catch(e){if(token===generation)results.replaceChildren(node('p','error',e.message))}},350)}
  q.oninput=search;refresh();return {box,refresh,ids:()=>chosen.filter(x=>x.id!==primary()).map(x=>x.id)};
+}
+function savedPreviewData(){
+ try{const raw=localStorage.getItem(key)||localStorage.getItem('jmc-shopping-demo-v2');if(!raw)return null;const data=JSON.parse(raw);if(!Array.isArray(data.shops)||!Array.isArray(data.requests))return null;return cleanPreviewData(data)}catch{return null}
+}
+function downloadPreviewBackup(){
+ if(!account?.canManageOthers)return;const data=live?savedPreviewData():local;if(!data){message('No local marketplace data found.',true);return}
+ const file=new Blob([JSON.stringify({format:'jmc-marketplace-preview-v1',savedAt:new Date().toISOString(),data},null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=node('a');a.href=url;a.download='JMC-Marketplace-Backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);message('Marketplace backup downloaded.');
+}
+async function resolveImportMember(name,id){
+ if(id===account.id)return account;
+ const matches=await findMembers(name);const exact=matches.filter(m=>m.name?.toLowerCase()===String(name).toLowerCase());
+ if(/^\d{17,20}$/.test(String(id||''))){const m=exact.find(x=>x.id===id);if(!m)throw Error('Could not verify '+name+' against the saved account ID.');return m}
+ if(exact.length!==1)throw Error('Could not uniquely verify '+name+'.');return exact[0]
+}
+function previewImportPayload(s,owner_id,coowner_ids,photos){
+ const cats=shopCategories(s);
+ if(cats.some(c=>!shopCategoryOptions.includes(c)))throw Error('Choose a current category in the local shop before importing.');
+ return {owner_id,coowner_ids,photos,draft:!!s.draft,name:s.name||'',description:s.description||'',categories:cats,location_details:legacyLocation(s),bulk:!!(s.bulk||s.custom),custom:!!(s.bulk||s.custom),items:s.items.map(i=>{const kind=listingKind(i);return {listing_kind:kind,type:kind==='service'?'service':'item',name:i.name||'',item_id:i.item_id||'',icon_id:i.icon_id||i.item_id||'',quantity:Number(i.quantity)||1,quantity_unit:unitFor(i),price:Number(i.price)||0,currency_id:i.currency_id||'diamond',unit:kind==='service'?(i.unit||'Quote'):'',stock:i.stock||'unknown'}})}
+}
+function importLocalPreview(){
+ if(!live||!account?.canManageOthers||busy)return;
+ const saved=savedPreviewData();if(!saved){message('No local marketplace data found.',true);return}
+ open('Import Existing Shops',true);
+ const f=node('form'),results=node('div','council-posts'),summary=node('p','muted','Import '+saved.shops.length+' saved shop'+(saved.shops.length===1?'':'s')+', photos, listings, ownership and draft status. Published shops will be visible on this preview. Existing shared shops will not be overwritten. No Discord messages will be sent. Requests, notification preferences and old activity stay in your backup.');
+ f.append(summary);for(const s of saved.shops)f.append(node('p','',s.name+' · '+s.owner_name+(s.draft?' · Draft':'')));
+ f.append(btn('Download Backup',downloadPreviewBackup,'market-button'),results);
+ const rules=saved.shoppingRules?.body,posts=saved.shoppingAnnouncements||[];
+ if(rules||posts.length)f.append(node('p','muted','Saved council rules and announcements will also be imported if not already present.'));
+ formActions(f,'Import Shops',async()=>{
+  busy=true;const actions=f.querySelector('.form-actions'),cancel=actions?.querySelector('button');if(cancel)cancel.disabled=true;
+  try{
+   for(const s of saved.shops){
+    try{
+     const who=await resolveImportMember(s.owner_name,s.owner),coowners=[];
+     for(const c of s.coowners||[])coowners.push((await resolveImportMember(c.name,c.id)).id);
+     const duplicate=state.shops.concat(state.archivedShops||[]).find(x=>x.owner===who.id&&normalized(x.name)===normalized(s.name));
+     if(duplicate){results.append(node('p','muted',s.name+': already exists; not overwritten.'));continue}
+     const payload=previewImportPayload(s,who.id,coowners,[]);
+     for(const p of [...new Set(s.photos||[])]){
+      if(!p.startsWith('data:image/webp;base64,')||p.length>215000)throw Error('Unrecognized local photo.');
+      const photo=await fetch(api+'photo',{method:'POST',credentials:'include',headers:{'Content-Type':'image/webp'},body:await (await fetch(p)).blob(),signal:AbortSignal.timeout(15000)}),data=await photo.json();if(!photo.ok)throw Error(data.error||'Photo upload failed.');payload.photos.push(data.key)
+     }
+     await request('shop.save',payload);const imported=state.shops.find(x=>x.owner===who.id&&normalized(x.name)===normalized(s.name));
+     if(imported&&!s.draft){if(s.inactive)await request('council.shop.inactive',{shop_id:imported.id,inactive:true,revision:imported.inactive_revision||0});if(s.archived)await request('council.shop.archive',{shop_id:imported.id,archived:true,revision:imported.archived_revision||0})}
+     results.append(node('p','',s.name+': imported.'));
+    }catch(e){results.append(node('p','error',s.name+': '+e.message))}
+   }
+   if(rules&&!state.shoppingRules?.body){try{await request('council.rules.save',{body:rules,revision:state.shoppingRules?.revision||0});results.append(node('p','','Shopping rules imported.'))}catch(e){results.append(node('p','error','Rules: '+e.message))}}
+   for(const post of posts){if(state.shoppingAnnouncements?.some(p=>p.title===post.title&&p.body===post.body))continue;try{await request('council.announcement.save',{title:post.title,body:post.body});results.append(node('p','','Announcement imported: '+post.title))}catch(e){results.append(node('p','error','Announcement: '+e.message))}}
+   render();summary.textContent='Import finished. Review the results below. Your local backup has been kept.';
+  }finally{busy=false;if(cancel)cancel.disabled=false}
+ });body.append(f)
 }
 async function importDiscordShopDrafts(){
  if(!live||!account?.canManageOthers||busy)return;

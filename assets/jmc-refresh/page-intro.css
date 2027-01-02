@@ -54,3 +54,7 @@ main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child 
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before,main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-credit{display:none!important;content:none!important}
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child :is(h1,p,.jmc-page-kicker){color:CanvasText!important}
 }
+/* Use a smaller crop only for tall focal subjects on ultrawide displays. */
+@media(min-width:1900px){
+  main > .market-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before{width:min(65%,1100px)!important;background-position:center,center,center 40%!important}
+}

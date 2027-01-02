@@ -229,35 +229,37 @@
 </style><link rel="canonical" href="https://justminecraft.org/"><meta property="og:url" content="https://justminecraft.org/"><link rel="stylesheet" href="/preview/shopping-7c2e/visual-preview.css?v=8"><link rel="stylesheet" href="/preview/shopping-7c2e/preview-header.css?v=5">
 <style>
 html body #homeAnnouncements{min-height:0;padding-top:30px;padding-bottom:34px}
-#homeAnnouncements .news-toolbar{margin-bottom:15px}
-html body #jmcNewsPreview.home-news-list{display:flex;flex-direction:column;gap:0;align-items:stretch;border-top:1px solid #ffffff1c}
-#jmcNewsPreview .home-news-row{appearance:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;text-align:left;border:0;border-bottom:1px solid #ffffff1c;border-radius:0;background:transparent;padding:15px 8px;color:#f4f7f2;font:inherit;cursor:pointer;min-width:0;transition:background .16s ease}
-#jmcNewsPreview .home-news-row:hover{background:#8bea3509}
-#jmcNewsPreview .home-news-row:focus-visible{outline:2px solid #a4ed57;outline-offset:-2px;border-radius:6px}
+#homeAnnouncements .news-toolbar{margin-bottom:16px;gap:12px}
+#homeAnnouncements .home-news-all{color:var(--jmc-accent);font-weight:800}
+html body #jmcNewsPreview.home-news-list{display:flex;flex-direction:column;gap:0;align-items:stretch;border-top:1px solid var(--line)}
+#jmcNewsPreview .home-news-row{appearance:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:15px 8px;color:var(--text);font:inherit;cursor:pointer;min-width:0;transition:background-color var(--jmc-motion),color var(--jmc-motion)}
+#jmcNewsPreview .home-news-row:hover{background:var(--jmc-control-bg)}
+#jmcNewsPreview .home-news-row:focus-visible{outline:2px solid var(--jmc-accent);outline-offset:-2px;border-radius:var(--jmc-control-radius)}
 #jmcNewsPreview .home-news-row-main{display:flex;align-items:center;gap:16px;min-width:0}
-#jmcNewsPreview .home-news-thumb{width:88px;height:64px;object-fit:cover;border-radius:6px;flex:none}
+#jmcNewsPreview .home-news-thumb{width:88px;height:64px;object-fit:cover;border-radius:var(--jmc-control-radius);flex:none}
 #jmcNewsPreview .home-news-row-copy{min-width:0;display:grid;gap:4px}
 #jmcNewsPreview .home-news-row-labels{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-#jmcNewsPreview .home-news-row-labels .news-tag{font-size:10px;line-height:1.15;padding:3px 7px;margin:0!important}
+#jmcNewsPreview .home-news-row-labels .news-tag{font-size:11px;line-height:1.2;padding:4px 9px;margin:0!important}
 #jmcNewsPreview .home-news-row-title{font-weight:800;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
-#jmcNewsPreview .home-news-row-excerpt{font-size:13px;line-height:1.45;color:#a9b9af;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-#jmcNewsPreview .home-news-row-side{display:flex;align-items:center;gap:16px;min-width:0;color:#c4ff70}
-#jmcNewsPreview .home-news-row-meta{max-width:170px;color:#a9b9af;font-size:12px;text-align:right}
+#jmcNewsPreview .home-news-row-excerpt{font-size:13px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#jmcNewsPreview .home-news-row-side{display:flex;align-items:center;gap:16px;min-width:0;color:var(--jmc-accent-text)}
+#jmcNewsPreview .home-news-row-meta{max-width:170px;color:var(--muted);font-size:12px;text-align:right}
 #jmcNewsPreview .home-news-row-side svg{display:block;flex:none}
-#homeAnnouncementDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(740px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 40px);border:1px solid #405449;border-radius:14px;padding:0;background:#101d16;color:#f4f7f2;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 80px #0009}
-#homeAnnouncementDialog::backdrop{background:#060d09c9;backdrop-filter:blur(4px)}
-#homeAnnouncementDialog .home-news-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:0;z-index:2;padding:18px 22px;background:#101d16;border-bottom:1px solid #ffffff1c}
-#homeAnnouncementDialog .home-news-dialog-head h2{margin:0;font-size:22px;line-height:1.25;overflow-wrap:anywhere}
-#homeAnnouncementDialog .home-news-close{appearance:none;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:1px solid #8bea3559;border-radius:10px;background:#8bea3514;color:#c4ff70;cursor:pointer}
-#homeAnnouncementDialog .home-news-close:hover{background:#8bea3526;border-color:#8bea35}
-#homeAnnouncementDialog .home-news-close:focus-visible{outline:2px solid #a4ed57;outline-offset:2px}
+#homeAnnouncementDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(760px,calc(100vw - 26px));max-width:100%;max-height:calc(100dvh - 32px);border:1px solid #354b3d;border-radius:17px;padding:0;background:#0f1b15;color:var(--text);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 90px #000b;scrollbar-width:thin;scrollbar-color:#465d4c #101a15}
+#homeAnnouncementDialog::backdrop{background:#000b}
+#homeAnnouncementDialog .home-news-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:0;z-index:2;padding:18px 22px;background:#0f1b15;border-bottom:1px solid #283b32}
+#homeAnnouncementDialog .home-news-dialog-head h2{margin:0;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
+#homeAnnouncementDialog .home-news-close{appearance:none;display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;border:1px solid var(--jmc-control-border);border-radius:var(--jmc-control-radius);background:var(--jmc-control-bg);color:var(--jmc-accent-text);line-height:1;cursor:pointer;transition:background-color var(--jmc-motion),border-color var(--jmc-motion)}
+#homeAnnouncementDialog .home-news-close:hover{background:var(--jmc-control-hover);border-color:var(--jmc-accent)}
+#homeAnnouncementDialog .home-news-close:focus-visible{outline:2px solid var(--jmc-accent);outline-offset:2px}
+#homeAnnouncementDialog .home-news-close svg{display:block;flex:none;pointer-events:none;margin:0}
 #homeAnnouncementDialog .home-news-dialog-content{padding:20px 22px 24px}
 #homeAnnouncementDialog .news-cover{width:100%;max-height:340px;object-fit:contain;background:#07100d;border-radius:9px;margin:14px 0}
 #homeAnnouncementDialog .news-body{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d4ddd5;line-height:1.65}
 #homeAnnouncementDialog .news-body p{margin:0 0 10px}
-#homeAnnouncementDialog .news-meta{color:#a9b9af;font-size:13px;margin-top:20px}
+#homeAnnouncementDialog .news-meta{color:var(--muted);font-size:13px;margin-top:20px}
 body:has(#homeAnnouncementDialog[open]){overflow:hidden}
-@media(max-width:600px){html body #homeAnnouncements{padding-top:22px;padding-bottom:26px}#jmcNewsPreview .home-news-row{grid-template-columns:minmax(0,1fr) 18px;gap:9px;padding:13px 0}#jmcNewsPreview .home-news-row-main{gap:10px}#jmcNewsPreview .home-news-thumb{width:64px;height:54px}#jmcNewsPreview .home-news-row-meta{display:none}#jmcNewsPreview .home-news-row-title{font-size:16px}#homeAnnouncementDialog .home-news-dialog-head,#homeAnnouncementDialog .home-news-dialog-content{padding:14px 16px}}
+@media(max-width:600px){html body #homeAnnouncements{padding-top:22px;padding-bottom:26px}#jmcNewsPreview .home-news-row{grid-template-columns:minmax(0,1fr) 18px;gap:9px;padding:13px 0}#jmcNewsPreview .home-news-row-main{gap:10px}#jmcNewsPreview .home-news-thumb{width:64px;height:54px}#jmcNewsPreview .home-news-row-meta{font-size:11px;max-width:none;text-align:left}#jmcNewsPreview .home-news-row-side{display:contents}#jmcNewsPreview .home-news-row-side svg{grid-column:2;grid-row:1;align-self:center;color:var(--jmc-accent-text)}#jmcNewsPreview .home-news-row-meta{grid-column:1;grid-row:2}#jmcNewsPreview .home-news-row-title{font-size:16px}#homeAnnouncementDialog .home-news-dialog-head,#homeAnnouncementDialog .home-news-dialog-content{padding:14px 16px}}
 @media(prefers-reduced-motion:reduce){#jmcNewsPreview .home-news-row{transition:none}}
 </style></head>
 <body class="jmc-visual-preview jmc-home-preview"><a class="jmc-skip-link" href="#top">Skip to content</a>
@@ -543,7 +545,7 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
   <div class="stat-pill"><strong>Coventry, UK</strong><span>Hosted</span></div>
   <button class="mini-copy" data-copy="play.justminecraft.org">Copy IP</button>
 </div></section>
-<section class="news-section container" id="homeCommunityEvents" hidden style="display:none"><div class="news-toolbar"><h2>Upcoming Community Events</h2><a style="color:#a1ee57;font-weight:800" href="/preview/shopping-7c2e/events/">All events →</a></div><div id="eventDemoCards" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))"></div></section>
+<section class="news-section container" id="homeCommunityEvents" hidden style="display:none"><div class="news-toolbar"><h2>Upcoming Community Events</h2><a style="color:#a1ee57;font-weight:800" href="/preview/shopping-7c2e/events/">All Events →</a></div><div id="eventDemoCards" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))"></div></section>
 <script>
 (()=>{
 const jmcZone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
@@ -578,8 +580,8 @@ previewEvents();window.addEventListener('pageshow',previewEvents);document.addEv
 
 })();
 </script>
-<section class="news-section container" id="homeAnnouncements" aria-labelledby="homeNewsTitle"><div class="news-toolbar"><h2 id="homeNewsTitle">Latest JMC News</h2><a href="/preview/shopping-7c2e/news/" style="color:#8bea35;font-weight:800">All Announcements →</a></div><div id="jmcNewsPreview" class="news-grid home-news-list" aria-live="polite"><p class="news-empty">Loading announcements…</p></div></section>
-<dialog id="homeAnnouncementDialog" aria-labelledby="homeAnnouncementTitle"><div class="home-news-dialog-head"><h2 id="homeAnnouncementTitle">Announcement</h2><button type="button" class="home-news-close" aria-label="Close announcement"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="homeAnnouncementContent" class="home-news-dialog-content"></div></dialog>
+<section class="news-section container" id="homeAnnouncements" aria-labelledby="homeNewsTitle"><div class="news-toolbar"><h2 id="homeNewsTitle">Latest Announcements</h2><a href="/preview/shopping-7c2e/news/" class="home-news-all">All Announcements →</a></div><div id="jmcNewsPreview" class="news-grid home-news-list" aria-live="polite"><p class="news-empty">Loading announcements…</p></div></section>
+<dialog id="homeAnnouncementDialog" aria-labelledby="homeAnnouncementTitle"><div class="home-news-dialog-head"><h2 id="homeAnnouncementTitle">Announcement</h2><button type="button" class="home-news-close" aria-label="Close Announcement"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="homeAnnouncementContent" class="home-news-dialog-content"></div></dialog>
 <section class="section" id="about"><div class="container">
   <div class="about-head"><div><div class="kicker">What Is JMC?</div><h2>Just Play Minecraft</h2></div><p class="section-lead">JMC is about giving players a world where they can build, explore, trade, form factions, start businesses, create stories, and actually leave their mark.</p></div>
   <div class="features">
@@ -652,7 +654,7 @@ function compact(){
   const posts=[...list.querySelectorAll(':scope > .news-card')];if(!posts.length)return;
   const rows=posts.map(article=>{
     const heading=article.querySelector('h3')?.textContent||'Announcement',body=article.querySelector('.news-body');
-    const row=make('button','home-news-row');row.type='button';row.setAttribute('aria-label','Read announcement: '+heading);row.setAttribute('aria-haspopup','dialog');
+    const row=make('button','home-news-row');row.type='button';row.setAttribute('aria-label','Read Announcement: '+heading);row.setAttribute('aria-haspopup','dialog');
     const main=make('span','home-news-row-main'),copy=make('span','home-news-row-copy'),labels=make('span','home-news-row-labels');
     const cover=article.querySelector('.news-cover');if(cover){const photo=cover.cloneNode(true);photo.className='home-news-thumb';photo.loading='lazy';main.append(photo)}
     labels.append(...[...article.querySelectorAll(':scope > .news-tag')].map(e=>e.cloneNode(true)));

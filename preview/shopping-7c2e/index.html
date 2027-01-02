@@ -142,13 +142,16 @@
 #roadPreview .road-node:first-child .road-tooltip{left:4px;transform:none}
 #roadPreview .road-node:last-child .road-tooltip{left:auto;right:4px;transform:none}
 #roadPreview .road-tooltip{display:none}
-#roadPreview .road-detail{width:min(660px,100%);min-height:100px;margin:12px auto 0;padding:10px 17px;box-sizing:border-box;border:1px solid #a4ed5738;background:rgba(9,19,13,.78);border-radius:9px;text-align:center;display:grid;align-content:center}
+#roadPreview .road-detail{width:min(660px,100%);min-height:116px;margin:12px auto 0;padding:10px 17px;box-sizing:border-box;border:1px solid #a4ed5738;background:rgba(9,19,13,.78);border-radius:9px;text-align:center;display:grid;align-content:center}
 #roadPreview .road-detail-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 0;line-height:1.4}
 #roadPreview .road-detail-title{color:#a4ed57;font-size:17px}
 #roadPreview .road-detail-title[data-state="upcoming"],#roadPreview .road-detail-title[data-state="done"]{color:#e5ede4}
 #roadPreview .road-detail-title[data-state="end"]{color:#e2bcff}
 #roadPreview .road-next{color:#d7e3d2;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;margin-left:12px;padding-left:12px;border-left:1px solid #a4ed5744;white-space:normal}
 #roadPreview .road-next-value{color:#b4f76c;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;display:inline-block;min-width:11ch;text-align:left}
+#roadPreview .road-vote-slot{height:72px;display:grid;place-items:center}
+#roadPreview #testVoteLink{margin:12px auto!important}
+#roadPreview #testVoteLink[hidden]{display:none!important}
 #roadPreview .road-detail-copy code{display:inline-block;padding:0 4px;border:1px solid #a4ed5733;border-radius:3px;color:#b4f76c;background:#a4ed5710;font-family:inherit;font-weight:750;font-size:.95em;line-height:1.3;white-space:nowrap}
 #roadPreview .road-detail-copy{color:#c1ccc3!important;font-size:14px!important;line-height:1.45!important;margin:5px auto 0!important;max-width:none!important}
 #roadPreview .road-detail-time{color:#b0c1ae!important;font-size:12px!important;line-height:1.4!important;margin:3px auto 0!important;max-width:none!important}
@@ -185,8 +188,12 @@
 .jmc-hero-test .hero .online-players-section>.container{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:14px}
 .jmc-hero-test .hero .online-players-head{flex:0 0 auto;min-height:32px}
 .jmc-hero-test .hero .online-count{min-width:126px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
-.jmc-hero-test .hero .player-head-grid{width:100%;min-height:65px;align-content:flex-start;justify-content:center;gap:12px;flex:0 0 auto}
-.jmc-hero-test .hero .player-chip{height:65px;flex:0 0 76px}
+.jmc-home-preview .hero .player-head-grid{width:100%;height:69px;min-height:69px;align-content:flex-start;justify-content:center;gap:12px;flex:0 0 auto;overflow:visible;box-sizing:border-box}
+.jmc-home-preview .hero .player-head-grid.has-overflow{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#496b35 transparent}
+.jmc-home-preview .hero .player-head-grid:focus-visible{outline:2px solid #a4ed57;outline-offset:3px}
+.jmc-home-preview .hero .player-head-grid.has-overflow .player-role-tip{position:fixed!important;left:50%!important;top:auto!important;bottom:20px!important;transform:translateX(-50%)!important}
+@media(max-width:640px){.jmc-home-preview .hero .player-head-grid{height:146px;min-height:146px}.jmc-home-preview .hero .player-head-grid.has-overflow .player-role-tip{left:14px!important;right:14px!important;transform:none!important}}
+.jmc-home-preview .hero .player-chip{height:65px;flex:0 0 76px}
 .jmc-hero-test .hero .player-head{aspect-ratio:1;object-fit:cover;width:44px;height:44px}
 .jmc-hero-test .hero .player-name{height:14px;line-height:14px;margin-top:7px}
 .jmc-hero-test .hero .player-empty{flex-basis:100%;min-height:44px;display:grid;place-items:center}
@@ -195,7 +202,7 @@
 .jmc-hero-test .hero .player-chip--loading .player-name{height:7px;width:52px;margin:10px auto 0;border-radius:3px;background:#71877325}
 .jmc-hero-test .hero .player-updated{min-height:15px;line-height:15px}
 .jmc-hero-test .hero .online-players-section .player-load-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:640px){.jmc-hero-test .hero .hero-content{padding:25px 0 14px}.jmc-hero-test .hero .online-players-section>.container{gap:10px}.jmc-hero-test .hero .player-chip{flex-basis:65px}}
+@media(max-width:640px){.jmc-hero-test .hero .hero-content{padding:25px 0 14px}.jmc-hero-test .hero .online-players-section>.container{gap:10px}.jmc-home-preview .hero .player-chip{flex-basis:65px}}
 /* Reserve a staff-sized header slot only during a previously verified staff session's reload. */
 @media(min-width:1191px){html.jmc-preview-staff-reserve body header.nav:has(#jmcAuth:not(.auth-ready)) .nav-links .staff-nav-link[hidden]{display:block!important;visibility:hidden!important;pointer-events:none!important}}
 </style>
@@ -234,7 +241,7 @@
 <div class="road-detail" id="road-event-detail">
   <div class="road-detail-head"><strong class="road-detail-title" aria-live="polite">Nether Hub Design Contest</strong><span class="road-next"><span class="road-next-label">Voting opens in </span><strong class="road-next-value">--d --h --m</strong></span></div>
   <p class="road-detail-copy">Use <code>/plot world nether</code> on Creative to claim a plot and enter the Nether Hub design contest.</p><p class="road-detail-time">Ends Jan 9, 12 PM EST</p>
-</div><a id="testVoteLink" hidden class="btn btn-primary" style="display:none;margin:12px auto" href="/preview/shopping-7c2e/events/#voting">View competition</a>
+</div><div class="road-vote-slot"><a id="testVoteLink" hidden class="btn btn-primary" style="display:none;margin:12px auto" href="/preview/shopping-7c2e/events/#voting">View competition</a></div>
 </div>
 
 <script>
@@ -379,14 +386,16 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
   </div>
 <section class="online-players-section" id="onlinePlayersSection"><div class="container">
   <div class="online-players-head"><div><div class="kicker">Who's Playing?</div><h2>Online Players</h2></div><div class="online-count" id="onlinePlayerCount">Checking…</div></div>
-  <div class="player-head-grid" id="onlinePlayerGrid"><div class="player-empty">Loading online players…</div></div><script>
+  <div class="player-head-grid" id="onlinePlayerGrid" role="region" aria-label="Online player list"><div class="player-empty">Loading online players…</div></div><script>
 (()=>{
  const grid=document.getElementById('onlinePlayerGrid'),count=document.getElementById('onlinePlayerCount');
  if(!grid)return;
  const key='jmc-road-preview-player-layout-v1';
  let cached=null;
  try{const raw=sessionStorage.getItem(key);if(raw!==null){const n=Number(raw);if(Number.isInteger(n)&&n>=0&&n<=50)cached=n}}catch{}
- const slots=cached===null?(matchMedia('(max-width: 640px)').matches?8:18):cached;
+ const mobile=matchMedia('(max-width: 640px)').matches;
+  const capacity=Math.max(1,Math.floor((grid.clientWidth+12)/(mobile?77:88)))*(mobile?2:1);
+  const slots=Math.min(capacity,cached===null?capacity:cached);
  grid.setAttribute('aria-busy','true');
  if(slots>0){
    const frag=document.createDocumentFragment();
@@ -394,7 +403,11 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
    for(let i=0;i<slots;i++){const chip=document.createElement('div');chip.className='player-chip player-chip--loading';chip.setAttribute('aria-hidden','true');const head=document.createElement('span');head.className='player-head';const name=document.createElement('span');name.className='player-name';chip.append(head,name);frag.append(chip)}
    grid.replaceChildren(frag);
  }
- new MutationObserver(()=>{
+ const updateOverflow=()=>{const end=grid.getBoundingClientRect().bottom;const overflow=[...grid.children].some(el=>el.matches('.player-chip,.player-empty')&&el.getBoundingClientRect().bottom+grid.scrollTop>end+1);grid.classList.toggle('has-overflow',overflow);if(overflow)grid.tabIndex=0;else grid.removeAttribute('tabindex');};
+  if('ResizeObserver' in window)new ResizeObserver(updateOverflow).observe(grid);
+  else window.addEventListener('resize',updateOverflow,{passive:true});
+  new MutationObserver(()=>{
+   updateOverflow();
    if(grid.querySelector('.player-chip--loading'))return;
    grid.setAttribute('aria-busy','false');
    const actual=grid.querySelectorAll('.player-chip').length;

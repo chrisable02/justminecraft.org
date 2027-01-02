@@ -577,7 +577,7 @@ dialog,textarea,.photoFilmstrip,.photoFooter p,#tabs{overscroll-behavior:contain
 @media(max-width:650px){:host #app .manager-filters{grid-template-columns:1fr}:host #app .history-summary{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}:host #app .history-actor{grid-column:1}:host #app .history-summary time{grid-column:1}:host #app .history-chevron{grid-column:2;grid-row:1}:host #app .history-fields>div{grid-template-columns:1fr;gap:2px}}
 
 :host .event-contact-link{display:inline;background:none!important;border:0!important;padding:0!important;margin:0!important;min-height:0!important;color:#a4ed57!important;font:inherit;font-weight:700!important;cursor:pointer;text-align:left}:host .event-contact-link:hover{text-decoration:underline}:host .event-contact-link:focus-visible{outline:2px solid #a4ed57;outline-offset:3px}
-</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script>
+</style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© <span data-jmc-copyright-year>2027</span> JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
 const eventsRootNode=document.getElementById('eventsRoot').attachShadow({mode:'open'});
@@ -1480,6 +1480,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoo
 
 </script><script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script>
 <script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script><script defer src="/preview/shopping-7c2e/applications.js?v=3"></script>
-</body></html>
+<script>(()=>{const year=String(new Date().getFullYear());for(const el of document.querySelectorAll('[data-jmc-copyright-year]'))el.textContent=year;})();</script></body></html>
 
 

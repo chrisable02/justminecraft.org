@@ -10,7 +10,7 @@ const categories=['All',...shopCategoryOptions];
 const stockLabels={in:'Restocked',out:'Reported Out of Stock',unknown:'Not Reported'};
 const units=[['1','Items (1)'],['64','Stacks (64)'],['1728','Shulkers (1,728)']];
 const unitFor=i=>Number(i.quantity_unit)||([1728,64].find(u=>i.quantity%u===0)||1);
-function quantityLabel(n,u=1){u=Number(u)||1;const count=n/u;return count.toLocaleString()+' '+(u===1728?'shulker':u===64?'stack':'item')+(count===1?'':'s')}
+function quantityLabel(n,u=1){u=Number(u)||1;const count=n/u;return count.toLocaleString()+' '+(u===1728?'Shulker':u===64?'Stack':'Item')+(count===1?'':'s')}
 function quantityFields(label,item={quantity:1,quantity_unit:1}){const unit=unitFor(item),[qw,q]=field(label,'number',item.quantity/unit||1,{required:true,min:1,max:100000}),[uw,u]=field('Unit','select',String(unit),{options:units});return [add(node('div','quantity-fields'),qw,uw),q,u]}
 const photoURL=p=>p?.startsWith('data:image/webp;base64,')?p:api+'photo/'+encodeURIComponent(p);
 function photoImg(p,cls='',alt='Shop photo'){let img=node('img',cls);img.src=photoURL(p);img.alt=alt;img.loading='lazy';return img}
@@ -48,7 +48,7 @@ function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.classNa
 function add(p,...cs){p.append(...cs.filter(Boolean));return p}
 function btn(text,fn,cls='market-button'){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b}
 function badge(s,type='item'){const labels=type==='service'?{in:'Available',low:'Limited Availability',out:'Unavailable',unknown:'Ask Owner'}:stockLabels;if(type!=='service'&&s==='unknown')return null;return node('span','badge '+(s==='low'?'low':s==='out'?'out':''),labels[s]||labels.unknown)}
-const paymentText=(amount,currency='diamond')=>currency==='diamond'?amount+' diamond'+(amount===1?'':'s'):amount+' × '+(itemNameFor(currency)||'Diamond');
+const paymentText=(amount,currency='diamond')=>currency==='diamond'?amount+' Diamond'+(amount===1?'':'s'):amount+' × '+(itemNameFor(currency)||'Diamond');
 function price(i){if(i.type==='service'&&i.unit==='Quote')return 'Request Quote';return (i.price===0?'Free':paymentText(i.price,i.currency_id))+(i.type==='service'?(i.unit&&i.unit!=='Fixed Price'?' '+i.unit:''):' / '+quantityLabel(i.quantity,unitFor(i)))}
 function primaryOwner(s){return !!account&&s.owner===account.id}
 function owner(s){return !!account&&!!s&&(primaryOwner(s)||(s.coowners||[]).some(x=>x.id===account.id))}

@@ -100,3 +100,38 @@ html body.jmc-info-preview #info .info-reference {min-width:0}
  html body.jmc-stats-preview #jmc-stats .stats-profile-viewer{position:relative;isolation:isolate}
  html body.jmc-stats-preview #jmc-stats .stats-profile-viewer::before{inset:-10% 0}
 }
+
+/* Shared section headings, aligned with the Marketplace visual hierarchy.
+   Feature titles, dialog titles, and nested card headings keep their own scale. */
+body.jmc-visual-preview{--jmc-section-heading-size:clamp(22px,2.2vw,26px);--jmc-section-heading-weight:850}
+html body.jmc-rules-preview .rules-chapters>.card h2,
+html body.jmc-info-preview #info .jmc-info-group>h2,
+html body.jmc-info-preview #info .jmc-gameplay>h2,
+html body.jmc-world-preview :is(.world-section-heading,.jmc-map-heading) h2,
+html body.jmc-stats-preview #jmc-stats :is(.stats-overview-heading,.overall-heading) h2,
+html body.jmc-stats-preview #jmc-stats :is(#statistic-explorer,#first-achievers,#stats-profile)>h2,
+html body.jmc-store-preview .store-content :is(.store-heading,.funding-title,.store-bottom) h2,
+html body.jmc-news-preview .news-section .news-toolbar h2,
+html body.jmc-staff-preview #staffMain :is(.panel-head,.ledger-heading) h2{
+ font-size:var(--jmc-section-heading-size)!important;font-weight:var(--jmc-section-heading-weight)!important;
+ line-height:1.2!important;letter-spacing:-.02em!important;color:#f4f7f2;
+}
+/* The community wrapper nests two outer sections; align them to the same page edges. */
+html body.jmc-home-preview #community>.section>.container{
+ box-sizing:border-box!important;width:var(--jmc-shell-width)!important;max-width:var(--jmc-shell-max)!important;margin-inline:auto!important;
+}
+html body.jmc-home-preview #support .home-open-all{font-size:14px;min-height:42px}
+
+/* Older page-specific section selectors previously overrode the rail opening space. */
+html body.jmc-rules-preview main#main-content>.section,
+html body.jmc-info-preview main#top>#info,
+html body.jmc-stats-preview #jmc-stats>.stats-content,
+html body.jmc-gallery-preview main>.gallery-content,
+html body.jmc-store-preview main>.store-content{
+ padding-top:30px!important;margin-top:0!important;
+}
+/* A cached online-player count can be wider than a newly resized viewport.
+   Keep the loading row contained without hiding any real player tooltips. */
+html body.jmc-home-preview .hero .player-head-grid:has(.player-chip--loading){
+ overflow:hidden;justify-content:safe center;
+}

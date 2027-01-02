@@ -381,3 +381,59 @@ try{
  assert.equal(sql.prepare('SELECT count(*) n FROM council_deliveries WHERE shop_id=?').get(fixture.id).n,0);
  console.log('Archive reversibility, private photo/request/update visibility, unchanged shop data and leader-only ownership actions passed');
 }finally{delete env.JMC_SHOPPING_LEADER_ID;globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}
+
+// Replacing an item under the editor's old ID retires the identity and cancels pending requests.
+const X='777777777777777777',Y='888888888888888888';
+users.x={id:X,nickname:'Regression shop owner',roles:[{name:'Whitelisted'}]};
+users.y={id:Y,nickname:'Regression shopper',roles:[{name:'Whitelisted'}]};
+let replacement=(await call('x','shop.save',{...shop,name:'Item ID replacement fixture'})).shops.find(x=>x.name==='Item ID replacement fixture');
+const oldItem=replacement.items[0];
+await call('x','preference',{target:'shop-updates',enabled:true});
+await call('y','preference',{target:'restock-updates',enabled:true});
+env.DELIVERY_ENABLED='true';
+let current=(await call('y','request.create',{shop_id:replacement.id,item_id:oldItem.id,kind:'restock'}));
+const oldReq=current.requests.find(r=>r.item_id===oldItem.id);
+replacement=(await call('x',null)).shops.find(s=>s.id===replacement.id);
+assert.equal(replacement.items[0].stock,'out');
+const changedIdentity=await call('x','shop.save',{...shop,id:replacement.id,name:replacement.name,revision:replacement.revision,items:[{...oldItem,item_id:'diamond'}]});
+replacement=changedIdentity.shops.find(s=>s.id===replacement.id);const newItem=replacement.items[0];
+assert.equal(newItem.name,'Diamond');assert.notEqual(newItem.id,oldItem.id);assert.equal(newItem.stock,'unknown');
+assert.equal(changedIdentity.requests.find(r=>r.id===oldReq.id).status,'cancelled');
+assert.ok(changedIdentity.updates.some(u=>u.summary.includes('Diamond added')&&u.summary.includes('Oak Log removed')));
+await call('x','request.status',{id:oldReq.id,status:'completed'},409);
+assert.equal((await call('x',null)).shops.find(s=>s.id===replacement.id).items[0].stock,'unknown');
+
+// An opt-out followed by opt-in never resurrects earlier queued messages in any category.
+current=await call('y','request.create',{shop_id:replacement.id,item_id:newItem.id,kind:'restock'});
+const freshReq=current.requests.find(r=>r.item_id===newItem.id);
+assert.equal(sql.prepare("SELECT status FROM deliveries WHERE request_id=? AND event='incoming'").get(freshReq.id).status,'pending');
+await call('x','preference',{target:'shop-updates',enabled:false});
+await call('x','preference',{target:'shop-updates',enabled:true});
+assert.equal(sql.prepare("SELECT status FROM deliveries WHERE request_id=? AND event='incoming'").get(freshReq.id).status,'failed');
+await call('x','request.status',{id:freshReq.id,status:'completed'});
+assert.equal(sql.prepare("SELECT status FROM deliveries WHERE request_id=? AND event='restocked'").get(freshReq.id).status,'pending');
+await call('y','preference',{target:'restock-updates',enabled:false});
+await call('y','preference',{target:'restock-updates',enabled:true});
+assert.equal(sql.prepare("SELECT status FROM deliveries WHERE request_id=? AND event='restocked'").get(freshReq.id).status,'failed');
+await call('council','council.shop.inactive',{shop_id:replacement.id,inactive:true,revision:0});
+assert.equal(sql.prepare("SELECT status FROM council_deliveries WHERE shop_id=? AND account_id=?").get(replacement.id,X).status,'pending');
+await call('x','preference',{target:'all',enabled:false});
+await call('x','preference',{target:'shop-updates',enabled:true});
+assert.equal(sql.prepare("SELECT status FROM council_deliveries WHERE shop_id=? AND account_id=?").get(replacement.id,X).status,'failed');
+env.DELIVERY_ENABLED='false';
+console.log('Listing replacement identity safety and opt-out queue cancellation passed');
+
+// Ordinary Council cannot inspect private draft data or photos, unlike leadership.
+const hiddenPhoto='33333333-3333-4333-8333-333333333333';
+sql.prepare('INSERT INTO shop_photos(id,uploader,created) VALUES(?,?,?)').run(hiddenPhoto,X,Date.now());
+env.SHOP_IMAGES={async get(k){if(k==='shops/'+hiddenPhoto)return {body:new Uint8Array([1,2,3])};return null}};
+const hiddenDraft=(await call('x','shop.save',{...shop,name:'Private draft visibility fixture',draft:true,photos:[hiddenPhoto]})).shops.find(s=>s.name==='Private draft visibility fixture');
+env.JMC_SHOPPING_LEADER_ID=LEADER;
+for(const who of [null,'y','council','leader','owner','x']){
+ const expected=['leader','owner','x'].includes(who);
+ assert.equal((await call(who,null)).shops.some(s=>s.id===hiddenDraft.id),expected);
+ const image=await worker.fetch(new Request(root+'photo/'+hiddenPhoto,{headers:who?{Cookie:'jmc_session='+who}:{}}),env);
+ assert.equal(image.status,expected?200:404);
+}
+delete env.JMC_SHOPPING_LEADER_ID;
+console.log('Private draft and photo access restricted to owners and leadership');

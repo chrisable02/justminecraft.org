@@ -1,0 +1,38 @@
+const {readFileSync}=require('fs'), assert=require('assert/strict');
+const source=readFileSync(__dirname+'/shopping.js','utf8');
+class El{
+ constructor(tag,cls='',text=''){this.tagName=tag;this.className=cls;this.children=[];this.attrs={};this.hidden=false;this.style={};this._text=String(text??'');}
+ setAttribute(k,v){this.attrs[k]=v}
+ append(...children){this.children.push(...children)}
+ replaceChildren(...children){this.children=[...children]}
+ get textContent(){return this._text+this.children.map(x=>typeof x==='string'?x:x.textContent).join('')}
+ set textContent(s){this._text=String(s);this.children=[]}
+ querySelectorAll(cls){let found=[];for(const c of this.children){if(!(c instanceof El))continue;if(cls.startsWith('.')?c.className===cls.slice(1):c.tagName===cls)found.push(c);found.push(...c.querySelectorAll(cls))}return found}
+ querySelector(cls){return this.querySelectorAll(cls)[0]}
+ focus(){}
+}
+const node=(...args)=>new El(...args), document={createTextNode:s=>s};
+const helpers=source.slice(source.indexOf('function normalizeCouncilRules('),source.indexOf('function councilPanel('));
+const render=Function('node','document',helpers+';return councilRulesDocument')(node,document);
+let result=render('**Testing heading**\n1. First rule\n2. **Second** with <script> demo & **bold**.\n\nA note.');
+assert.deepEqual(result.querySelectorAll('h4').map(x=>x.textContent),['Testing heading']);
+assert.deepEqual(result.querySelectorAll('.council-rule-number').map(x=>x.textContent),['1.','2.']);
+assert.equal(result.querySelectorAll('script').length,0);assert.ok(result.textContent.includes('<script>'));
+assert.deepEqual(result.querySelectorAll('strong').map(x=>x.textContent),['Second','bold']);
+result=render('**Testing heading**\n3. **A numbered heading**\n4a) Rule one  4b) Rule two\n**Extra** details following\n[Link](https://example.com)');
+assert.deepEqual(result.querySelectorAll('h4').map(x=>x.textContent),['Testing heading','3. A numbered heading']);
+assert.deepEqual(result.querySelectorAll('.council-rule-number').map(x=>x.textContent),['4a)','4b)']);
+assert.ok(result.textContent.includes('Extra details following'));assert.ok(result.textContent.includes('Link'));
+const m=source.match(/function filter\(\)\{const term=normalized\(q\.value\),words=.*?;\}results\.replaceChildren/s);
+assert.ok(m);const q={value:'oak fence'};
+const normalized=s=>String(s||'').toLowerCase().replace(/[_-]/g,' ').trim();
+const catalogEntries=[['dark_oak_fence','Dark Oak Fence'],['dark_oak_fence_gate','Dark Oak Fence Gate'],['oak_fence','Oak Fence'],['oak_fence_gate','Oak Fence Gate'],['pale_oak_fence','Pale Oak Fence']];
+const order=Function('normalized','catalogEntries','q',m[0].replace('results.replaceChildren','return found}')+';return filter()')(normalized,catalogEntries,q);
+assert.deepEqual(order.map(x=>x[0]),['oak_fence','oak_fence_gate','dark_oak_fence','dark_oak_fence_gate','pale_oak_fence']);
+const initial=source.match(/const oldListings=new Map[\s\S]*?const shop=\{/)[0].replace('  const shop={','return items;');
+let seq=0;const local={requests:[{shop_id:'s',item_id:'a',status:'open'},{shop_id:'s',item_id:'b',status:'accepted'},{shop_id:'s',item_id:'c',status:'completed'},{shop_id:'s',item_id:'d',status:'open'},{shop_id:'s2',item_id:'d',status:'open'}]};
+const old={id:'s',items:[{id:'a',item_id:'oak_fence',name:'Oak Fence',listing_kind:'vanilla',stock:'in'},{id:'b',item_id:'',name:'Custom A',listing_kind:'custom',stock:'out'},{id:'c',item_id:'',name:'Retired',listing_kind:'custom',stock:'unknown'},{id:'d',item_id:'',name:'Deleted',listing_kind:'custom',stock:'out'}]};
+const data={items:[{id:'a',item_id:'oak_fence',name:'Oak Fence',listing_kind:'vanilla',price:1},{id:'b',item_id:'',name:'Custom B',listing_kind:'custom'},{id:'c',item_id:'oak_fence',name:'Oak Fence',listing_kind:'vanilla'}]};
+const items=Function('old','data','local','listingKind','marketId',initial)(old,data,local,i=>i.listing_kind,()=>String(++seq));
+assert.equal(items[0].id,'a');assert.equal(items[0].stock,'in');assert.notEqual(items[1].id,'b');assert.equal(items[1].stock,'unknown');assert.notEqual(items[2].id,'c');assert.deepEqual(local.requests.map(x=>x.status),['open','cancelled','completed','cancelled','open']);
+console.log('Rules markup, escaped script, standard and Discord list formatting, picker exact match ordering, demo item identity/stock/request retirement: passed');

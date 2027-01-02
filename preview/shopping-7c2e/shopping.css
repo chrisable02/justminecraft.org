@@ -321,3 +321,24 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 .council-rule-number{color:#a4ed57;font-weight:750}
 .council-rules-document strong{color:#f4f7f2}
 @media(max-width:780px){#market-dialog .rules-editor-layout{grid-template-columns:minmax(0,1fr);gap:14px}#market-dialog .rules-editor-layout textarea{min-height:300px;height:44dvh}#market-dialog .rules-editor-preview{max-height:none;overflow:visible}}
+
+/* QA: pagination controls remain reachable without scrolling to the 20th listing. */
+#market-dialog .pagination[hidden]{display:none!important}
+#market-dialog .pagination-top{padding:4px 0 0}
+#market-dialog .pagination small{min-width:0;overflow-wrap:anywhere}
+/* Avoid overflow from the widest permitted content strings on narrow phones. */
+#market-dialog .detail-item>div:first-child{min-width:0;overflow-wrap:anywhere}
+#market-dialog .detail-item .badge{white-space:normal;overflow-wrap:anywhere}
+#market-dialog .item-name>span:last-child{min-width:0;overflow-wrap:anywhere}
+#market-dialog .dialog-top h2{min-width:0;overflow-wrap:anywhere}
+#market-dialog .picker-selection>span:not(.item-icon):not(.picker-chevron){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:430px){
+  #market-dialog .detail-item{grid-template-columns:minmax(0,1fr)}
+  #market-dialog .detail-item .price{text-align:left;padding-left:33px}
+  #market-dialog .pagination{gap:5px}
+  #market-dialog .pagination>button{font-size:12px;padding:9px 10px;min-width:0}
+  #market-dialog .pagination small{font-size:11px}
+  #market-dialog .photo-thumb{min-height:44px}
+  #market-dialog .dialog-top h2{font-size:20px}
+  .market .market-intro::before{background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),url('/assets/thumbs/s1-shopping-district.png.webp?v=3edd814d9bbb') center bottom/100% auto no-repeat}
+}

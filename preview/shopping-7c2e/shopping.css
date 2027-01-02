@@ -411,3 +411,61 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 .stock-review-info>.muted{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
 .stock-review-overdue{color:#f1b971;font-weight:700}
 @media(max-width:560px){.stock-review-row{grid-template-columns:auto minmax(0,1fr);gap:8px}.stock-review-age{grid-column:2}.stock-review-row>.market-button{grid-column:2;justify-self:start}}
+
+/* Shop cards are direct entry points; management actions stay independent. */
+.market .shop-card-clickable{position:relative;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.market .shop-card-hit{position:absolute;z-index:1;inset:0;width:100%;height:100%;background:transparent;border:0;border-radius:inherit;padding:0;cursor:pointer}
+.market .shop-card-hit:focus-visible{outline:2px solid var(--green);outline-offset:-3px}
+.market .shop-card-clickable .card-actions,.market .shop-card-clickable .council-shop-actions{position:relative;z-index:2}
+.market .shop-card-clickable h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.market .shop-card-arrow{font-size:29px;line-height:1;color:#9baa9e;flex-shrink:0;transition:transform .18s ease,color .18s ease}
+.market .shop-card-clickable .cover-photo{transition:transform .24s ease}
+.market .shop-card-clickable:focus-within{border-color:var(--green)}
+@media(hover:hover) and (pointer:fine){
+ .market .shop-card-clickable:hover{transform:translateY(-3px);border-color:#8bea3573;box-shadow:0 8px 24px #0004}
+ .market .shop-card-clickable:hover .shop-card-arrow{transform:translateX(3px);color:var(--green)}
+ .market .shop-card-clickable:hover .cover-photo{transform:scale(1.025)}
+}
+.market .shop-card-clickable:active{border-color:var(--green)}
+@media(prefers-reduced-motion:reduce){.market .shop-card-clickable,.market .shop-card-arrow,.market .shop-card-clickable .cover-photo{transition:none!important;transform:none!important}}
+
+/* A compact storefront with a stable photo area and readable catalog. */
+#market-dialog.shop-detail-dialog{width:min(960px,calc(100vw - 30px))}
+#market-dialog.shop-detail-dialog .dialog-top{margin-bottom:18px}
+#market-dialog .shop-detail-overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+#market-dialog .shop-detail-overview.no-photos{grid-template-columns:minmax(0,1fr)}
+#market-dialog .shop-detail-gallery,#market-dialog .shop-detail-info{min-width:0}
+#market-dialog .shop-photo-frame{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#07100d}
+#market-dialog .shop-detail-gallery .shop-photo-stage{width:100%;aspect-ratio:16/10;max-height:none;object-fit:contain;border-radius:0}
+#market-dialog .shop-photo-count{position:absolute;bottom:10px;right:10px;border-radius:6px;padding:3px 9px;font-size:12px;color:#fff;background:#000b;font-weight:650;pointer-events:none}
+#market-dialog .shop-detail-gallery .photo-strip{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0}
+#market-dialog .shop-detail-gallery .photo-thumb{display:block;min-height:44px}
+#market-dialog .shop-detail-info{display:flex;flex-direction:column;gap:13px;padding:4px 0}
+#market-dialog .shop-detail-facts{display:grid;gap:6px}
+#market-dialog .shop-detail-caption{display:block;font-size:12px;font-weight:750;color:var(--muted);letter-spacing:.015em}
+#market-dialog .shop-detail-info .market-owners{font-size:14px;color:#f4f7f2}
+#market-dialog .shop-detail-description{font-size:15px;line-height:1.65;margin:0}
+#market-dialog .shop-detail-location{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#ffffff04;font-size:14px;overflow-wrap:anywhere}
+#market-dialog .shop-detail-location .shop-detail-caption{margin-bottom:4px}
+#market-dialog .shop-detail-info .catalog-actions{justify-content:flex-start;margin:0}
+#market-dialog .shop-detail-info .catalog-actions button{max-width:100%;white-space:normal}
+#market-dialog .shop-detail-catalog{margin-top:25px;border-top:1px solid var(--line);padding-top:17px}
+#market-dialog .shop-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#market-dialog .shop-detail-catalog .detail-table{border:1px solid var(--line);border-radius:12px;overflow:hidden;gap:0;margin:10px 0}
+#market-dialog .shop-detail-catalog .detail-item{border:0;border-radius:0;border-bottom:1px solid var(--line);background:#ffffff02;padding:13px 14px;grid-template-columns:minmax(0,1fr) minmax(105px,auto) auto;gap:14px}
+#market-dialog .shop-detail-catalog .detail-item:last-child{border-bottom:0}
+#market-dialog .shop-detail-catalog .detail-item:nth-child(even){background:#ffffff08}
+#market-dialog .shop-detail-catalog .detail-item-info{display:grid;gap:5px;justify-items:start}
+#market-dialog .shop-detail-catalog .detail-item-info .badge{margin-left:33px}
+#market-dialog .shop-detail-catalog .detail-item .price{font-size:14px;font-weight:650}
+#market-dialog .shop-detail-catalog .detail-item button{min-width:132px;font-size:12px;min-height:38px;padding:7px 10px}
+#market-dialog .shop-detail-login{margin-top:12px;font-size:13px}
+#market-dialog .shop-detail-catalog .detail-table>p{padding:14px}
+@media(max-width:680px){
+ #market-dialog .shop-detail-overview{grid-template-columns:minmax(0,1fr);gap:14px}
+ #market-dialog .shop-detail-info .catalog-actions button{width:100%}
+ #market-dialog .shop-detail-catalog{margin-top:18px}
+ #market-dialog .shop-detail-catalog .detail-item{grid-template-columns:minmax(0,1fr) minmax(72px,auto);gap:8px;padding:11px}
+ #market-dialog .shop-detail-catalog .detail-item button{grid-column:1/-1;justify-self:end;width:auto;min-width:132px}
+ #market-dialog .shop-detail-catalog .detail-item .price{padding-left:0;text-align:right;font-size:12px;max-width:120px}
+}

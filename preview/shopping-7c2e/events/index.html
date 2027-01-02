@@ -1229,8 +1229,8 @@ function staff(){
  if(section==='reports')return tabs+(s.reports.map(r=>'<div class="panel managerRecord"><b>'+esc(r.reason||'Report')+'</b> · '+esc(r.by||'Player')+' '+(r.at?fmt(r.at):'')+'<p class="lines">'+esc(r.t??r.message)+'</p>'+(validId(r.eventId||r.event_id)?link('View','event/'+(r.eventId||r.event_id)):'')+(validId(r.id)?' '+btn('Resolve','resolveReport('+actionId(r.id)+')'):'')+'</div>').join('')||'<div class="panel">No open reports</div>');
  if(section==='history')return tabs+(s.history.map(r=>'<div class="panel managerRecord"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
  if(section==='events')return tabs+(items.map(e=>'<div class="panel mgrEvent"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small></div><div class="row">'+link('Edit','edit/'+e.id)+duplicateLink(e)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="panel">No events</div>');
- if(!q)return tabs+featuredSettings(q)+reminderAdmin()+'<div class="panel">No active competition. '+btn('New Competition','newContest()')+'</div>';
- return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View Competition','voting')+'</div><details><summary>Competition Settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button> '+(phase(q)==='results'?btn('Archive Results','archive()'):'')+'</form></details></div>'+featuredSettings(q)+reminderAdmin()+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-Only Standings Preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published Standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<div class="emptyState">No entries yet.</div>')+'</div>'
+ if(!q)return tabs+featuredSettings(q)+'<div class="panel">No active competition. '+btn('New Competition','newContest()')+'</div>';
+ return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View Competition','voting')+'</div><details><summary>Competition Settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button> '+(phase(q)==='results'?btn('Archive Results','archive()'):'')+'</form></details></div>'+featuredSettings(q)+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-Only Standings Preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published Standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<div class="emptyState">No entries yet.</div>')+'</div>'
 }
 function resolveReport(k){if(isStaff)act('report.resolve',{id:k})}
 function archive(){if(!isStaff)return;const q=s.competition;if(q?.phase!=='results')return notify('Select Results Published and save before archiving.');act('competition.archive',{competitionId:q.id},()=>go('past'))}
@@ -1362,74 +1362,6 @@ function eventReminder(e){
  if(!s.reminders||!accountId||e.cancel||e.start<=now()||!s.rsvp[e.id])return '';
  if(s.reminders.targets.includes('my-events'))return '<div class="eventReminder"><small>Reminders enabled for events you RSVP to. <button type="button" class="btn" onclick="document.dispatchEvent(new Event(\'jmc:open-notifications\'))">Notification Preferences</button></small></div>';
  return '<div class="eventReminder">'+reminderToggle(e.id,'Discord Reminders')+'<small>Optional private messages before this event.</small></div>'
-}
-function reminderAdmin(){
- const r=s.reminders;if(accountId!==ownerId||!r?.admin)return '';
- if(r.templatesVersion>=1)return '<div class="panel"><h3>Discord Notifications</h3><p>Manage delivery, message templates and News notifications in the Staff Dashboard.</p><a class="btn" href="/preview/shopping-7c2e/staff/#notifications">Open Notification Management</a></div>';
- return '<details class="panel reminderAdmin"><summary>Discord Reminders</summary><form class="featuredForm" onsubmit="saveReminderSettings(event)"><p>Only players who explicitly subscribe will receive DMs.</p><label class="reminderCheck"><input name="enabled" type="checkbox" '+(r.enabled?'checked':'')+(!r.configured?' disabled':'')+'> Enable Discord Delivery</label><p>'+(r.configured?'Bot connection configured.':'Bot connection not configured. Delivery is disabled.')+'</p><div class="pair">'+field('First Event Reminder (minutes)','long',r.longMinutes,'number','required min="60" max="10080"')+field('Second Event Reminder (minutes)','short',r.shortMinutes,'number','required min="5" max="60"')+'</div>'+field('Voting Deadline Reminder (minutes)','vote',r.votingMinutes,'number','required min="5" max="1440"')+'<small>60 minutes = 1 hour; 1440 minutes = 1 day.</small><small>Last check: '+(r.admin.lastRun?fmt(r.admin.lastRun):'Not run')+' · '+esc(r.admin.lastStatus)+'</small><button class="primary" type="submit">Save Reminder Settings</button></form>'+ (r.admin.canTest?'<div class="row"><button type="button" onclick="sendTestNotification(this)" '+(!r.enabled||!r.configured?'disabled':'')+'>Send Test Notification</button><small>Private DM to your account only.</small></div><p class="testNotificationStatus" role="status"></p>':'')+(r.admin.canScheduleTest?'<div class="row"><button type="button" onclick="scheduleTestNotification(this)" '+(!r.enabled||!r.configured||['queued','sending'].includes(r.admin.scheduledTest?.status)?'disabled':'')+'>Schedule Private Test</button><button type="button" onclick="refreshScheduledTest(this)">Check Status</button></div><small>Runs automatically on the next eligible five-minute scheduler check. Only your Discord account receives this test.</small><p class="scheduledTestStatus" role="status">'+esc(scheduledTestText(r.admin.scheduledTest))+'</p>':'')+'</details>'+ (r.categoriesVersion>=2?'<details class="panel notificationNewsAdmin"><summary>Server News Notifications</summary><p>Choose a published news post and one category. Only players who already opted in will receive a private DM. A post can only be queued once.</p><button type="button" onclick="loadNotificationNews(this)">Load Published News</button><div class="notificationNewsList"></div></details>':'')
-}
-async function sendTestNotification(button){
- if(!isStaff||!s.reminders?.admin?.canTest||button.disabled)return;
- if(!confirm('Send one private test notification to your Discord account?'))return;
- const status=button.closest('.reminderAdmin').querySelector('.testNotificationStatus');
- button.disabled=true;status.textContent='Sending test notification…';
- try{
-  const res=await fetch(API+'action',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reminder.test'})});
-  const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'Discord did not confirm delivery.');
-  status.textContent='Test notification sent. Check your Discord DMs.';
- }catch(e){status.textContent=e.message||'Test delivery could not be confirmed.'}finally{button.disabled=false}
-}
-function scheduledTestText(test){
- if(!test)return 'No scheduled test yet.';
- const label={queued:'Queued for the next scheduler check.',sending:'Scheduler is processing the test.',sent:'Scheduled test sent. Check your Discord DMs.',failed:'Discord did not confirm delivery. Check your DMs before trying again.',blocked:'Discord blocked the test. Check your DM settings.',skipped:'Test skipped: account or delivery eligibility changed.',expired:'Test expired before the scheduler could send it.',unconfirmed:'Delivery was not confirmed. Check your DMs before retrying.'}[test.status]||'Unknown test status.';
- return label+' Scheduled for '+fmt(test.due)+'.'
-}
-function renderScheduledTest(panel,test){
- if(!panel?.isConnected)return;
- if(s.reminders?.admin)s.reminders.admin.scheduledTest=test;
- panel.querySelector('.scheduledTestStatus').textContent=scheduledTestText(test);
- const button=panel.querySelector('button[onclick="scheduleTestNotification(this)"]');
- button.disabled=!s.reminders?.enabled||!s.reminders?.configured||['queued','sending'].includes(test?.status);
-}
-async function scheduleTestNotification(button){
- if(!isStaff||!s.reminders?.admin?.canScheduleTest||button.disabled)return;
- if(!confirm('Queue one private Discord test for the automatic scheduler? Only your account will receive it.'))return;
- const panel=button.closest('.reminderAdmin'),status=panel.querySelector('.scheduledTestStatus');
- button.disabled=true;status.textContent='Queueing private test…';
- try{
-  const res=await fetch(API+'action',{method:'POST',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reminder.test.schedule'}),signal:AbortSignal.timeout(20000)});
-  const data=await res.json();if(!res.ok||!data.ok)throw Error(data.error||'Could not queue test.');
-  renderScheduledTest(panel,data.test);
- }catch(e){status.textContent=(e.message||'Could not confirm that the test was queued.')+' Check Status before retrying.';button.disabled=false}
-}
-async function refreshScheduledTest(button){
- if(!isStaff||!s.reminders?.admin?.canScheduleTest||button.disabled)return;
- const panel=button.closest('.reminderAdmin'),status=panel.querySelector('.scheduledTestStatus');
- button.disabled=true;
- try{const data=await api('reminder-test-status');if(!data.ok)throw Error('Status unavailable.');renderScheduledTest(panel,data.test)}
- catch(e){status.textContent=e.message||'Could not check the scheduled test.'}
- finally{button.disabled=false}
-}
-async function loadNotificationNews(button){
- if(!isStaff)return;
- const box=button.parentElement.querySelector('.notificationNewsList');button.disabled=true;box.textContent='Loading published posts…';
- try{
-  const res=await fetch(API+'notification-news',{credentials:'include',cache:'no-store'}),data=await res.json();
-  if(!res.ok)throw Error(data.error||'Unable to load news');
-  box.innerHTML=data.posts.length?data.posts.map(p=>'<div class="panel"><strong>'+esc(p.title)+'</strong><small> · '+esc(p.category)+'</small>'+(p.queued?'<p>Notification already queued.</p>':'<div class="row"><select aria-label="Notification category"><option value="major-updates">Major Server Updates</option><option value="changelogs">Server Changelogs</option><option value="official-announcements">Official Event Announcements</option></select><button type="button" onclick="queueNotificationNews('+Number(p.id)+',this)">Queue Notification</button></div>')+'</div>').join(''):'No published news posts.';
- }catch(e){box.textContent=e.message||'Unable to load news'}finally{button.disabled=false}
-}
-async function queueNotificationNews(id,button){
- if(!isStaff||saving)return;
- const category=button.parentElement.querySelector('select').value;
- if(!confirm('Send this published news notification to players who have already opted in to the selected category? The post can only be queued once.'))return;
- button.disabled=true;
- try{await commit('reminder.news',{id,category});button.parentElement.textContent='Notification queued.'}catch(e){mutationError(e,button)}finally{button.disabled=false}
-}
-async function saveReminderSettings(ev){
- ev.preventDefault();if(!isStaff||!s.reminders?.admin||saving)return;
- const form=ev.target,f=new FormData(form),button=form.querySelector('.primary');button.disabled=true;
- try{await commit('reminder.settings',{revision:s.reminders.admin.revision,enabled:f.has('enabled'),longMinutes:Number(f.get('long')),shortMinutes:Number(f.get('short')),votingMinutes:Number(f.get('vote'))});render();const d=eventsRootNode.querySelector('.reminderAdmin');if(d){d.open=true;acknowledge(d.querySelector('.primary'),'Saved')}}catch(e){mutationError(e,form)}finally{button.disabled=false}
 }
 function myEvents(){
  if(!accountId)return '<div class="panel"><h3>My Events</h3><p>Log in with Discord to see events you host or plan to attend.</p><a class="btn primary" href="https://auth.justminecraft.org/login">Log In with Discord</a></div>';

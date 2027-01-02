@@ -50,13 +50,13 @@ function btn(text,fn,cls='market-button'){const b=node('button',cls,text);b.type
 function badge(s,type='item'){const labels=type==='service'?{in:'Available',low:'Limited Availability',out:'Unavailable',unknown:'Ask Owner'}:stockLabels;if(type!=='service'&&s==='unknown')return null;return node('span','badge '+(s==='low'?'low':s==='out'?'out':''),labels[s]||labels.unknown)}
 const paymentText=(amount,currency='diamond')=>currency==='diamond'?amount+' Diamond'+(amount===1?'':'s'):amount+' × '+(itemNameFor(currency)||'Diamond');
 function price(i){if(i.type==='service'&&i.unit==='Quote')return 'Request Quote';return (i.price===0?'Free':paymentText(i.price,i.currency_id))+(i.type==='service'?(i.unit&&i.unit!=='Fixed Price'?' '+i.unit:''):' / '+quantityLabel(i.quantity,unitFor(i)))}
-function primaryOwner(s){return !!account&&s.owner===account.id}
-function owner(s){return !!account&&!!s&&(primaryOwner(s)||(s.coowners||[]).some(x=>x.id===account.id))}
+function primaryOwner(s){return !!account?.canPost&&!!s&&s.owner===account.id}
+function owner(s){return !!account?.canPost&&!!s&&(primaryOwner(s)||(s.coowners||[]).some(x=>x.id===account.id))}
 function ownerNames(s){return [s.owner_name,...(s.coowners||[]).map(x=>x.name)].join(', ')}
 function playerLabel(name,id){const label=node('span','market-player'),im=node('img','market-player-head');im.alt='';im.width=20;im.height=20;im.loading='lazy';im.referrerPolicy='no-referrer';im.src='../demo-heads/neutral.svg';label.append(im,node('span','',name||'Unknown Player'));if(/^[a-z0-9_]{1,16}$/i.test(String(name||''))){if(typeof window.jmcSkin==='function')window.jmcSkin(im,name,20,seasonMemberUUIDs.get(name.toLowerCase())||'');else{im.onerror=()=>{im.onerror=null;im.src='../demo-heads/neutral.svg'};im.src='https://crafthead.net/helm/'+encodeURIComponent(name)+'/64'}}return label}
 function ownersLabel(s){return add(node('span','shop-meta market-owners'),playerLabel(s.owner_name,s.owner),...(s.coowners||[]).map(c=>playerLabel(c.name,c.id)))}
 
-function canAct(){if(account?.canPost)return true;message('Log in with a whitelisted JMC account.',true);return false}
+function canAct(){if(account?.canPost)return true;message(account?'An active Whitelisted account is required.':'Log in with a whitelisted JMC account.',true);return false}
 function message(s,error=false){status.textContent=s;status.className=error?'error':'market-status-sr'}
 function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{message('Browser storage is unavailable. Changes will last until you close this page.',true)}}
 const shoppingAccount=a=>{if(!a)return null;const manage=!!a.canPost&&!!a.canManage&&(!a.isStaff||window.jmcStaffView===true);return {...a,canManage:manage,canManageOthers:manage&&!!a.canManageOthers}};

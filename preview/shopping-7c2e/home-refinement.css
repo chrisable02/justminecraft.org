@@ -106,3 +106,13 @@ html body.jmc-home-preview #join .ip code {font-size:13px;overflow-wrap:anywhere
  html body.jmc-home-preview #join .home-join-actions .ip {justify-content:space-between;flex-wrap:wrap}
 }
 @media(max-width:370px){html body.jmc-home-preview #featuredGallery{grid-template-columns:1fr}}
+
+/* Content should be present immediately, even during fast scrolling or keyboard navigation. */
+html body.jmc-home-preview main :is(.feature,.card,.step,.info-card,.section-head,.about-head,.gallery-head,.home-community-intro).reveal,
+html body.jmc-home-preview main .reveal {opacity:1;transform:none;transition:none}
+html body.jmc-home-preview #featuredGallery .card-label {padding:28px 12px 10px;font-size:14px;line-height:1.28}
+html body.jmc-home-preview #featuredGallery .card-label::after {content:none}
+html body.jmc-home-preview #featuredGallery .card {cursor:pointer;transition:border-color .18s ease,box-shadow .18s ease}
+html body.jmc-home-preview #featuredGallery .card:is(:hover,:focus-visible){border-color:var(--jmc-accent);box-shadow:0 0 0 1px var(--jmc-accent)}
+html body.jmc-home-preview #community .community-role-card{align-items:center}
+html body.jmc-home-preview #community .community-role-card .role-title{margin:0}

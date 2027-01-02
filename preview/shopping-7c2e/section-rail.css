@@ -50,3 +50,9 @@ body.jmc-visual-preview .jmc-rail-note{display:none}
 body.jmc-visual-preview .jmc-world-rail{padding-top:30px}
 }
 @media(max-width:370px){body.jmc-visual-preview .jmc-rail .jmc-rail-links{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Preserve the established flat leaderboard sections after wrapping their content. */
+html body.jmc-stats-preview #jmc-stats .jmc-rail-content>.card{border:0;border-top:1px solid var(--preview-divider);border-radius:0;background:transparent;box-shadow:none}
+html body.jmc-stats-preview #jmc-stats .jmc-rail-content .overall-table th{font-size:12px;padding:9px 3px;overflow-wrap:normal;word-break:normal}
+html body.jmc-stats-preview #jmc-stats .jmc-rail-content .overall-table th button{padding-inline:0;overflow-wrap:normal}
+@container(max-width:560px){html body.jmc-stats-preview #jmc-stats .jmc-rail-content .overall-table th{font-size:10px;overflow-wrap:anywhere}}

@@ -812,7 +812,7 @@ function chooseOwner(shop){
 function shopSection(title,...children){const box=node('fieldset','shop-form-section');return add(box,node('legend','',title),...children)}
 function editShop(id,assigned=null){
  if(!canAct())return;const old=state.shops.find(s=>s.id===id)||(tab==='manage'&&account?.canManage?(state.archivedShops||[]).find(s=>s.id===id):null);if(id&&!old||old?.archived&&!account.canManageOthers)return;if(old&&!owner(old)&&!account.canManageOthers||assigned&&!account.canManageOthers)return;open(old?.draft?'Edit Draft':old?'Edit Shop':'List a Shop',true);dialog.classList.add('shop-edit-dialog');
- const f=node('form','shop-editor-form'),[nw,n]=field('Shop Name','text',old?.name||'',{required:true,maxLength:70,placeholder:'Your shop name'}),[dw,d]=field('Description','textarea',old?.description||'',{required:true,maxLength:500,placeholder:'Tell players what you sell'}),[bw,b]=field('Accept Custom/Bulk Orders','checkbox',old?.bulk||old?.custom||false);
+ const f=node('form','shop-editor-form'),[nw,n]=field('Shop Name','text',old?.name||'',{required:true,maxLength:70,placeholder:'Your shop name'}),[dw,d]=field('Description','textarea',old?.description||'',{required:true,maxLength:500,placeholder:'Tell players about your shop'}),[bw,b]=field('Accept Custom/Bulk Orders','checkbox',old?.bulk||old?.custom||false);
  bw.classList.add('shop-checkbox');
  const coownerEditor=(!old||primaryOwner(old)||account.canManageOthers)?coownerFields(old,()=>old?.owner||assigned?.id||account.id):null;
  const locationEditor=locationFields(old),categoryEditor=categoryFields(old);

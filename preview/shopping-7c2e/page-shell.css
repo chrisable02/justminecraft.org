@@ -1,0 +1,60 @@
+/* One site shell: consistent outer edges, with narrower reading measures inside. */
+body.jmc-visual-preview {
+  --jmc-shell-max:1600px;
+  --jmc-shell-gutter:20px;
+  --jmc-shell-width:min(var(--jmc-shell-max),calc(100% - 2 * var(--jmc-shell-gutter)));
+  --jmc-rail-width:216px;
+  --jmc-rail-gap:clamp(24px,3vw,44px);
+}
+@media(max-width:900px){body.jmc-visual-preview{--jmc-shell-gutter:14px}}
+html body.jmc-visual-preview header.nav .container.nav-inner,
+html body.jmc-visual-preview footer.jmc-footer .jmc-footer-wrap {
+  box-sizing:border-box!important;width:var(--jmc-shell-width)!important;max-width:var(--jmc-shell-max)!important;
+  margin-inline:auto!important;
+}
+/* Apply only to outer shells, never nested map, form, modal or player-profile containers. */
+html body.jmc-visual-preview main > section > .container:not(.hero-content):not(.jmc-page-intro-inner),
+html body.jmc-visual-preview main > section.container,
+html body.jmc-visual-preview .jmc-rail-layout,
+html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,
+html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout,
+html body.jmc-visual-preview .market-container.market-content,
+html body.jmc-home-preview .hero .online-players-section>.container {
+  box-sizing:border-box!important;width:var(--jmc-shell-width)!important;max-width:var(--jmc-shell-max)!important;
+  margin-inline:auto!important;
+}
+html body.jmc-visual-preview .jmc-rail-layout,
+html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,
+html body.jmc-rules-preview main>.section>.container,
+html body.jmc-info-preview #info>.container {
+  grid-template-columns:minmax(0,var(--jmc-rail-width)) minmax(0,1fr)!important;
+  gap:var(--jmc-rail-gap)!important;
+}
+html body.jmc-visual-preview .jmc-rail-layout>.jmc-rail,
+html body.jmc-rules-preview .rules-index,
+html body.jmc-info-preview #info .info-jump {
+  box-sizing:border-box;min-width:0;padding:7px 18px 14px 0;
+}
+html body.jmc-rules-preview .rules-chapters {max-width:100ch;width:100%;min-width:0}
+html body.jmc-news-preview .news-body {max-width:100ch}
+html body.jmc-info-preview #info .info-reference {min-width:0}
+@media(max-width:900px) {
+  html body.jmc-visual-preview .jmc-rail-layout,
+  html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,
+  html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout,
+  html body.jmc-rules-preview main>.section>.container,
+  html body.jmc-info-preview #info>.container {display:block!important}
+  html body.jmc-visual-preview .jmc-rail-layout>.jmc-rail,
+  html body.jmc-rules-preview .rules-index,
+  html body.jmc-info-preview #info .info-jump {
+    position:static!important;max-height:none;overflow:visible;border-right:0!important;
+    border-bottom:1px solid #ffffff1c;padding:0 0 13px!important;margin:0 0 20px!important;
+  }
+  html body.jmc-rules-preview .rules-index-links,
+  html body.jmc-info-preview #info .info-jump-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 8px}
+}
+@media(max-width:380px) {
+  html body.jmc-rules-preview .rules-index-links,
+  html body.jmc-info-preview #info .info-jump-links {grid-template-columns:minmax(0,1fr)}
+}
+/* Homepage's cinematic hero and the deliberately compact Albert error page retain their own composition. */

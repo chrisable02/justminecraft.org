@@ -1,5 +1,5 @@
 /* Preview-only shared JMC section navigation. Actions remain buttons; navigation does not. */
-body.jmc-visual-preview .jmc-rail-layout{display:grid;grid-template-columns:minmax(176px,216px) minmax(0,1fr);gap:clamp(24px,3vw,44px);align-items:start;width:min(1536px,calc(100% - 64px));margin-inline:auto;max-width:none}
+body.jmc-visual-preview .jmc-rail-layout{display:grid;grid-template-columns:minmax(0,var(--jmc-rail-width,216px)) minmax(0,1fr);gap:var(--jmc-rail-gap,clamp(24px,3vw,44px));align-items:start;width:var(--jmc-shell-width,min(1600px,calc(100% - 40px)));margin-inline:auto;max-width:none}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail-content{min-width:0;width:100%;container-type:inline-size}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail{position:sticky;top:100px;align-self:start;min-width:0;max-height:calc(100dvh - 116px);overflow:auto;overscroll-behavior:contain;padding:7px 18px 14px 0;border-right:1px solid #ffffff1c;scrollbar-width:thin}
 body.jmc-visual-preview .jmc-rail .jmc-rail-title{display:block;margin:0 0 10px;padding:0;font:700 12px/1.4 Inter,system-ui,sans-serif;color:#b0c1b5;text-transform:uppercase;letter-spacing:.07em}
@@ -19,7 +19,7 @@ body.jmc-visual-preview .jmc-rail-actions{display:flex;flex-wrap:wrap;gap:9px;ju
 body.jmc-visual-preview .jmc-rail-actions:has(>[hidden]:only-child),body.jmc-visual-preview .jmc-rail-actions:not(:has(>:not([hidden]))){display:none}
 body.jmc-visual-preview .jmc-rail-content [data-jmc-section]{scroll-margin-top:102px}
 /* Wide data views keep their content column as generous as possible. */
-html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout{width:min(1880px,calc(100% - 64px));grid-template-columns:minmax(172px,198px) minmax(0,1fr)}
+html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout{width:var(--jmc-shell-width,min(1600px,calc(100% - 40px)));grid-template-columns:minmax(0,var(--jmc-rail-width,216px)) minmax(0,1fr)}
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content>.card{padding:24px 0 28px;margin:0;min-width:0}
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content>#overall-ranking{width:100%;max-width:none;margin-inline:0}
 html body.jmc-stats-preview #jmc-stats .jmc-rail-content .stats-main-ranking{grid-template-columns:minmax(0,1fr) minmax(470px,42%);align-items:start}
@@ -29,7 +29,7 @@ body.jmc-visual-preview .jmc-world-rail .section{padding-inline:0}
 body.jmc-visual-preview .jmc-world-rail .section>.container{width:100%;max-width:none}
 body.jmc-visual-preview .jmc-world-rail .jmc-map-section{padding-top:0}
 body.jmc-visual-preview .jmc-world-rail{padding-block:48px 0}
-html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout{width:min(1536px,calc(100% - 64px))}
+html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout{width:var(--jmc-shell-width,min(1600px,calc(100% - 40px)))}
 html body.jmc-gallery-preview .gallery-content .gallery-toolbar{justify-content:flex-end}
 html body.jmc-gallery-preview .gallery-content .gallery-toolbar .gallery-photo-count{margin-left:auto}
 @container(max-width:850px){html body.jmc-store-preview .store-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html body.jmc-store-preview .store-content .store-intro.store-funding{grid-template-columns:minmax(0,1fr)}}
@@ -43,7 +43,7 @@ html body.jmc-visual-preview #app .mgrNav a,html body.jmc-visual-preview .market
 html body.jmc-visual-preview #app .mgrNav a[aria-current],html body.jmc-visual-preview .market .manage-nav-button.active{background:transparent;border-color:#a4ed57;color:#a4ed57;box-shadow:none}
 html body.jmc-visual-preview #app .mgrNav a:hover,html body.jmc-visual-preview .market .manage-nav-button:hover{color:#c4ff70;background:transparent}
 @media(max-width:900px){
-body.jmc-visual-preview .jmc-rail-layout,html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout{display:block;width:calc(100% - 32px)}
+body.jmc-visual-preview .jmc-rail-layout,html body.jmc-stats-preview #jmc-stats .stats-content>.jmc-rail-layout,html body.jmc-gallery-preview .gallery-content>.jmc-rail-layout{display:block;width:var(--jmc-shell-width,calc(100% - 28px))}
 body.jmc-visual-preview .jmc-rail-layout>.jmc-rail{position:static;max-height:none;overflow:visible;border-right:0;border-bottom:1px solid #ffffff1c;padding:0 0 13px;margin-bottom:20px}
 body.jmc-visual-preview .jmc-rail .jmc-rail-links{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:2px 8px!important}
 body.jmc-visual-preview .jmc-rail-note{display:none}

@@ -226,7 +226,40 @@
 .hero .pixel-particle:nth-child(3n){background:rgba(var(--road-particle-edge),.6)}
 .jmc-hero-test .hero .hero-test-embers i,.jmc-hero-test .hero .hero-test-embers i.gold{background:rgb(var(--road-particle));box-shadow:0 0 8px rgba(var(--road-particle),.7)}
 .jmc-hero-test .hero .hero-test-embers i:nth-child(3n){background:rgb(var(--road-particle-edge))}
-</style><link rel="canonical" href="https://justminecraft.org/"><meta property="og:url" content="https://justminecraft.org/"><link rel="stylesheet" href="/preview/shopping-7c2e/visual-preview.css?v=8"><link rel="stylesheet" href="/preview/shopping-7c2e/preview-header.css?v=5"></head>
+</style><link rel="canonical" href="https://justminecraft.org/"><meta property="og:url" content="https://justminecraft.org/"><link rel="stylesheet" href="/preview/shopping-7c2e/visual-preview.css?v=8"><link rel="stylesheet" href="/preview/shopping-7c2e/preview-header.css?v=5">
+<style>
+html body #homeAnnouncements{min-height:0;padding-top:30px;padding-bottom:34px}
+#homeAnnouncements .news-toolbar{margin-bottom:15px}
+html body #jmcNewsPreview.home-news-list{display:flex;flex-direction:column;gap:0;align-items:stretch;border-top:1px solid #ffffff1c}
+#jmcNewsPreview .home-news-row{appearance:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;text-align:left;border:0;border-bottom:1px solid #ffffff1c;border-radius:0;background:transparent;padding:15px 8px;color:#f4f7f2;font:inherit;cursor:pointer;min-width:0;transition:background .16s ease}
+#jmcNewsPreview .home-news-row:hover{background:#8bea3509}
+#jmcNewsPreview .home-news-row:focus-visible{outline:2px solid #a4ed57;outline-offset:-2px;border-radius:6px}
+#jmcNewsPreview .home-news-row-main{display:flex;align-items:center;gap:16px;min-width:0}
+#jmcNewsPreview .home-news-thumb{width:88px;height:64px;object-fit:cover;border-radius:6px;flex:none}
+#jmcNewsPreview .home-news-row-copy{min-width:0;display:grid;gap:4px}
+#jmcNewsPreview .home-news-row-labels{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#jmcNewsPreview .home-news-row-labels .news-tag{font-size:10px;line-height:1.15;padding:3px 7px;margin:0!important}
+#jmcNewsPreview .home-news-row-title{font-weight:800;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+#jmcNewsPreview .home-news-row-excerpt{font-size:13px;line-height:1.45;color:#a9b9af;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#jmcNewsPreview .home-news-row-side{display:flex;align-items:center;gap:16px;min-width:0;color:#c4ff70}
+#jmcNewsPreview .home-news-row-meta{max-width:170px;color:#a9b9af;font-size:12px;text-align:right}
+#jmcNewsPreview .home-news-row-side svg{display:block;flex:none}
+#homeAnnouncementDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(740px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 40px);border:1px solid #405449;border-radius:14px;padding:0;background:#101d16;color:#f4f7f2;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 80px #0009}
+#homeAnnouncementDialog::backdrop{background:#060d09c9;backdrop-filter:blur(4px)}
+#homeAnnouncementDialog .home-news-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:14px;position:sticky;top:0;z-index:2;padding:18px 22px;background:#101d16;border-bottom:1px solid #ffffff1c}
+#homeAnnouncementDialog .home-news-dialog-head h2{margin:0;font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+#homeAnnouncementDialog .home-news-close{appearance:none;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:1px solid #8bea3559;border-radius:10px;background:#8bea3514;color:#c4ff70;cursor:pointer}
+#homeAnnouncementDialog .home-news-close:hover{background:#8bea3526;border-color:#8bea35}
+#homeAnnouncementDialog .home-news-close:focus-visible{outline:2px solid #a4ed57;outline-offset:2px}
+#homeAnnouncementDialog .home-news-dialog-content{padding:20px 22px 24px}
+#homeAnnouncementDialog .news-cover{width:100%;max-height:340px;object-fit:contain;background:#07100d;border-radius:9px;margin:14px 0}
+#homeAnnouncementDialog .news-body{margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d4ddd5;line-height:1.65}
+#homeAnnouncementDialog .news-body p{margin:0 0 10px}
+#homeAnnouncementDialog .news-meta{color:#a9b9af;font-size:13px;margin-top:20px}
+body:has(#homeAnnouncementDialog[open]){overflow:hidden}
+@media(max-width:600px){html body #homeAnnouncements{padding-top:22px;padding-bottom:26px}#jmcNewsPreview .home-news-row{grid-template-columns:minmax(0,1fr) 18px;gap:9px;padding:13px 0}#jmcNewsPreview .home-news-row-main{gap:10px}#jmcNewsPreview .home-news-thumb{width:64px;height:54px}#jmcNewsPreview .home-news-row-meta{display:none}#jmcNewsPreview .home-news-row-title{font-size:16px}#homeAnnouncementDialog .home-news-dialog-head,#homeAnnouncementDialog .home-news-dialog-content{padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){#jmcNewsPreview .home-news-row{transition:none}}
+</style></head>
 <body class="jmc-visual-preview jmc-home-preview"><a class="jmc-skip-link" href="#top">Skip to content</a>
 <div class="root">
 <header class="nav"><div class="container nav-inner"><a class="brand" href="/preview/shopping-7c2e/"><span class="brand-mark"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"></span><span>JustMineCraft</span></a><nav class="nav-links" aria-label="Primary navigation"><a href="/preview/shopping-7c2e/" aria-current="page">Home</a><a href="/preview/shopping-7c2e/server-info/">Info</a><a href="/preview/shopping-7c2e/rules/">Rules</a><a href="/preview/shopping-7c2e/world/">World Guide</a><a href="/preview/shopping-7c2e/events/">Events</a><a href="/preview/shopping-7c2e/shopping/">Marketplace</a><a href="/preview/shopping-7c2e/stats/">Leaderboards</a><a href="/preview/shopping-7c2e/store/">Store</a><a class="staff-nav-link" href="/preview/shopping-7c2e/staff/" hidden>Staff</a></nav><button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-controls="mobileDrawer" aria-label="Open navigation" aria-expanded="false">☰</button><div class="jmc-auth" id="jmcAuth"><a class="jmc-login" href="https://auth.justminecraft.org/login">Log In with Discord</a><button class="jmc-user-btn" id="jmcUserBtn" type="button" aria-expanded="false"><img id="jmcUserAvatar" alt=""><span id="jmcUserName">Account</span></button><div class="jmc-account-menu" id="jmcAccountMenu"><div class="jmc-account-head"><img id="jmcMenuAvatar" alt=""><div><strong id="jmcMenuName">Discord User</strong><span id="jmcMenuUsername"></span></div></div><div class="jmc-account-roles" id="jmcAccountRoles"></div><a class="logout" href="https://auth.justminecraft.org/logout">Log Out</a></div></div><a class="nav-cta" id="jmcJoinCta" href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Join JMC</a></div></header><div class="mobile-drawer" id="mobileDrawer" role="navigation" aria-label="Mobile navigation"><a href="/preview/shopping-7c2e/" aria-current="page">Home</a><a href="/preview/shopping-7c2e/server-info/">Info</a><a href="/preview/shopping-7c2e/rules/">Rules</a><a href="/preview/shopping-7c2e/world/">World Guide</a><a href="/preview/shopping-7c2e/events/">Events</a><a href="/preview/shopping-7c2e/shopping/">Marketplace</a><a href="/preview/shopping-7c2e/stats/">Leaderboards</a><a href="/preview/shopping-7c2e/store/">Store</a><a class="staff-nav-link" href="/preview/shopping-7c2e/staff/" hidden>Staff</a><a class="join-nav-link" href="/preview/shopping-7c2e/#join">Join</a></div>
@@ -545,7 +578,8 @@ previewEvents();window.addEventListener('pageshow',previewEvents);document.addEv
 
 })();
 </script>
-<section class="news-section container" aria-labelledby="homeNewsTitle"><div class="news-toolbar"><h2 id="homeNewsTitle">Latest JMC News</h2><a href="/preview/shopping-7c2e/news/" style="color:#8bea35;font-weight:800">All Announcements →</a></div><div id="jmcNewsPreview" class="news-grid" aria-live="polite"><p class="news-empty">Loading announcements…</p></div></section>
+<section class="news-section container" id="homeAnnouncements" aria-labelledby="homeNewsTitle"><div class="news-toolbar"><h2 id="homeNewsTitle">Latest JMC News</h2><a href="/preview/shopping-7c2e/news/" style="color:#8bea35;font-weight:800">All Announcements →</a></div><div id="jmcNewsPreview" class="news-grid home-news-list" aria-live="polite"><p class="news-empty">Loading announcements…</p></div></section>
+<dialog id="homeAnnouncementDialog" aria-labelledby="homeAnnouncementTitle"><div class="home-news-dialog-head"><h2 id="homeAnnouncementTitle">Announcement</h2><button type="button" class="home-news-close" aria-label="Close announcement"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="homeAnnouncementContent" class="home-news-dialog-content"></div></dialog>
 <section class="section" id="about"><div class="container">
   <div class="about-head"><div><div class="kicker">What Is JMC?</div><h2>Just Play Minecraft</h2></div><p class="section-lead">JMC is about giving players a world where they can build, explore, trade, form factions, start businesses, create stories, and actually leave their mark.</p></div>
   <div class="features">
@@ -600,7 +634,42 @@ previewEvents();window.addEventListener('pageshow',previewEvents);document.addEv
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-box"><div class="modal-art" id="modalArt">WORLD</div><div style="padding:10px 8px 4px"><div class="gallery-modal-heading"><h3 id="modalTitle" style="margin:0">Preview</h3><button type="button" class="gallery-close" id="galleryClose" aria-label="Close photo"><svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><p id="modalCredit" style="margin:6px 0 4px;color:var(--muted);font-size:14px">Screenshot by JMC community</p></div></div></div>
 <script src="/assets/jmc-public-members.js?v=0e750be0fc19"></script><script src="/assets/jmc-home.js?v=437bb748e8b4"></script>
 <script>document.querySelectorAll("#featuredGallery .gallery-img[data-full-src]").forEach(img=>{if(img.dataset.fullSrc.startsWith("assets/"))img.dataset.fullSrc="/"+img.dataset.fullSrc;});</script><script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script>
-<script src="/assets/jmc-news.js?v=b184f5a31a80"></script><script>window.jmcShoppingLive=true;</script><script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script><script>
+<script id="jmc-home-announcement-compact">
+(()=>{
+const list=document.getElementById('jmcNewsPreview'),dialog=document.getElementById('homeAnnouncementDialog'),title=document.getElementById('homeAnnouncementTitle'),content=document.getElementById('homeAnnouncementContent');
+if(!list||!dialog)return;
+const close=dialog.querySelector('.home-news-close');let opener=null;
+const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
+function openPost(article,button){
+  opener=button;title.textContent=article.querySelector('h3')?.textContent||'Announcement';
+  content.replaceChildren(...[...article.children].filter(e=>!e.matches('h3')).map(e=>e.cloneNode(true)));
+  dialog.showModal();dialog.scrollTop=0;close.focus({preventScroll:true});
+}
+close.addEventListener('click',()=>dialog.close());
+dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
+dialog.addEventListener('close',()=>{content.replaceChildren();opener?.focus({preventScroll:true});opener=null});
+function compact(){
+  const posts=[...list.querySelectorAll(':scope > .news-card')];if(!posts.length)return;
+  const rows=posts.map(article=>{
+    const heading=article.querySelector('h3')?.textContent||'Announcement',body=article.querySelector('.news-body');
+    const row=make('button','home-news-row');row.type='button';row.setAttribute('aria-label','Read announcement: '+heading);row.setAttribute('aria-haspopup','dialog');
+    const main=make('span','home-news-row-main'),copy=make('span','home-news-row-copy'),labels=make('span','home-news-row-labels');
+    const cover=article.querySelector('.news-cover');if(cover){const photo=cover.cloneNode(true);photo.className='home-news-thumb';photo.loading='lazy';main.append(photo)}
+    labels.append(...[...article.querySelectorAll(':scope > .news-tag')].map(e=>e.cloneNode(true)));
+    copy.append(labels,make('span','home-news-row-title',heading));
+    const excerpt=(body?.firstElementChild?.textContent||body?.textContent||'').replace(/\s+/g,' ').trim();
+    if(excerpt)copy.append(make('span','home-news-row-excerpt',excerpt.length>230?excerpt.slice(0,227).trimEnd()+'…':excerpt));
+    main.append(copy);
+    const side=make('span','home-news-row-side'),meta=make('span','home-news-row-meta',article.querySelector('.news-meta')?.textContent||'');
+    side.append(meta);const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 24 24');arrow.setAttribute('width','18');arrow.setAttribute('height','18');arrow.setAttribute('aria-hidden','true');const path=document.createElementNS(arrow.namespaceURI,'path');path.setAttribute('d','m9 6 6 6-6 6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','2');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');arrow.append(path);side.append(arrow);
+    row.append(main,side);row.addEventListener('click',()=>openPost(article,row));return row;
+  });
+  list.replaceChildren(...rows);
+}
+new MutationObserver(compact).observe(list,{childList:true});
+compact();
+})();
+</script><script src="/assets/jmc-news.js?v=b184f5a31a80"></script><script>window.jmcShoppingLive=true;</script><script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script><script>
 (()=>{
  if(!document.documentElement.classList.contains('jmc-hero-test'))return;
  const hero=document.querySelector('.hero');

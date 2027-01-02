@@ -1,0 +1,274 @@
+--- a/worker.mjs
++++ b/worker.mjs
+@@ -35,8 +35,9 @@
+ function ensureChanged(r){check(r?.meta?.changes===1,'State changed. Refresh and try again.',409)}
+ function requireAccount(a){check(a,'Sign in to JMC.',401);return a}
+ function requireAllowed(a){requireAccount(a);check(a.canPost,'Requires active Whitelisted membership without Timeout.',403)}
+-function requireStaff(a){requireAccount(a);check(a.isStaff,'Staff permission required.',403)}
+-function requireManager(a,e){requireAccount(a);check(a.isStaff||a.canPost&&e.owner===a.id,'Event owner or staff required.',403)}
++function requireNotificationOwner(a){requireAccount(a);check(a.isStaff&&a.id==='439974580665188363','Owner permission required.',403)}
++function requireEventTeam(a){requireAccount(a);check(a.canManageEvents,'Event Team permission required.',403)}
++function requireManager(a,e){requireAccount(a);check(a.canManageEvents||a.canPost&&e.owner===a.id,'Event owner or Event Team permission required.',403)}
+ function audit(env,a,action,target,detail,conditional=false,at=Date.now()){return db(env,'INSERT INTO history (id,actor,name,action,target,detail,created) SELECT ?,?,?,?,?,?,?'+(conditional?' WHERE changes()=1':''),crypto.randomUUID(),a.id,a.name,action,target,JSON.stringify(detail),at)}
+ async function account(request,env){
+  const cookie=request.headers.get('Cookie')||'';
+@@ -54,8 +55,14 @@
+  check(u&&typeof u.id==='string'&&ACCOUNT.test(u.id)&&Array.isArray(u.roles)&&u.roles.every(r=>typeof r==='string'||r&&typeof r.name==='string'),'Account verification unavailable.',503);
+  const roles=u.roles.map(r=>norm(r.name||r)),active=u.in_jmc_discord===true&&u.timed_out!==true&&u.pending!==true&&!roles.some(r=>['timeout','timedout'].includes(r));
+  const canPost=active&&roles.includes('whitelisted');
+- const isStaff=active&&u.id==='439974580665188363'&&u.roles.some(r=>['Admin','Moderator','Helper'].includes(r.name||r));
+- return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost,isStaff,canVote:canPost,canReport:canPost||isStaff,canAttend:canPost||isStaff};
++ // The owner still exclusively controls global notifications. Event Team is independently
++ // authorized by AUTH on every request. Prefer a stable Discord role ID when configured;
++ // absent that binding, match the exact Event Team role name in trusted AUTH output.
++ const isStaff=active&&u.id==='439974580665188363';
++ const teamRole=String(env.JMC_EVENT_TEAM_ROLE_ID||'').trim();
++ const hasTeam=teamRole?ACCOUNT.test(teamRole)&&u.roles.some(r=>typeof r==='object'&&r.id===teamRole):u.roles.some(r=>String(r.name||r).trim()==='Event Team');
++ const canManageEvents=active&&(isStaff||hasTeam);
++ return {id:u.id,name:String(u.minecraft_username||u.minecraft_name||u.nickname||u.username||'Member').slice(0,100),canPost,isStaff,canManageEvents,canVote:canPost,canReport:canPost||isStaff,canAttend:canPost||isStaff};
+ }
+ async function official(env){return first(env,'SELECT * FROM competitions WHERE event_id IS NULL AND archived=0')}
+ async function comp(env,id){
+@@ -68,7 +75,7 @@
+ // Every state response uses one transactional batch. No unbounded per-contest query fan-out,
+ // and a staff results preview cannot mix a "closed" snapshot with newer ballots after reopening.
+ async function state(env,a,staff){
+- staff=Boolean(staff&&a?.isStaff);
++ staff=Boolean(staff&&a?.canManageEvents);
+  const now=Date.now();
+  const visiblePhaseSql="(c.phase='results' OR (?=1 AND (c.phase='closed' OR (c.phase='Auto' AND c.end<=?))))";
+  const queries=[
+@@ -111,7 +118,7 @@
+  for(const c of comps.filter(c=>c.archived&&c.phase==='results').sort((a,b)=>b.updated-a.updated))archive.push(buildComp(c,true));
+  const events=eventRows.map(e=>{
+   const competition=byId.get(e.id),ended=e.start+e.duration*60000<=now;
+-  return {...e,owner:a?.id===e.owner||staff?e.owner:undefined,canManage:!!(a&&(a.isStaff||a.canPost&&a.id===e.owner)),cat:parse(e.cat),featured:bool(e.featured),cancel:bool(e.cancel),
++  return {...e,owner:a?.id===e.owner||staff?e.owner:undefined,canManage:!!(a&&(a.canManageEvents||a.canPost&&a.id===e.owner)),cat:parse(e.cat),featured:bool(e.featured),cancel:bool(e.cancel),
+    guests:(rsvps.get(e.id)||[]).filter(r=>r.status==='Going').map(r=>r.name),
+    updates:(updates.get(e.id)||[]).map(u=>u.message),
+    voteStart:competition?.base??null,voteEnd:competition?.end??null,competition,
+@@ -207,14 +214,14 @@
+  return false;
+ }
+ async function upload(request,env,a){
+- requireAccount(a);check(a.canPost||a.isStaff,'No upload permission.',403);
++ requireAccount(a);check(a.canPost||a.canManageEvents,'No upload permission.',403);
+  const mime=request.headers.get('Content-Type');
+  enumVal(mime,['image/png','image/jpeg','image/webp']);
+  const data=await boundedBody(request,1000000);
+  check(validImage(data,mime),'Invalid, animated or oversized image (maximum 4096px / 16 MP).');
+  const id=crypto.randomUUID(),created=Date.now();
+  // Rate limiting is atomic at D1 metadata insert, before writing the R2 object.
+- const r=await run(env,'INSERT INTO media(id,owner,mime,size,created) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM media WHERE owner=? AND created>?)<? AND (SELECT count(*) FROM media WHERE owner=? AND created>?)<? AND COALESCE((SELECT sum(size) FROM media WHERE owner=?),0)+?<=? AND COALESCE((SELECT sum(size) FROM media),0)+?<=268435456',id,a.id,mime,data.length,created,a.id,created-3600000,a.isStaff?120:24,a.id,created-86400000,a.isStaff?240:60,a.id,data.length,a.isStaff?134217728:67108864,data.length);
++ const r=await run(env,'INSERT INTO media(id,owner,mime,size,created) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM media WHERE owner=? AND created>?)<? AND (SELECT count(*) FROM media WHERE owner=? AND created>?)<? AND COALESCE((SELECT sum(size) FROM media WHERE owner=?),0)+?<=? AND COALESCE((SELECT sum(size) FROM media),0)+?<=268435456',id,a.id,mime,data.length,created,a.id,created-3600000,a.canManageEvents?120:24,a.id,created-86400000,a.canManageEvents?240:60,a.id,data.length,a.canManageEvents?134217728:67108864,data.length);
+  check(r.meta.changes===1,'Upload limit or preview storage quota reached.',429);
+  try{await env.EVENT_IMAGES.put(id,data,{httpMetadata:{contentType:mime}});await run(env,'UPDATE media SET ready=1 WHERE id=?',id)}catch{fail(503,'Image storage unavailable. Retry later.')}
+  return json({url:API+'media/'+id},201);
+@@ -230,7 +237,7 @@
+  return new Response(o.body,{headers:{...headers(),'Content-Type':m.mime,'Content-Length':String(m.size),'Content-Disposition':'inline','Cache-Control':'private,no-store','Cross-Origin-Resource-Policy':'same-site','Content-Security-Policy':"default-src 'none'; sandbox"}});
+ }
+ async function saveHistoricalEntry(env,a,b){
+- requireStaff(a);check(typeof b.archiveId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(b.archiveId),'Invalid archive.');
++ requireEventTeam(a);check(typeof b.archiveId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(b.archiveId),'Invalid archive.');
+  const row=await first(env,'SELECT note FROM historical_results WHERE id=?',b.archiveId);check(row,'Historical event unavailable.',404);
+  let poll;try{poll=parse(row.note)}catch{fail(409,'Historical entries unavailable.')}
+  check(poll?.type==='discord-poll'&&Array.isArray(poll.results),'Historical entries unavailable.',409);
+@@ -246,7 +253,7 @@
+ async function saveEntry(env,a,b){
+  requireAccount(a);const c=await comp(env,b.competitionId);
+  const old=b.id?await entry(env,c,b.id):null;
+- const staffEdit=!!old&&a.isStaff;
++ const staffEdit=!!old&&a.canManageEvents;
+  if(old)check(expectedRevision(b,old.revision)===old.revision,'Entry changed in another session. Refresh and try again.',409);
+  if(!staffEdit){requireAllowed(a);check(currentPhase(c)==='scheduled','Submissions are closed.',409);check(!old||old.owner===a.id,'Entry owner required.',403)}
+  const name=txt(b.name,90,1),host=txt(b.host,240,1),desc=txt(b.desc,1000);
+@@ -283,7 +290,7 @@
+  // Intentionally never write voter identity or selections to moderation history.
+ }
+ async function settings(env,a,b){
+- requireStaff(a);const c=await comp(env,b.competitionId);
++ requireEventTeam(a);const c=await comp(env,b.competitionId);
+  const base=millis(b.base),end=millis(b.end),phase=enumVal(b.phase,PHASES),title=txt(b.title,90,1);
+  check(end>base,'Closing must follow opening.');
+  check(expectedRevision(b,c.revision)===c.revision,'Competition changed in another session. Refresh and try again.',409);
+@@ -297,7 +304,7 @@
+  ensureChanged(out[0]);
+ }
+ async function featured(env,a,b){
+- requireStaff(a);const c=await comp(env,b.competitionId);
++ requireEventTeam(a);const c=await comp(env,b.competitionId);
+  check(c.event_id===null,'Only the official competition has a featured banner.',400);
+  check(expectedRevision(b,c.revision)===c.revision,'Competition changed in another session. Refresh and try again.',409);
+  const tag=txt(b.tag,80),title=txt(b.title,90),description=txt(b.description,350);
+@@ -305,7 +312,7 @@
+  const out=await env.EVENTS_DB.batch([q,audit(env,a,'competition.featured',c.id,{tag,title,description},true)]);ensureChanged(out[0]);
+ }
+ async function saveBanner(env,a,b){
+- requireStaff(a);
++ requireEventTeam(a);
+  const row=await first(env,'SELECT * FROM featured_banner WHERE id=1');
+  check(row&&expectedRevision(b,row.revision)===row.revision,'Banner changed in another session. Refresh and try again.',409);
+  const target=b.target===null?null:identifier(b.target);
+@@ -317,12 +324,12 @@
+  const out=await env.EVENTS_DB.batch([q,audit(env,a,'banner.save',target||'official',{tag,title,description,imageMode:mode},true)]);ensureChanged(out[0]);
+ }
+ async function archiveCompetition(env,a,b){
+- requireStaff(a);const c=await comp(env,b.competitionId);check(c.phase==='results','Publish results before archiving.',409);
++ requireEventTeam(a);const c=await comp(env,b.competitionId);check(c.phase==='results','Publish results before archiving.',409);
+  const q=db(env,"UPDATE competitions SET archived=1,revision=revision+1,updated=? WHERE id=? AND phase='results' AND archived=0",Date.now(),c.id);
+  const out=await env.EVENTS_DB.batch([q,audit(env,a,'competition.archive',c.id,{},true)]);ensureChanged(out[0]);
+ }
+ async function newCompetition(env,a,b){
+- requireStaff(a);const prior=await official(env);
++ requireEventTeam(a);const prior=await official(env);
+  // Never discard an ongoing contest or its submissions.
+  check(!prior,'Archive the current published competition first.',409);
+  const title=txt(b.title??'New competition',90,1),base=millis(b.base??Date.now()+86400000),end=millis(b.end??base+86400000*2);
+@@ -359,7 +366,7 @@
+    check(b.confirmDuplicate===true,'Confirm publishing the new event.');
+    check(o.repeat==='Once','Duplicates are single events.');
+  }
+- const staff=!!old&&a.isStaff;
++ const staff=!!old&&a.canManageEvents;
+  if(old){requireManager(a,old);check(expectedRevision(b,expectedRevision(o,old.revision))===old.revision,'Event changed in another session. Refresh and try again.',409);if(!staff)check(!played(old)&&!old.cancel,'Finished or cancelled events cannot be reopened by hosts.',409);}else requireAllowed(a);
+  const data=validateEvent(o,old,staff);
+  let photo=old?.photo??null;
+@@ -469,16 +476,16 @@
+   q=db(env,`INSERT INTO updates(id,event_id,message,created) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM events WHERE id=? AND removed=0 AND cancel=0 AND revision=? AND start+duration*60000>${MS_NOW}) AND (SELECT count(*) FROM updates WHERE event_id=? AND created>${MS_NOW}-86400000)<30`,crypto.randomUUID(),e.id,message,now,e.id,e.revision,e.id);
+  }else if(b.action==='event.cancel'){
+   requireManager(a,e);check(!e.cancel&&!played(e),'Event has ended.',409);
+-  q=db(env,`UPDATE events SET cancel=1,revision=revision+1,updated=? WHERE id=? AND removed=0 AND cancel=0 AND revision=? AND start+duration*60000>${MS_NOW} AND (?=1 OR NOT EXISTS (SELECT 1 FROM competitions c JOIN ballots b ON b.competition_id=c.id WHERE c.event_id=events.id))`,now,e.id,e.revision,+a.isStaff);
++  q=db(env,`UPDATE events SET cancel=1,revision=revision+1,updated=? WHERE id=? AND removed=0 AND cancel=0 AND revision=? AND start+duration*60000>${MS_NOW} AND (?=1 OR NOT EXISTS (SELECT 1 FROM competitions c JOIN ballots b ON b.competition_id=c.id WHERE c.event_id=events.id))`,now,e.id,e.revision,+a.canManageEvents);
+  }else if(b.action==='event.feature'){
+-  requireStaff(a);q=db(env,'UPDATE events SET featured=1-featured,revision=revision+1,updated=? WHERE id=? AND removed=0',now,e.id);
++  requireEventTeam(a);q=db(env,'UPDATE events SET featured=1-featured,revision=revision+1,updated=? WHERE id=? AND removed=0',now,e.id);
+  }else if(b.action==='event.remove'){
+-  requireStaff(a);q=db(env,'UPDATE events SET removed=1,revision=revision+1,updated=? WHERE id=? AND removed=0',now,e.id);
++  requireEventTeam(a);q=db(env,'UPDATE events SET removed=1,revision=revision+1,updated=? WHERE id=? AND removed=0',now,e.id);
+  }else fail(400,'Unknown event action.');
+  const out=await env.EVENTS_DB.batch([q,audit(env,a,b.action,e.id,{},true)]);ensureChanged(out[0]);
+ }
+ async function reportResolve(env,a,b){
+- requireStaff(a);const id=identifier(b.id);
++ requireEventTeam(a);const id=identifier(b.id);
+  const q=db(env,'UPDATE reports SET resolved=?,resolved_by=? WHERE id=? AND resolved IS NULL',Date.now(),a.id,id);
+  const out=await env.EVENTS_DB.batch([q,audit(env,a,'report.resolve',id,{},true)]);ensureChanged(out[0])
+ }
+@@ -528,7 +535,7 @@
+    const a=await account(request,env);
+    if(route==='notification-templates')return json(await templateState(env,a,check));
+    if(route==='notification-admin'){
+-    requireStaff(a);
++    requireNotificationOwner(a);
+     const [preferences,deliveries]=await env.EVENTS_DB.batch([db(env,'SELECT target,count(*) AS total FROM reminder_preferences GROUP BY target'),db(env,'SELECT kind,status,count(*) AS total FROM reminder_deliveries WHERE created>? GROUP BY kind,status',Date.now()-7*86400000)]);
+     return json({reminders:await reminderState(env,a,true),preferences:preferences.results,deliveries:deliveries.results});
+    }
+--- a/reminders-api.mjs
++++ b/reminders-api.mjs
+@@ -31,7 +31,7 @@
+  await run(env,'INSERT INTO reminder_preferences(account_id,target,created) VALUES(?,?,?) ON CONFLICT(account_id,target) DO NOTHING',a.id,t,Date.now())
+ }
+ export async function changeReminderSettings(env,a,b,check){
+- check(a?.isStaff,'Owner permission required.',403);
++ check(a?.isStaff&&a.id==='439974580665188363','Owner permission required.',403);
+  check(typeof b.enabled==='boolean','Invalid setting.');
+  check(!b.enabled||remindersConfigured(env),'Configure the JMC bot before enabling reminders.',409);
+  const valid=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+--- a/notification-categories.mjs
++++ b/notification-categories.mjs
+@@ -10,7 +10,7 @@
+  return data.posts.filter(p=>Number.isSafeInteger(p.id)&&p.id>0&&p.published!==0&&typeof p.title==='string').map(p=>({id:p.id,title:p.title.slice(0,140),category:String(p.category||'')}));
+ }
+ export async function queueNews(env,a,b,check){
+- check(a?.isStaff,'Owner permission required.',403);
++ check(a?.isStaff&&a.id==='439974580665188363','Owner permission required.',403);
+  check(NEWS_CATEGORIES.includes(b.category)&&Number.isSafeInteger(b.id)&&b.id>0,'Choose a published post and notification category.');
+  const post=(await publishedNews(env)).find(p=>p.id===b.id);
+  check(post,'Published news post unavailable.',404);
+@@ -19,7 +19,7 @@
+  check(r.meta.changes===1,'This news post has already been queued for notification.',409);
+ }
+ export async function notificationNewsState(env,a,check){
+- check(a?.isStaff,'Owner permission required.',403);
++ check(a?.isStaff&&a.id==='439974580665188363','Owner permission required.',403);
+  const posts=await publishedNews(env);
+  const rows=(await db(env,"SELECT target,category FROM notification_publications WHERE source='news'").all()).results;
+  const sent=new Map(rows.map(r=>[Number(r.target),r.category]));
+--- a/maintenance-test.mjs
++++ b/maintenance-test.mjs
+@@ -73,3 +73,75 @@
+ sends=[];await worker.scheduled({},env,{});
+ assert.equal(sends.length,1);assert.match(sends[0].content,/Reminder with Owner on Survival starts/);assert.match(sends[0].content,/Manage notifications:/);assert.ok(sends[0].content.length<=2000);assert.deepEqual(sends[0].allowed_mentions.parse,[]);
+ console.log('Template ownership, validation, revision conflict, preview, aggregate dashboard and real automatic substitution passed');
++// Event Team is a separate, fresh-AUTH permission. It does not imply Staff,
++// and no application/team manager has owner-only global notification access.
++const TEAM='666666666666666666',TEAM_ROLE='777777777777777777';
++Object.assign(users,{
++ team:{id:TEAM,roles:[{id:TEAM_ROLE,name:'Event Team'},'Whitelisted']},
++ teamOnly:{id:TEAM,roles:[{id:TEAM_ROLE,name:'Event Team'}]},
++ teamTimed:{id:TEAM,roles:[{id:TEAM_ROLE,name:'Event Team'},'Whitelisted'],timed_out:true},
++ teamTimeoutRole:{id:TEAM,roles:[{id:TEAM_ROLE,name:'Event Team'},'Whitelisted','Timeout']},
++ teamPending:{id:TEAM,roles:[{id:TEAM_ROLE,name:'Event Team'},'Whitelisted'],pending:true},
++ wrongTeam:{id:TEAM,roles:[{id:'888888888888888888',name:'Event Team'},'Whitelisted']},
++ oldTeam:{id:TEAM,roles:['Event Council','Whitelisted']},
++ shopCouncil:{id:TEAM,roles:['Shopping Council','Whitelisted']},
++ adminOther:{id:TEAM,roles:['Admin','Whitelisted']},
++ helperOther:{id:TEAM,roles:['Helper','Whitelisted']},
++ ownerNoStaff:{id:OWNER,roles:['Whitelisted']},
++});
++env.JMC_EVENT_TEAM_ROLE_ID=TEAM_ROLE;
++for(const token of ['team','teamOnly','owner','ownerNoStaff']){
++ let x=await req(token);assert.equal(x.account.canManageEvents,true);
++ assert.equal(x.account.isStaff,token.startsWith('owner'));
++ if(token==='teamOnly'){assert.equal(x.account.canVote,false);assert.equal(x.account.canPost,false);assert.equal(x.account.canAttend,false);assert.equal(x.account.canReport,false)}
++ assert.equal(x.events.find(e=>e.id===eventId).canManage,true);
++ assert.ok(Array.isArray(x.history));
++ if(token.startsWith('team'))assert.equal(x.reminders.admin,undefined);
++}
++for(const token of ['mod','host','other','adminOther','helperOther','wrongTeam','oldTeam','shopCouncil','teamTimed','teamTimeoutRole','teamPending','ownerTimeout']){
++ const x=await req(token);assert.equal(x.account.canManageEvents,false,token);
++ assert.equal(x.history.length,0,token);assert.equal(x.reports.length,0,token);
++ await req(token,{action:'event.feature',id:eventId},403);
++}
++const newRow=crypto.randomUUID();
++d.prepare("INSERT INTO events(id,owner,host,name,desc,cat,start,duration,server,dim,created,updated) VALUES(?,?,?,?,?,'[\"Social\"]',?,60,'Survival','Any',?,?)").run(newRow,HOST,'Host','Another Event','Description',at+86400000,at,at);
++const managerData={...data,name:'Managed Event',start:at+2*86400000};
++await req('team',{action:'event.save',id:newRow,event:managerData,revision:1});
++assert.equal(d.prepare('SELECT name FROM events WHERE id=?').get(newRow).name,'Managed Event');
++await req('team',{action:'event.feature',id:newRow});
++await req('team',{action:'event.update',id:newRow,message:'Team update'});
++await req('host',{action:'report.create',id:newRow,reason:'Spam',message:'Fixture'});
++let teamState=await req('team');
++const report=teamState.reports.find(r=>r.eventId===newRow);
++assert.ok(report);assert.equal((await req('team',null,200,'state')).reports.length,0);
++await req('team',{action:'report.resolve',id:report.id});
++assert.equal((await req('team')).reports.length,0);
++const nowPhase=d.prepare('SELECT * FROM competitions WHERE id=?').get(official);
++await req('team',{action:'competition.settings',competitionId:official,base:nowPhase.base,end:nowPhase.end,phase:'closed',title:'Team managed competition',revision:nowPhase.revision});
++assert.equal(d.prepare('SELECT title FROM competitions WHERE id=?').get(official).title,'Team managed competition');
++teamState=await req('team');
++assert.ok(teamState.competition.points);
++assert.equal(teamState.competition.ballotCount,1);assert.deepEqual(teamState.competition.votes,[]);
++assert.equal((await req('mod')).competition.points,undefined);
++const banner=teamState.featuredBanner;
++await req('team',{action:'banner.save',revision:banner.revision,target:newRow,tag:'Event Team',title:'Featured',description:'Team-managed feature',imageMode:'none'});
++assert.equal((await req('team')).featuredBanner.target,newRow);
++await req('team',{action:'event.cancel',id:newRow});await req('team',{action:'event.remove',id:newRow});
++assert.equal(d.prepare('SELECT removed FROM events WHERE id=?').get(newRow).removed,1);
++sends=[];
++for(const path of ['notification-templates','notification-admin','notification-news','reminder-test-status'])for(const token of ['team','teamOnly','adminOther','wrongTeam']) await req(token,null,403,path);
++for(const payload of [{action:'reminder.settings',enabled:false},{action:'reminder.test'},{action:'reminder.test.schedule'},{action:'reminder.news'},{action:'notification.template.save'},{action:'notification.template.preview'}]){
++ for(const token of ['team','teamOnly','adminOther','wrongTeam'])await req(token,payload,403);
++}
++assert.equal(sends.length,0);
++const originalTeam=users.team;users.team={...originalTeam,roles:['Whitelisted']};
++assert.equal((await req('team')).account.canManageEvents,false);
++await req('team',{action:'event.feature',id:eventId},403);
++users.team=originalTeam;
++delete env.JMC_EVENT_TEAM_ROLE_ID;
++assert.equal((await req('team')).account.canManageEvents,true);
++assert.equal((await req('oldTeam')).account.canManageEvents,false);
++env.JMC_EVENT_TEAM_ROLE_ID='invalid-binding';
++assert.equal((await req('team')).account.canManageEvents,false);
++console.log('Event Team permission: stable role binding, exact-name fallback, owner identity, non-staff team, timeout and revocation; private event management and anonymous standings; all owner-only notification routes remain denied to team');
++

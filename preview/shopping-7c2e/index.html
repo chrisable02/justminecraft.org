@@ -414,7 +414,7 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
   <div class="stat-pill"><strong>Coventry, UK</strong><span>Hosted</span></div>
   <button class="mini-copy" data-copy="play.justminecraft.org">Copy IP</button>
 </div></section>
-<section class="news-section container"><div class="news-toolbar"><h2>Upcoming Community Events</h2><a style="color:#a1ee57;font-weight:800" href="/preview/shopping-7c2e/events/">All events →</a></div><div id="eventDemoCards" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))"></div></section>
+<section class="news-section container" id="homeCommunityEvents" hidden style="display:none"><div class="news-toolbar"><h2>Upcoming Community Events</h2><a style="color:#a1ee57;font-weight:800" href="/preview/shopping-7c2e/events/">All events →</a></div><div id="eventDemoCards" style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))"></div></section>
 <script>
 (()=>{
 const jmcZone=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{return ''}})();
@@ -425,7 +425,8 @@ const api='https://auth.justminecraft.org/preview/road-to-end-8f42c7/events-api/
 let busy=false;
 async function previewEvents(){
  if(busy||document.hidden)return;busy=true;
- const link=document.getElementById('testVoteLink'),box=document.getElementById('eventDemoCards');
+ const link=document.getElementById('testVoteLink'),box=document.getElementById('eventDemoCards'),section=document.getElementById('homeCommunityEvents');
+ const setEventsVisible=visible=>{section.hidden=!visible;section.style.display=visible?'':'none'};
  try{
   const response=await fetch(api,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!response.ok)throw Error();
@@ -435,13 +436,13 @@ async function previewEvents(){
    if(!/^[A-Za-z0-9_-]{1,100}$/.test(e.id))return;
    const a=document.createElement('a'),b=document.createElement('strong'),t=document.createElement('small');a.href='/preview/shopping-7c2e/events/#event/'+encodeURIComponent(e.id);a.style.cssText='display:grid;gap:6px;border:1px solid #314639;padding:20px;border-radius:14px;background:#0c1914;color:white;overflow-wrap:anywhere';b.textContent=e.name;t.style.color='#a1ee57';t.textContent=jmcShow(e.start,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'},true);a.append(b,t);box.append(a)
   });
-  if(!box.children.length)box.textContent='No upcoming community events.';
+  setEventsVisible(box.children.length>0);
   const official=q&&q.id==='nether-hub';
   const phase=official?(q.effectivePhase||(q.phase==='Auto'?(s.serverNow||Date.now())<q.base?'scheduled':(s.serverNow||Date.now())<q.end?'open':'closed':q.phase)):null;
   document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:official?{phase,base:q.base,end:q.end,mode:q.phase}:null}));
   link.hidden=!official;link.style.display=official?'inline-flex':'none';
   if(official)link.textContent=phase==='open'?(q.hasBallot?'✓ View my ballot':'Vote now'):phase==='results'?'View results':phase==='scheduled'?'View competition':'Voting closed · View competition';
- }catch{box.textContent='Community events are temporarily unavailable.';document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:null}));link.hidden=true;link.style.display='none'}
+ }catch{box.textContent='';setEventsVisible(false);document.dispatchEvent(new CustomEvent('jmc:road-voting',{detail:null}));link.hidden=true;link.style.display='none'}
  finally{busy=false}
 }
 previewEvents();window.addEventListener('pageshow',previewEvents);document.addEventListener('visibilitychange',previewEvents);setInterval(previewEvents,60000);

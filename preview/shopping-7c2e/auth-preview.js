@@ -29,7 +29,7 @@ function createNotificationDialog(){
    const dialog=document.createElement('dialog');dialog.id='jmcNotificationsDialog';dialog.setAttribute('aria-labelledby','jmcNotificationsTitle');
    dialog.innerHTML='<div class="notificationHeader"><h2 id="jmcNotificationsTitle">Notifications</h2><button type="button" class="notificationClose" aria-label="Close notifications"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button></div><div class="notificationContent" aria-live="polite"></div>';
    const css=document.createElement('style');css.textContent=`
-   #jmcNotificationsDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 32px);padding:22px;background:#101a15;color:#f1f6f0;border:1px solid #ffffff29;border-radius:17px;box-shadow:0 18px 70px #0009;font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712;z-index:100000;color-scheme:dark}
+   #jmcNotificationsDialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(1000px,calc(100vw - 28px));max-width:100%;max-height:calc(100dvh - 32px);padding:22px;background:#101a15;color:#f1f6f0;border:1px solid #ffffff29;border-radius:17px;box-shadow:0 18px 70px #0009;font:15px/1.5 Inter,system-ui,sans-serif;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#79cf2d #0b1712;z-index:100000;color-scheme:dark}
    #jmcNotificationsDialog::backdrop{background:#000a}
    #jmcNotificationsDialog *{box-sizing:border-box}
    #jmcNotificationsDialog .notificationHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
@@ -50,7 +50,20 @@ function createNotificationDialog(){
    #jmcNotificationsDialog button:focus-visible{outline:2px solid #a1ee57;outline-offset:3px}
    #jmcNotificationsDialog button:disabled{cursor:wait;opacity:.7}
    #jmcNotificationsDialog .notificationError{color:#f5c9a9}
-   @media(max-width:480px){#jmcNotificationsDialog{padding:16px}}
+   #jmcNotificationsDialog .notificationGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:16px}
+   #jmcNotificationsDialog .notificationGroup{grid-column:span 2;min-width:0;background:#0c1711;border:1px solid #ffffff18;border-radius:12px;padding:13px;display:flex;flex-direction:column;gap:7px}
+   #jmcNotificationsDialog .notificationGroupWide{grid-column:span 3}
+   #jmcNotificationsDialog .notificationGroupFull{grid-column:1/-1}
+   #jmcNotificationsDialog .notificationGroup h3{margin:0 0 3px;font-size:15px}
+   #jmcNotificationsDialog .notificationGroup p{margin:-2px 2px 3px;font-size:12px;line-height:1.45}
+   #jmcNotificationsDialog .notificationGroup .notificationSwitch{padding:9px 10px;min-height:44px;font-size:13px;line-height:1.3}
+   #jmcNotificationsDialog .notificationGroup .notificationSwitch+.notificationSwitch{margin:0}
+   #jmcNotificationsDialog .notificationFooter{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+   #jmcNotificationsDialog .notificationFooter p{margin:0;font-size:12px}
+   #jmcNotificationsDialog .notificationIntro{margin-bottom:0}
+   @media(max-width:850px){#jmcNotificationsDialog .notificationGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#jmcNotificationsDialog .notificationGroup{grid-column:span 1}#jmcNotificationsDialog .notificationGroupFull{grid-column:1/-1}}
+   @media(max-width:560px){#jmcNotificationsDialog{padding:16px}#jmcNotificationsDialog .notificationGrid{grid-template-columns:minmax(0,1fr);gap:9px}#jmcNotificationsDialog .notificationGroup{padding:11px}#jmcNotificationsDialog .notificationFooter{align-items:flex-start}}
+
    `;if(!document.getElementById('jmcNotificationsDialogStyle')){css.id='jmcNotificationsDialogStyle';document.head.append(css)}document.body.append(dialog);
    dialog.querySelector('.notificationClose').onclick=()=>dialog.close();
    let outside=false;
@@ -145,42 +158,46 @@ if(menu){
  function renderNotifications(state){
   const body=notificationDialog.querySelector('.notificationContent'),r=state.reminders,targets=new Set(r.targets||[]);
   body.replaceChildren();
-  function append(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;body.append(n);return n}
+  let container=body;
+  function append(tag,text,cls){const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;container.append(n);return n}
   const events=(state.events||[]).filter(e=>!e.cancel&&e.start>(state.serverNow||Date.now())&&(state.rsvp?.[e.id]||targets.has(e.id))).sort((a,b)=>a.start-b.start);
   function toggle(target,label){
    const on=targets.has(target),b=document.createElement('button');b.type='button';b.className='notificationSwitch';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));
-   const name=document.createElement('span');name.textContent=label;const track=document.createElement('span');track.className='notificationTrack';track.setAttribute('aria-hidden','true');b.append(name,track);body.append(b);b.onclick=()=>saveNotification(target,!on,b);return b;
+   const name=document.createElement('span');name.textContent=label;const track=document.createElement('span');track.className='notificationTrack';track.setAttribute('aria-hidden','true');b.append(name,track);container.append(b);b.onclick=()=>saveNotification(target,!on,b);return b;
   }
-  append('p','Choose which private Discord notifications you receive. Everything is optional.');
+  append('p','Choose which private Discord notifications you receive. Everything is optional.','notificationIntro');
   if(!r.enabled||!r.configured)append('p','Delivery is paused. You can still save your preferences.','notificationError');
+  const grid=document.createElement('div');grid.className='notificationGrid';body.append(grid);
+  function group(title,cls=''){container=document.createElement('section');container.className='notificationGroup'+(cls?' '+cls:'');grid.append(container);append('h3',title)}
   if(r.categoriesVersion>=2){
-   append('h3','Server Updates');
+   group('Server Updates');
    toggle('major-updates','Major Server Updates');
    toggle('changelogs','Server Changelogs');
-   append('h3','Official JMC Events');
+   group('Official JMC Events');
    toggle('official-announcements','Official Event Announcements');
    toggle('official','Official Voting Reminders');
-   append('h3','Community Events');
+   group('Community Events');
    toggle('community-announcements','Community Event Announcements');
    toggle('community-voting','Community Voting Reminders');
    append('p','Voting reminders arrive '+durationLabel(r.votingMinutes)+' before voting closes, only if you haven’t voted.');
-   append('h3','My Events & Results');
+   group('My Events & Results', 'notificationGroupWide');
    toggle('my-events','My Event Reminders');
    append('p','Reminders '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events you RSVP to.');
    toggle('results','Competition Results');
    append('p','Results for competitions you entered or voted in.');
    if(!targets.has('my-events')&&events.length){
-    append('h3','Individual Event Reminders');append('p','Or choose just the events you want reminders for.');
+    group('Individual Event Reminders', 'notificationGroupFull');append('p','Or choose just the events you want reminders for.');
     for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
    }
   }else{
-   append('h3','Official JMC Events');append('p','Remind me '+durationLabel(r.votingMinutes)+' before scheduled official voting closes if I haven’t voted.');
+   group('Official JMC Events');append('p','Remind me '+durationLabel(r.votingMinutes)+' before scheduled official voting closes if I haven’t voted.');
    toggle('official','Official Voting Reminders');
-   append('h3','My Event Reminders');append('p','Remind me '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events I choose.');
+   group('My Event Reminders');append('p','Remind me '+durationLabel(r.longMinutes)+' and '+durationLabel(r.shortMinutes)+' before events I choose.');
    if(!events.length)append('p','No upcoming events you have RSVP’d to.');
    for(const e of events){toggle(e.id,e.name);append('small',new Date(e.start).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),'notificationDate')}
   }
-  append('h3','Marketplace');toggle('shop-updates','Shop Updates');append('p','Out of stock reports, custom or bulk orders, and activity status changes for shops you own or co-own. Each owner chooses their own preferences.');toggle('restock-updates','Restock Alerts');append('p','When an item you reported out of stock is restocked.');if(window.jmcShoppingLive!==true)append('p','Preview settings only. No real notifications are sent.','notificationDate');
+  group('Marketplace', 'notificationGroupWide');toggle('shop-updates','Shop Updates');append('p','Out of stock reports, custom/bulk orders and status changes for your shops. Each owner chooses their own preferences.');toggle('restock-updates','Restock Alerts');append('p','When an item you reported out of stock is restocked.');if(window.jmcShoppingLive!==true)append('p','Preview settings only. No real notifications are sent.','notificationDate');
+  container=document.createElement('div');container.className='notificationFooter';body.append(container);
   if(targets.size){const off=append('button','Turn Off All Notifications','notificationAction');off.type='button';off.onclick=()=>saveNotification('all',false,off)}
   append('p','You can turn notifications off at any time.','notificationDate');
  }

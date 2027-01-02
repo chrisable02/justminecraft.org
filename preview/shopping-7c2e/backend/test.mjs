@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -451,3 +451,29 @@ await call('b','wanted.offer',{id:customRow.id,enabled:true});
 assert.equal((await call('owner',null)).wanted.find(x=>x.id===customRow.id).offers[0].account_name,'Shopper');
 await call('owner','wanted.close',{id:customRow.id,status:'fulfilled'});
 console.log('Custom wanted items: names, icons, quantity, duplicate checks and lifecycle passed');
+
+
+
+// Management history is private, append-only, and includes actual actors and changes.
+async function history(who,query='',expected=200){
+ const r=await worker.fetch(new Request(root+'history'+query,{headers:who?{Cookie:'jmc_session='+who}:{}}),env);
+ const h=await r.json();assert.equal(r.status,expected,JSON.stringify(h));return h;
+}
+for(const who of [null,'a','b','c','timeout','councilNoWhitelist','councilTimeout'])await history(who,'',who?403:401);
+globalThis.fetch=async url=>{if(url.endsWith('/roles'))return Response.json([{id:'wl',name:'Whitelisted'}]);if(url.endsWith('/members/'+B))return Response.json({user:{id:B,username:'VerifiedShopper'},nick:'Shopper',roles:['wl']});throw Error('Unexpected external fetch')};
+const histShop=(await call('a','shop.save',{...shop,name:'Friendly Name',coowner_ids:[B]})).shops.find(s=>s.name==='Friendly Name');
+const edit={...shop,id:histShop.id,revision:histShop.revision,name:'Changed Name',items:histShop.items};
+await call('b','shop.save',edit);
+const h=await history('council','?shop='+histShop.id);
+const entry=h.entries.find(e=>e.action==='Shop Edited');assert.equal(entry.actor_id,B);assert.equal(entry.actor_name,'Shopper');assert.equal(entry.target_name,'Changed Name');
+assert.deepEqual(entry.changes.find(c=>c.field==='Shop Name'),{field:'Shop Name',before:'Friendly Name',after:'Changed Name'});
+await call('b','shop.save',edit,409);assert.equal((await history('council','?shop='+histShop.id)).entries.length,h.entries.length);
+assert.equal((await history('council','?shop='+hiddenDraft.id)).entries.length,0);
+assert.ok((await history('owner','?shop='+hiddenDraft.id)).entries.some(x=>x.action==='Draft Saved'));
+await call('a','shop.remove',{id:histShop.id,revision:2});assert.ok((await history('council','?shop='+histShop.id)).entries.some(x=>x.action==='Shop Deleted'));
+const page=await history('owner');assert.equal(page.entries.length,20);assert.equal(page.more,true);
+const last=page.entries.at(-1),following=await history('owner','?before='+last.created+'&cursor='+last.id);assert.ok(following.entries.length);assert.ok(following.entries.every(e=>!page.entries.some(x=>x.id===e.id)));
+assert.equal((await call(null,null)).history,undefined);
+console.log('Management history: real actor, before/after, rejected stale edits, deleted shops, permissions, private drafts and pagination passed');
+
+globalThis.fetch=realFetch;

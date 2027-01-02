@@ -384,3 +384,23 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 .market .council-summary-footer .market-player span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .market .council-summary-footer .council-summary-link{align-self:center}
 .market .council-summary-post-author{margin-top:4px}
+
+
+/* Marketplace management audit history */
+.history-list{display:grid;gap:10px}
+.history-entry{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025);overflow:hidden}
+.history-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;cursor:pointer;list-style:none}
+.history-summary::-webkit-details-marker{display:none}
+.history-summary:before{content:'›';font-size:24px;color:var(--accent,#9beb4b);transition:transform .15s}
+.history-entry[open] .history-summary:before{transform:rotate(90deg)}
+.history-heading{flex:1;display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
+.history-actor{display:grid;justify-items:end;text-align:right;gap:4px;flex-shrink:0}
+.history-changes{padding:0 18px 16px;display:grid;gap:12px}
+.history-change{border-top:1px solid rgba(255,255,255,.09);padding-top:12px;overflow-wrap:anywhere}
+.history-comparison{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.history-value{padding:10px 12px;border-radius:8px;min-width:0;background:rgba(255,255,255,.035)}
+.history-before{border-left:2px solid #cb7979}
+.history-after{border-left:2px solid #9beb4b}
+.history-value p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.history-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+@media(max-width:560px){.history-summary{padding:12px;flex-wrap:wrap;gap:8px}.history-actor{width:100%;justify-items:start;text-align:left;padding-left:18px}.history-comparison{grid-template-columns:1fr}.history-changes{padding:0 12px 12px}}

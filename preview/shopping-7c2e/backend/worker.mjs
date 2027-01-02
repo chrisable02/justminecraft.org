@@ -79,6 +79,23 @@ async function searchMembers(env,a,url){
  return json({members:matches});
 }
 function validateDraftLocation(value){const l=validateLocation({...value,x:value.x??0,z:value.z??0});return {...l,x:value.x??null,z:value.z??null}}
+// Append-only history is written in the same DB batch as its guarded mutation.
+const change=(field,before,after)=>({field,before,after});
+const snapshotChanges=(before,after)=>Object.keys(after).filter(k=>JSON.stringify(before?.[k]??null)!==JSON.stringify(after[k]??null)).map(k=>change(k,before?.[k]??null,after[k]??null));
+function historyRecord(env,a,action,targetId,targetName,privateDraft,changes,t,guard,args){
+ return db(env,'INSERT INTO management_history(id,actor_id,actor_name,action,target_id,target_name,private_draft,changes,created) SELECT ?,?,?,?,?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,a.name,action,targetId,targetName,+!!privateDraft,JSON.stringify(changes),t,...args);
+}
+async function historyPage(env,a,url){
+ requireCouncil(a);
+ const target=url.searchParams.get('shop');
+ if(target)id(target);
+ const before=url.searchParams.get('before'),cursorId=url.searchParams.get('cursor');
+ check(!before&&!cursorId||before&&cursorId,'Invalid history cursor.');
+ const cursor=before?int(Number(before),0,Number.MAX_SAFE_INTEGER):null;
+ if(cursorId)id(cursorId);
+ const rows=await all(env,'SELECT id,actor_id,actor_name,action,target_id,target_name,changes,created FROM management_history WHERE (private_draft=0 OR ?=1) AND (? IS NULL OR target_id=?) AND (? IS NULL OR created<? OR (created=? AND id<?)) ORDER BY created DESC,id DESC LIMIT 21',+a.canManageOthers,target,target,cursor,cursor,cursor,cursorId);
+ const more=rows.length>20;return json({entries:rows.slice(0,20).map(r=>({...r,changes:JSON.parse(r.changes)})),more});
+}
 async function saveShop(env,a,b){
  requirePost(a);const old=b.id?await getShop(env,b.id,a.canManageOthers):null;
  if(old){check(await isOwner(env,old,a.id)||a.canManageOthers,'Only the shop owner or Shopping Council leadership may edit it.',403);check(int(b.revision,1,1e9)===old.revision,'Shop changed. Refresh and try again.',409)}
@@ -112,7 +129,7 @@ async function saveShop(env,a,b){
  check(Array.isArray(b.items)&&b.items.length>=(draft?0:1)&&b.items.length<=200,'Add between 1 and 200 listings.');
  const photos=b.photos??(old?JSON.parse(old.photos):[]);check(Array.isArray(photos)&&photos.length<=4&&new Set(photos).size===photos.length,'Use up to four unique shop photos.');
  const oldPhotos=old?JSON.parse(old.photos):[];for(const key of photos){id(key);if(!oldPhotos.includes(key)){const record=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',key);check(record?.uploader===a.id,'Invalid photo ownership.',403)}}
- const existing=old?await all(env,'SELECT id,name,item_id,stock,type,price,currency_id,quantity,quantity_unit,unit,listing_kind,icon_id FROM items WHERE shop_id=? AND removed=0',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
+ const existing=old?await all(env,'SELECT id,name,item_id,stock,type,price,currency_id,quantity,quantity_unit,unit,listing_kind,icon_id FROM items WHERE shop_id=? AND removed=0 ORDER BY sort_order,id',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
  for(const i of b.items){
   const submittedId=i.id?id(i.id):crypto.randomUUID();check(!i.id||valid.has(submittedId),'Invalid item ID.');check(!seen.has(submittedId),'Duplicate item ID.');seen.add(submittedId);
   const listing_kind=option(i.listing_kind,['vanilla','custom','service']),type=listing_kind==='service'?'service':'item';
@@ -156,6 +173,19 @@ async function saveShop(env,a,b){
  if(summary&&!draft)statements.push(db(env,'INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),shopId,old&&!old.draft?'stock':'new',summary,t,...args));
  statements.push(db(env,"UPDATE requests SET status='cancelled',updated=? WHERE shop_id=? AND status IN('open','accepted') AND item_id IN(SELECT id FROM items WHERE shop_id=? AND removed=1) AND "+guard,t,shopId,shopId,...args));
  if(a.canManageOthers&&assigned.id!==a.id)statements.push(db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,old?'shop.edit_for_member':'shop.create_for_member',shopId,t,...args));
+ const before=old&&(!old.draft||draft)?{'Shop Name':old.name,Description:old.description,Location:old.location,Categories:JSON.parse(old.categories),'Custom / Bulk Orders':!!old.bulk,'Photos':JSON.parse(old.photos),'Co-owners':existingOwners.map(x=>x.name+' ('+x.id+')').sort()}:null;
+ const after={'Shop Name':name,Description:description,Location:location,Categories:categories,'Custom / Bulk Orders':!!bulk,'Photos':photos,'Co-owners':coowners.map(x=>x.name+' ('+x.id+')').sort()};
+ const changes=snapshotChanges(before,after);
+ const details=i=>({Name:i.name,Type:i.listing_kind,Item:i.item_id,Icon:i.icon_id,Price:i.price,Currency:i.currency_id,Quantity:i.quantity,Unit:i.quantity_unit,Service:i.unit,Stock:i.type==='service'?i.stock:null});
+ for(const i of items){const previous=old&&(!old.draft||draft)?prior.get(i.id):null;
+  if(!previous)changes.push(change('Listing Added',null,details(i)));
+  else{for(const c of snapshotChanges(details(previous),details(i)))changes.push(change(i.name+' · '+c.field,c.before,c.after));}
+ }
+ if(old&&(!old.draft||draft)){for(const i of existing)if(!retained.has(i.id))changes.push(change('Listing Removed',details(i),null));
+  const oldOrder=existing.map(i=>i.id).filter(x=>retained.has(x)),newOrder=items.map(i=>i.id).filter(x=>prior.has(x));if(JSON.stringify(oldOrder)!==JSON.stringify(newOrder))changes.push(change('Listing Order',existing.filter(i=>retained.has(i.id)).map(i=>i.name),items.filter(i=>prior.has(i.id)).map(i=>i.name)));
+ }
+ // Draft saves are private to leadership; publication does not expose prior draft revisions.
+ if(changes.length||!old||old.draft!==draft)statements.push(historyRecord(env,a,draft?'Draft Saved':old&&!old.draft?'Shop Edited':'Shop Published',shopId,name||'Untitled Shop',draft,changes,t,guard,args));
  const r=await env.SHOP_DB.batch(statements);check(r[0].meta.changes===1,old?'Shop changed. Refresh and try again.':'Shop limit reached.',409)
 }
 async function transferShop(env,a,b){
@@ -171,13 +201,15 @@ async function transferShop(env,a,b){
  const r=await env.SHOP_DB.batch([
   db(env,'UPDATE shops SET owner=?,owner_name=?,revision=revision+1,mutation=?,updated=? WHERE id=? AND owner=? AND revision=? AND removed=0 AND (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10',b.owner_id,name,mutation,t,shop.id,shop.owner,revision,b.owner_id),
   db(env,'DELETE FROM shop_coowners WHERE shop_id=? AND account_id=? AND '+guard,shop.id,b.owner_id,...args),
-  db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,'shop.owner_changed',shop.id,t,...args)
+  db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,'shop.owner_changed',shop.id,t,...args),
+  historyRecord(env,a,'Owner Changed',shop.id,shop.name,shop.draft,[change('Owner',shop.owner_name+' ('+shop.owner+')',name+' ('+b.owner_id+')')],t,guard,args)
  ]);
  check(r[0].meta.changes===1,'Shop changed or new owner has reached the shop limit.',409);
 }
 async function removeShop(env,a,b){
  requirePost(a);const s=await getShop(env,b.id,a.canManageOthers);check(s.owner===a.id||a.canManageOthers,'Only the owner or Shopping Council leadership may remove a shop.',403);check(int(b.revision,1,1e9)===s.revision,'Shop changed.',409);
- const t=now(),r=await env.SHOP_DB.batch([db(env,'UPDATE shops SET removed=1,revision=revision+1,updated=? WHERE id=? AND revision=? AND removed=0 AND (archived=0 OR ?=1)',t,s.id,s.revision,+a.canManageOthers),db(env,"UPDATE requests SET status='cancelled',updated=? WHERE shop_id=? AND status IN('open','accepted') AND EXISTS(SELECT 1 FROM shops WHERE id=? AND removed=1)",t,s.id,s.id),db(env,"INSERT INTO moderation(id,actor,action,target,created) VALUES(?,?,?,?,?)",crypto.randomUUID(),a.id,'shop.remove',s.id,t)]);
+ const t=now(),mutation=crypto.randomUUID(),guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND mutation=? AND removed=1)',args=[s.id,mutation];
+ const r=await env.SHOP_DB.batch([db(env,'UPDATE shops SET removed=1,revision=revision+1,updated=?,mutation=? WHERE id=? AND revision=? AND removed=0 AND (archived=0 OR ?=1)',t,mutation,s.id,s.revision,+a.canManageOthers),db(env,"UPDATE requests SET status='cancelled',updated=? WHERE shop_id=? AND status IN('open','accepted') AND "+guard,t,s.id,...args),db(env,"INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE "+guard,crypto.randomUUID(),a.id,'shop.remove',s.id,t,...args),historyRecord(env,a,s.draft?'Draft Deleted':'Shop Deleted',s.id,s.name||'Untitled Shop',s.draft,[change('Shop Name',s.name,null)],t,guard,args)]);
  check(r[0].meta.changes===1,'Shop changed.',409)
 }
 async function createRequest(env,a,b){
@@ -189,13 +221,13 @@ async function createRequest(env,a,b){
  const sql="INSERT OR IGNORE INTO requests(id,shop_id,item_id,item_name,shop_name,requester,requester_name,kind,quantity,quantity_unit,note,currency_id,offer_price,status,created,updated) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'open',?,? WHERE EXISTS(SELECT 1 FROM shops WHERE id=? AND owner<>? AND NOT EXISTS(SELECT 1 FROM shop_coowners WHERE shop_id=shops.id AND account_id=?) AND removed=0 AND draft=0 AND archived=0 AND (?='restock' OR bulk=1 OR custom=1) AND (?='restock' OR bulk=1 OR custom=1)) AND (? IS NULL OR EXISTS(SELECT 1 FROM items WHERE id=? AND shop_id=? AND removed=0)) AND (SELECT COUNT(*) FROM requests WHERE requester=? AND created>?)<20 AND (SELECT COUNT(*) FROM requests WHERE requester=? AND shop_id=? AND status IN('open','accepted'))<10";
  const results=await env.SHOP_DB.batch([db(env,sql,requestId,s.id,item?.id||null,itemName,s.name,a.id,a.name,kind,quantity,quantity_unit,note,payment,offer,t,t,s.id,a.id,a.id,kind,kind,item?.id||null,item?.id||null,s.id,a.id,t-86400000,a.id,s.id),
  db(env,"INSERT INTO deliveries(request_id,account_id,created,updated) SELECT ?,p.account_id,?,? FROM preferences p WHERE ?=1 AND p.enabled=1 AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND (p.account_id=? OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=? AND co.account_id=p.account_id))",requestId,t,t,+(env.DELIVERY_ENABLED==='true'),requestId,s.owner,s.id),
- ...(kind==='restock'?[db(env,"INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,'stock',?,? WHERE EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",crypto.randomUUID(),s.id,item.name+' reported out of stock.',t,requestId,item.id),db(env,"UPDATE shops SET revision=revision+1 WHERE id=? AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",s.id,requestId,item.id),db(env,"UPDATE items SET stock='out' WHERE id=? AND shop_id=? AND removed=0 AND EXISTS(SELECT 1 FROM requests WHERE id=?)",item.id,s.id,requestId)]:[])]);
+ ...(kind==='restock'?[db(env,"INSERT INTO management_history(id,actor_id,actor_name,action,target_id,target_name,private_draft,changes,created) SELECT ?,?,?,'Out of Stock Reported',?,?,0,json_array(json_object('field',i.name||' · Stock','before',i.stock,'after','out')),? FROM items i WHERE i.id=? AND i.removed=0 AND EXISTS(SELECT 1 FROM requests WHERE id=?)",crypto.randomUUID(),a.id,a.name,s.id,s.name,t,item.id,requestId),db(env,"INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,'stock',?,? WHERE EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",crypto.randomUUID(),s.id,item.name+' reported out of stock.',t,requestId,item.id),db(env,"UPDATE shops SET revision=revision+1 WHERE id=? AND EXISTS(SELECT 1 FROM requests WHERE id=?) AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'out' AND removed=0)",s.id,requestId,item.id),db(env,"UPDATE items SET stock='out' WHERE id=? AND shop_id=? AND removed=0 AND EXISTS(SELECT 1 FROM requests WHERE id=?)",item.id,s.id,requestId)]:[])]);
  check(results[0].meta.changes===1,'Request already pending, shop changed, or request limit reached.',409)
 }
 async function restockItem(env,a,b){
  requirePost(a);const s=await getShop(env,b.shop_id);check(!s.draft,'Shop not found.',404);check(await isOwner(env,s,a.id),'Only a shop owner can confirm a restock.',403);const i=await first(env,"SELECT id,name,stock FROM items WHERE id=? AND shop_id=? AND type='item' AND removed=0",id(b.item_id),s.id);check(i,'Item not found.',404);const t=now();
  const guard="EXISTS(SELECT 1 FROM items i JOIN shops s ON s.id=i.shop_id WHERE i.id=? AND i.shop_id=? AND i.removed=0 AND i.type='item' AND s.removed=0 AND s.draft=0 AND s.archived=0 AND (s.owner=? OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=s.id AND co.account_id=?)))";const args=[i.id,s.id,a.id,a.id];
- await env.SHOP_DB.batch([db(env,"INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,'stock',?,? WHERE "+guard+" AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'in')",crypto.randomUUID(),s.id,i.name+' restocked by owner.',t,...args,i.id),db(env,"UPDATE shops SET revision=revision+1 WHERE id=? AND "+guard+" AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'in')",s.id,...args,i.id),db(env,"INSERT OR IGNORE INTO deliveries(request_id,account_id,created,updated,event) SELECT r.id,r.requester,?,?,'restocked' FROM requests r JOIN preferences p ON p.account_id=r.requester WHERE ?=1 AND p.restock_enabled=1 AND r.shop_id=? AND r.item_id=? AND r.kind='restock' AND r.status IN('open','accepted') AND "+guard,t,t,+(env.DELIVERY_ENABLED==='true'),s.id,i.id,...args),db(env,"UPDATE requests SET status='completed',updated=? WHERE shop_id=? AND item_id=? AND kind='restock' AND status IN('open','accepted') AND "+guard,t,s.id,i.id,...args),db(env,"UPDATE items SET stock='in' WHERE id=? AND "+guard,i.id,...args)]);
+ await env.SHOP_DB.batch([db(env,"INSERT INTO management_history(id,actor_id,actor_name,action,target_id,target_name,private_draft,changes,created) SELECT ?,?,?,'Restock Confirmed',?,?,0,json_array(json_object('field',i.name||' · Stock','before',i.stock,'after','in')),? FROM items i WHERE i.id=? AND i.stock<>'in' AND "+guard,crypto.randomUUID(),a.id,a.name,s.id,s.name,t,i.id,...args),db(env,"INSERT INTO shop_updates(id,shop_id,kind,summary,created) SELECT ?,?,'stock',?,? WHERE "+guard+" AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'in')",crypto.randomUUID(),s.id,i.name+' restocked by owner.',t,...args,i.id),db(env,"UPDATE shops SET revision=revision+1 WHERE id=? AND "+guard+" AND EXISTS(SELECT 1 FROM items WHERE id=? AND stock<>'in')",s.id,...args,i.id),db(env,"INSERT OR IGNORE INTO deliveries(request_id,account_id,created,updated,event) SELECT r.id,r.requester,?,?,'restocked' FROM requests r JOIN preferences p ON p.account_id=r.requester WHERE ?=1 AND p.restock_enabled=1 AND r.shop_id=? AND r.item_id=? AND r.kind='restock' AND r.status IN('open','accepted') AND "+guard,t,t,+(env.DELIVERY_ENABLED==='true'),s.id,i.id,...args),db(env,"UPDATE requests SET status='completed',updated=? WHERE shop_id=? AND item_id=? AND kind='restock' AND status IN('open','accepted') AND "+guard,t,s.id,i.id,...args),db(env,"UPDATE items SET stock='in' WHERE id=? AND "+guard,i.id,...args)]);
 }
 async function requestStatus(env,a,b){
  requirePost(a);const rid=id(b.id),status=option(b.status,['accepted','completed','declined','cancelled']);
@@ -246,23 +278,23 @@ async function councilAction(env,a,b){
  const t=now(),mutation=crypto.randomUUID();
  const audit=(action,target,guard,args)=>db(env,'INSERT INTO moderation(id,actor,action,target,created) SELECT ?,?,?,?,? WHERE '+guard,crypto.randomUUID(),a.id,action,target,t,...args);
  if(b.action==='council.rules.save'){
-  const body=text(b.body,32000),rev=int(b.revision,0,1e9);
+  const body=text(b.body,32000),rev=int(b.revision,0,1e9),previous=await first(env,'SELECT body FROM shopping_rules WHERE id=1');
   const guard='EXISTS(SELECT 1 FROM shopping_rules WHERE id=1 AND mutation=?)',args=[mutation];
-  const result=await env.SHOP_DB.batch([db(env,'UPDATE shopping_rules SET body=?,revision=revision+1,updated=?,author_name=?,mutation=? WHERE id=1 AND revision=?',body,t,a.name,mutation,rev),audit('council.rules_saved','shopping_rules',guard,args)]);
+  const result=await env.SHOP_DB.batch([db(env,'UPDATE shopping_rules SET body=?,revision=revision+1,updated=?,author_name=?,mutation=? WHERE id=1 AND revision=?',body,t,a.name,mutation,rev),audit('council.rules_saved','shopping_rules',guard,args),historyRecord(env,a,'Rules Updated','shopping_rules','Shopping Rules',false,[change('Rules',previous?.body||'',body)],t,guard,args)]);
   check(result[0].meta.changes===1,'Shopping rules changed. Refresh and try again.',409);return;
  }
  if(b.action==='council.announcement.save'||b.action==='council.announcement.remove'){
   const key=b.id?id(b.id):crypto.randomUUID(),guard='EXISTS(SELECT 1 FROM shopping_announcements WHERE id=? AND mutation=?)',args=[key,mutation];
-  let operation,activity;
+  let operation,activity;const previous=b.id?await first(env,'SELECT title,body FROM shopping_announcements WHERE id=?',key):null;let next=null;
   if(b.action==='council.announcement.remove'){
    check(b.id,'Announcement ID required.');
    operation=db(env,'UPDATE shopping_announcements SET removed=1,revision=revision+1,updated=?,mutation=? WHERE id=? AND revision=? AND removed=0',t,mutation,key,int(b.revision,1,1e9));activity='council.announcement_removed';
   }else{
-   const title=text(b.title,120,1),body=text(b.body,5000,1);
+   const title=text(b.title,120,1),body=text(b.body,5000,1);next={title,body};
    if(b.id){operation=db(env,'UPDATE shopping_announcements SET title=?,body=?,updated=?,revision=revision+1,mutation=? WHERE id=? AND revision=? AND removed=0',title,body,t,mutation,key,int(b.revision,1,1e9));activity='council.announcement_edited'}
    else{operation=db(env,'INSERT INTO shopping_announcements(id,title,body,author_name,created,updated,mutation) VALUES(?,?,?,?,?,?,?)',key,title,body,a.name,t,t,mutation);activity='council.announcement_created'}
   }
-  const result=await env.SHOP_DB.batch([operation,audit(activity,key,guard,args)]);
+  const result=await env.SHOP_DB.batch([operation,audit(activity,key,guard,args),historyRecord(env,a,next?(previous?'Announcement Edited':'Announcement Published'):'Announcement Deleted',key,next?.title||previous?.title||'Announcement',false,[change('Title',previous?.title??null,next?.title??null),change('Announcement',previous?.body??null,next?.body??null)],t,guard,args)]);
   check(result[0].meta.changes===1,'Announcement changed. Refresh and try again.',409);return;
  }
  if(b.action==='council.shop.archive'){
@@ -273,7 +305,7 @@ async function councilAction(env,a,b){
   const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND archived_mutation=? AND removed=0 AND draft=0)',args=[shop.id,mutation];
   const statements=[
    db(env,'UPDATE shops SET archived=?,archived_updated=?,archived_revision=archived_revision+1,archived_mutation=? WHERE id=? AND archived_revision=? AND removed=0 AND draft=0',archived,t,mutation,shop.id,rev),
-   audit(archived?'council.shop_archived':'council.shop_unarchived',shop.id,guard,args)
+   audit(archived?'council.shop_archived':'council.shop_unarchived',shop.id,guard,args),historyRecord(env,a,archived?'Shop Archived':'Shop Restored',shop.id,shop.name,false,[change('Archived',!!shop.archived,!!archived)],t,guard,args)
   ];
   // Do not replay pre-archive pending notifications if the shop is later restored.
   if(archived){
@@ -290,7 +322,7 @@ async function councilAction(env,a,b){
   const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND inactive_mutation=? AND removed=0 AND draft=0)',args=[shop.id,mutation];
   const statements=[
    db(env,'UPDATE shops SET inactive=?,inactive_updated=?,inactive_revision=inactive_revision+1,inactive_mutation=? WHERE id=? AND inactive_revision=? AND removed=0 AND draft=0',inactive,t,mutation,shop.id,rev),
-   audit(inactive?'council.shop_inactive':'council.shop_active',shop.id,guard,args)
+   audit(inactive?'council.shop_inactive':'council.shop_active',shop.id,guard,args),historyRecord(env,a,inactive?'Shop Marked Inactive':'Shop Marked Active',shop.id,shop.name,false,[change('Inactive',!!shop.inactive,!!inactive)],t,guard,args)
   ];
   // Never queue notifications in preview mode. The badge changes no listed item, stock, date or request.
   if(inactive&&!shop.archived&&env.DELIVERY_ENABLED==='true')statements.push(db(env,'INSERT OR IGNORE INTO council_deliveries(shop_id,status_revision,account_id,created,updated) SELECT s.id,s.inactive_revision,p.account_id,?,? FROM shops s JOIN preferences p ON p.enabled=1 AND (p.account_id=s.owner OR EXISTS(SELECT 1 FROM shop_coowners co WHERE co.shop_id=s.id AND co.account_id=p.account_id)) WHERE s.id=? AND s.inactive_mutation=? AND s.inactive=1 AND s.removed=0 AND s.draft=0 AND s.archived=0',t,t,shop.id,mutation));
@@ -410,6 +442,7 @@ export default {
    if(request.method==='GET'&&route.startsWith('photo/'))return await getPhoto(env,await session(request,env),route.slice(6));
    if(request.method==='POST'&&route==='photo'){check(origin===SITE,'Forbidden origin.',403);return await uploadPhoto(request,env,await session(request,env))}
    if(request.method==='GET'&&route==='state')return json(await state(env,await session(request,env)));
+   if(request.method==='GET'&&route==='history')return await historyPage(env,await session(request,env),url);
    if(request.method==='GET'&&route==='members')return await searchMembers(env,await session(request,env),url);
    if(request.method==='POST'&&route==='action'){check(origin===SITE,'Forbidden origin.',403);check(request.headers.get('Content-Type')?.split(';')[0]==='application/json','JSON required.',415);check(Number(request.headers.get('Content-Length')||0)<=196608,'Request too large.',413);return await action(request,env,await session(request,env))}
    throw new Failure(404,'Not found.');
@@ -417,3 +450,4 @@ export default {
  },
  async scheduled(_event,env,ctx){ctx.waitUntil(deliver(env))}
 };
+

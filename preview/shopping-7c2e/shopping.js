@@ -220,7 +220,7 @@ function card(s,items){
  if(s.archived)cover.append(node('span','badge shop-archived-cover','Archived'));else if(s.inactive&&!s.draft)cover.append(node('span','badge shop-inactive-cover','Inactive'));else if(s.draft)cover.append(node('span','cover-label','Draft'));
  const b=node('div','card-body');add(b,node('h3','',s.name||'Untitled Shop'),ownersLabel(s),categoryTags(s),node('p','description',s.description),node('div','shop-meta',displayLocation(s)));
  const its=node('div','shop-items');for(const i of items.slice(0,3))its.append(add(node('div','item-mini'),itemName(i),node('span','price',price(i)),badge(i.stock,i.type)));if(items.length>3)its.append(node('small','muted','+'+(items.length-3)+' more listings'));b.append(its);
- const actions=node('div','card-actions');if(s.draft){if(owner(s)||account?.canManageOthers)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'))}else{actions.append(btn('View Shop',()=>showShop(s.id,tab==='browse'?search:''),'market-button primary'));if(!s.archived&&owner(s)||tab==='manage'&&account?.canManageOthers)actions.append(btn('Edit Shop',()=>editShop(s.id)));}b.append(actions);if(tab==='manage'&&account?.canManage){const controls=node('div','council-shop-actions');if(account.canManageOthers)controls.append(btn('Change Owner',()=>chooseOwner(s),'market-button'));if(!s.draft){if(!s.archived)controls.append(btn(s.inactive?'Mark Active':'Mark Inactive',()=>changeInactive(s),'market-button'));controls.append(btn(s.archived?'Restore Shop':'Archive Shop',()=>changeArchived(s),'market-button'));}if(controls.childNodes.length)b.append(controls);}
+ const actions=node('div','card-actions');if(s.draft){if(owner(s)||account?.canManageOthers)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'))}else{actions.append(btn('View Shop',()=>showShop(s.id,tab==='browse'?search:''),'market-button primary'));if(!s.archived&&owner(s)||tab==='manage'&&account?.canManageOthers)actions.append(btn('Edit Shop',()=>editShop(s.id)));}b.append(actions);if(tab==='manage'&&account?.canManage){const controls=node('div','council-shop-actions');controls.append(btn('History',()=>showManagementHistory(s.id,s.name),'market-button'));if(account.canManageOthers)controls.append(btn('Change Owner',()=>chooseOwner(s),'market-button'));if(!s.draft){if(!s.archived)controls.append(btn(s.inactive?'Mark Active':'Mark Inactive',()=>changeInactive(s),'market-button'));controls.append(btn(s.archived?'Restore Shop':'Archive Shop',()=>changeArchived(s),'market-button'));}if(controls.childNodes.length)b.append(controls);}
  return add(el,cover,b)
 }
 function render(){
@@ -237,10 +237,7 @@ function render(){
   if(tab==='browse'&&!search.trim()&&category==='All'){content.append(councilSummary(),highlights());}
   if(tab==='manage'){
    content.append(councilPanel());
-   if(account?.canManageOthers&&(!live||savedPreviewData())){const controls=add(node('div','section-head'),node('p','muted',live?'Saved preview shops':'Back up your preview shops'),btn('Download Backup',downloadPreviewBackup,'market-button'));if(live)controls.append(btn('Import Existing Shops',importLocalPreview,'market-button primary'));content.append(controls)}
-   if(live&&account?.canManageOthers&&discordShopImports.some(source=>!state.shops.concat(state.archivedShops||[]).some(shop=>normalized(shop.owner_name)===normalized(source.ownerName)&&normalized(shop.name)===normalized(source.name)))){
-    content.append(add(node('div','section-head'),node('p','muted','Prepared Discord shop drafts'),btn('Import Shop Drafts',importDiscordShopDrafts,'market-button')));
-   }
+   content.append(add(node('div','section-head'),node('h2','','Management History'),btn('View History',()=>showManagementHistory(),'market-button')));
   }
   content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s'),tab==='manage'&&account?.canManageOthers?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null));
   if(!shops.length)content.append(empty(tab==='mine'?'You haven’t listed a shop yet':tab==='browse'&&!search.trim()&&category==='All'?'No shops listed yet':'No shops found',tab==='mine'?'List your first shop and add the items you sell.':tab==='browse'&&!search.trim()&&category==='All'?'Player-run shops will appear here once they are published.':'Try a different item, shop name or category.',tab==='mine'&&account?.canPost?btn('List a Shop',()=>editShop(), 'market-button primary'):undefined));
@@ -337,6 +334,56 @@ function councilPanel(){
  else posts.append(...announcements.map(p=>councilAnnouncementCard(p,true)));
  wrap.append(posts);return wrap;
 }
+
+function historyValue(value){
+ if(value===null||value===undefined)return '—';
+ if(typeof value==='boolean')return value?'Yes':'No';
+ if(Array.isArray(value))return value.length?value.map(historyValue).join(', '):'None';
+ if(typeof value==='object')return Object.entries(value).filter(([,v])=>v!==null&&v!=='').map(([k,v])=>k+': '+historyValue(v)).join(' · ');
+ return String(value);
+}
+function historyRow(entry){
+ const details=node('details','history-entry'),summary=node('summary','history-summary');
+ const heading=add(node('span','history-heading'),node('strong','',entry.action),node('span','muted',entry.target_name||'Untitled Shop'));
+ const actor=add(node('span','history-actor'),playerLabel(entry.actor_name,entry.actor_id),node('small','muted',new Date(entry.created).toLocaleString()));
+ summary.append(heading,actor);
+ const changes=node('div','history-changes');
+ if(!entry.changes?.length)changes.append(node('p','muted','No field changes.'));
+ for(const c of entry.changes||[]){
+  const before=add(node('div','history-value history-before'),node('small','muted','Before'),node('p','',historyValue(c.before)));
+  const after=add(node('div','history-value history-after'),node('small','muted','After'),node('p','',historyValue(c.after)));
+  changes.append(add(node('div','history-change'),node('strong','',c.field),add(node('div','history-comparison'),before,after)));
+ }
+ return add(details,summary,changes);
+}
+async function showManagementHistory(shopId,shopName){
+ if(!account?.canManage)return;
+ open(shopName?'History · '+shopName:'Management History');
+ const intro=node('p','muted','Changes recorded by the Marketplace, including who made them and the original values.');
+ const list=node('div','history-list'),feedback=node('p','muted','Loading history…'),more=btn('Load More',()=>loadPage(),'market-button');more.hidden=true;
+ const actions=add(node('div','history-actions'),feedback,more);
+ body.append(intro,list,actions);
+ let cursor=null,loading=false;
+ async function loadPage(){
+  if(loading||!account?.canManage||!dialog.open||!list.isConnected)return;
+  loading=true;more.disabled=true;
+  try{
+   const query=new URLSearchParams();if(shopId)query.set('shop',shopId);if(cursor){query.set('before',String(cursor.created));query.set('cursor',cursor.id)}
+   if(!live)throw Error('History is available on the shared Marketplace.');
+   const r=await fetch(api+'history?'+query,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(r.status===404)throw Error('History will be available after the Marketplace backend is updated.');
+   if(!r.ok)throw Error('Could not load history. Please try again.');
+   const data=await r.json();if(!list.isConnected||!dialog.open||!account?.canManage)return;
+   for(const entry of data.entries)list.append(historyRow(entry));
+   if(data.entries.length)cursor=data.entries.at(-1);
+   feedback.textContent=cursor?'':'No changes recorded yet.';
+   more.hidden=!data.more;more.textContent='Load More';
+  }catch(e){if(!list.isConnected)return;feedback.textContent=e.message;more.hidden=false;more.textContent='Retry'}
+  finally{loading=false;more.disabled=false}
+ }
+ await loadPage();
+}
+
 function editRules(){
  if(!account?.canManage)return;const r=state.shoppingRules||{body:'',revision:0};open('Edit Shopping Rules',true);dialog.classList.add('rules-editor-dialog');
  const f=node('form','rules-editor-form'),[w,v]=field('Shopping Rules','textarea',r.body,{maxLength:32000,rows:22,placeholder:'Paste or write the Shopping District rules'});
@@ -640,3 +687,4 @@ async function initialize(){
  await load();
 }
 initialize().catch(e=>message(e.message,true));
+

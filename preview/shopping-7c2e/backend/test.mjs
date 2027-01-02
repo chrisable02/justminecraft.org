@@ -563,3 +563,6 @@ const former=await worker.fetch(new Request(root+'photo/'+photoFormer,{headers:{
 const formerOK=former.status===404;
 console.log('QA editor attribution:',editedAnn.author_name,'draft photo timed-out status:',lostAccess.status,'former uploader status:',former.status);
 assert.ok(attributionOK&&timeoutOK&&formerOK,'QA privacy / attribution regression');
+
+await call('y','shop.save',{...shop,name:'Unauthorized photo reuse',photos:[photoFormer]},403);
+console.log('QA: former uploader cannot republish another shop’s private photo');

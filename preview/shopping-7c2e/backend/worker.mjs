@@ -135,7 +135,7 @@ async function saveShop(env,a,b){
  const category=categories[0]||'',location=location_details.mode==='physical'&&(location_details.x==null||location_details.z==null)?'':formatLocation(location_details);
  check(Array.isArray(b.items)&&b.items.length>=(draft?0:1)&&b.items.length<=200,'Add between 1 and 200 listings.');
  const photos=b.photos??(old?JSON.parse(old.photos):[]);check(Array.isArray(photos)&&photos.length<=4&&new Set(photos).size===photos.length,'Use up to four unique shop photos.');
- const oldPhotos=old?JSON.parse(old.photos):[];for(const key of photos){id(key);if(!oldPhotos.includes(key)){const record=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',key);check(record?.uploader===a.id,'Invalid photo ownership.',403)}}
+ const oldPhotos=old?JSON.parse(old.photos):[];for(const key of photos){id(key);if(!oldPhotos.includes(key)){const record=await first(env,'SELECT uploader FROM shop_photos WHERE id=?',key);check(record?.uploader===a.id,'Invalid photo ownership.',403);const attached=await first(env,'SELECT 1 AS ok FROM shops s,json_each(s.photos) p WHERE s.removed=0 AND s.id<>? AND p.value=? LIMIT 1',shopId,key);check(!attached,'Photo already belongs to another shop.',403)}}
  const existing=old?await all(env,'SELECT id,name,item_id,stock,type,price,currency_id,quantity,quantity_unit,unit,listing_kind,icon_id FROM items WHERE shop_id=? AND removed=0 ORDER BY sort_order,id',shopId):[],valid=new Set(existing.map(i=>i.id)),seen=new Set(),items=[];
  for(const i of b.items){
   const submittedId=i.id?id(i.id):crypto.randomUUID();check(!i.id||valid.has(submittedId),'Invalid item ID.');check(!seen.has(submittedId),'Duplicate item ID.');seen.add(submittedId);
@@ -153,10 +153,14 @@ async function saveShop(env,a,b){
  }
  const statements=[];
  const created=old&&!old.draft?old.created:t;
+ // Recheck photo exclusivity atomically with the shop mutation.
+ const newPhotos=photos.filter(k=>!oldPhotos.includes(k));
+ const photoGuard=" AND NOT EXISTS(SELECT 1 FROM shops s,json_each(s.photos) p WHERE s.removed=0 AND s.id<>? AND p.value IN (SELECT value FROM json_each(?)))";
+ const photoArgs=[shopId,JSON.stringify(newPhotos)];
  if(old){
-  statements.push(db(env,'UPDATE shops SET name=?,description=?,location=?,category=?,categories=?,location_details=?,bulk=?,custom=?,owner_name=?,revision=?,mutation=?,updated=?,photos=?,draft=?,created=? WHERE id=? AND owner=? AND removed=0 AND revision=? AND (archived=0 OR ?=1)',name,description,location,category,JSON.stringify(categories),JSON.stringify(location_details),bulk,custom,assigned.name,revision,mutation,t,JSON.stringify(photos),draft,created,shopId,assigned.id,old.revision,+a.canManageOthers));
+  statements.push(db(env,'UPDATE shops SET name=?,description=?,location=?,category=?,categories=?,location_details=?,bulk=?,custom=?,owner_name=?,revision=?,mutation=?,updated=?,photos=?,draft=?,created=? WHERE id=? AND owner=? AND removed=0 AND revision=? AND (archived=0 OR ?=1)'+photoGuard,name,description,location,category,JSON.stringify(categories),JSON.stringify(location_details),bulk,custom,assigned.name,revision,mutation,t,JSON.stringify(photos),draft,created,shopId,assigned.id,old.revision,+a.canManageOthers,...photoArgs));
  }else{
-  statements.push(db(env,'INSERT INTO shops(id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,mutation,updated,created,photos,draft) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10 AND (SELECT COUNT(*) FROM shops WHERE removed=0)<300',shopId,assigned.id,assigned.name,name,description,location,category,JSON.stringify(categories),JSON.stringify(location_details),bulk,custom,revision,mutation,t,t,JSON.stringify(photos),draft,assigned.id));
+  statements.push(db(env,'INSERT INTO shops(id,owner,owner_name,name,description,location,category,categories,location_details,bulk,custom,revision,mutation,updated,created,photos,draft) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM shops WHERE owner=? AND removed=0)<10 AND (SELECT COUNT(*) FROM shops WHERE removed=0)<300'+photoGuard,shopId,assigned.id,assigned.name,name,description,location,category,JSON.stringify(categories),JSON.stringify(location_details),bulk,custom,revision,mutation,t,t,JSON.stringify(photos),draft,assigned.id,...photoArgs));
  }
  // Only the mutation that successfully changed the shop can write its items.
  const guard='EXISTS(SELECT 1 FROM shops WHERE id=? AND owner=? AND revision=? AND mutation=? AND removed=0)';

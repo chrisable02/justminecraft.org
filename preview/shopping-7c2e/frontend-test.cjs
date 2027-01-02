@@ -44,14 +44,14 @@ const oldData={shops:[{id:'example-wood',owner:'preview-owner',owner_name:'Oakbo
 const cleanData=clean.cleanPreviewData(oldData);
 assert.deepEqual(cleanData.shops.map(s=>s.id),['real-draft','real-shop']);assert.equal(cleanData.shops[1].coowners.length,0);assert.equal(cleanData.requests.length,1);assert.equal(cleanData.updates.length,1);assert.equal(cleanData.wanted.length,1);assert.equal(cleanData.wanted[0].offers.length,1);assert.deepEqual(cleanData.prefs,{'439974580665188363':true});assert.equal(cleanData.shoppingRules.body,'Actual rules');assert.equal(cleanData.shoppingAnnouncements.length,1);
 assert.equal(clean.cleanPreviewData({...clean.seed(),shoppingRules:{body:'These are example rules for the preview. The Shopping Council can add the actual Shopping District rules here.'}}).shoppingRules.body,'');
-const playerLabel=Function('node','window',source.slice(source.indexOf('function playerLabel('),source.indexOf('function ownersLabel('))+';return playerLabel')(node,{jmcSkin:(img,name,size)=>{img.actualName=name;img.actualSize=size}});
+const playerLabel=Function('node','window','seasonMemberUUIDs',source.slice(source.indexOf('function playerLabel('),source.indexOf('function ownersLabel('))+';return playerLabel')(node,{jmcSkin:(img,name,size)=>{img.actualName=name;img.actualSize=size}},new Map());
 assert.equal(playerLabel('Rapa81','preview-import-rapa81').children[0].actualName,'Rapa81');
 assert.equal(playerLabel('Chrisable','439974580665188363').children[0].actualSize,20);
 assert.equal(playerLabel('Unknown Player','N/A').children[0].actualName,undefined);
 assert.ok(!source.includes('QA_ROLE'));
 console.log('Clean launch, legacy test data cleanup, preservation of real drafts and records, shared player head renderer: passed');
 
-const directorySource=source.slice(source.indexOf('function previewDirectoryMembers('),source.indexOf('async function findMembers('));
+const directorySource=source.slice(source.indexOf('function previewDirectoryMembers('),source.indexOf('function seasonPlayerIndex('));
 const directory=Function(directorySource+';return previewDirectoryMembers')();
 const eligible=directory([{minecraft_name:'FlyNCry',roles:[{name:'Whitelisted'}]},{minecraft_name:'Rapa81',roles:['Whitelisted']},{minecraft_name:'NotWhitelisted',roles:['Member']},{minecraft_name:'Restricted',roles:['Whitelisted','Timed Out']},{minecraft_name:'bad name',roles:['Whitelisted']}],[{id:'existing',name:'Rapa81'}]);
 assert.deepEqual(eligible,[{id:'preview-import-flyncry',name:'FlyNCry'},{id:'existing',name:'Rapa81'}]);
@@ -65,3 +65,11 @@ assert.ok(councilUi.includes("open('Shopping Announcements')"));
 assert.ok(!source.includes("tab='council'"));
 assert.ok(!source.includes("tab==='council'"));
 console.log('Council rules and announcements open existing dialog; obsolete council page removed: passed');
+
+const seasonHelpers=source.slice(source.indexOf('function seasonPlayerIndex('),source.indexOf('async function findMembers('));
+const season=Function(seasonHelpers+';return {seasonPlayerIndex,inSeason}')();
+const index=season.seasonPlayerIndex({players:[{name:'FlyNCry',uuid:'aabbccdd-1122-4455-8899-aabbccddeeff'},{name:'invalid',uuid:'not-an-id'}]});
+assert.equal(index.get('flyncry'),'aabbccdd112244558899aabbccddeeff');
+assert.deepEqual(season.inSeason([{name:'FlyNCry'},{name:'NeverJoined'},{name:'FLYNCRY'}],index),[{name:'FlyNCry'},{name:'FLYNCRY'}]);
+assert.ok(!index.has('invalid'));
+console.log('Season 7 Stats filter excludes players who have not joined; case-insensitive matches: passed');

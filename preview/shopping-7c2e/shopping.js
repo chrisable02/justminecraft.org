@@ -53,7 +53,7 @@ function price(i){if(i.type==='service'&&i.unit==='Quote')return 'Request Quote'
 function primaryOwner(s){return !!account&&s.owner===account.id}
 function owner(s){return !!account&&!!s&&(primaryOwner(s)||(s.coowners||[]).some(x=>x.id===account.id))}
 function ownerNames(s){return [s.owner_name,...(s.coowners||[]).map(x=>x.name)].join(', ')}
-function playerLabel(name,id){const label=node('span','market-player'),im=node('img','market-player-head');im.alt='';im.width=20;im.height=20;im.loading='lazy';im.referrerPolicy='no-referrer';im.src='../demo-heads/neutral.svg';label.append(im,node('span','',name||'Unknown Player'));if(/^[a-z0-9_]{1,16}$/i.test(String(name||''))){if(typeof window.jmcSkin==='function')window.jmcSkin(im,name,20);else{im.onerror=()=>{im.onerror=null;im.src='../demo-heads/neutral.svg'};im.src='https://crafthead.net/helm/'+encodeURIComponent(name)+'/64'}}return label}
+function playerLabel(name,id){const label=node('span','market-player'),im=node('img','market-player-head');im.alt='';im.width=20;im.height=20;im.loading='lazy';im.referrerPolicy='no-referrer';im.src='../demo-heads/neutral.svg';label.append(im,node('span','',name||'Unknown Player'));if(/^[a-z0-9_]{1,16}$/i.test(String(name||''))){if(typeof window.jmcSkin==='function')window.jmcSkin(im,name,20,seasonMemberUUIDs.get(name.toLowerCase())||'');else{im.onerror=()=>{im.onerror=null;im.src='../demo-heads/neutral.svg'};im.src='https://crafthead.net/helm/'+encodeURIComponent(name)+'/64'}}return label}
 function ownersLabel(s){return add(node('span','shop-meta market-owners'),node('span','','By'),playerLabel(s.owner_name,s.owner),...(s.coowners||[]).map(c=>playerLabel(c.name,c.id)))}
 
 function canAct(){if(account?.canPost)return true;message('Log in with a whitelisted JMC account.',true);return false}
@@ -76,14 +76,34 @@ function previewDirectoryMembers(rows,existing=[]){
  }
  return [...result.values()];
 }
+// Season 7 is the current Stats dataset. Cache the name index briefly so
+// searching does not download the full stats snapshot on every keystroke.
+function seasonPlayerIndex(data){
+ if(!Array.isArray(data?.players))throw Error('Season 7 player list is unavailable.');
+ const players=new Map();
+ for(const p of data.players){
+  const name=String(p.name||'').trim(),uuid=String(p.uuid||'').replace(/-/g,'').toLowerCase();
+  if(/^[a-z0-9_]{1,16}$/i.test(name)&&/^[a-f0-9]{12}4[a-f0-9]{3}[89ab][a-f0-9]{15}$/.test(uuid))players.set(name.toLowerCase(),uuid);
+ }
+ return players;
+}
+let seasonMembersPending=null,seasonMembersUntil=0,seasonMemberUUIDs=new Map();
+function seasonMembers(){
+ if(seasonMembersPending&&Date.now()<seasonMembersUntil)return seasonMembersPending;
+ seasonMembersUntil=Date.now()+60000;
+ seasonMembersPending=fetch('https://stats.justminecraft.org/api/stats',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)}).then(r=>{if(!r.ok)throw Error('Season 7 player list is unavailable.');return r.json()}).then(data=>{seasonMemberUUIDs=seasonPlayerIndex(data);return seasonMemberUUIDs}).catch(e=>{seasonMembersPending=null;throw e});
+ return seasonMembersPending;
+}
+function inSeason(members,season){return members.filter(m=>season.has(String(m.name||'').toLowerCase()))}
 async function findMembers(term){
  if(live){
-  const response=await fetch(api+'members?q='+encodeURIComponent(term),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(12000)});
-  const data=await response.json();if(!response.ok)throw Error(data.error||'Player lookup unavailable.');return data.members||[];
+  const [response,season]=await Promise.all([fetch(api+'members?q='+encodeURIComponent(term),{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(12000)}),seasonMembers()]);
+  const data=await response.json();if(!response.ok)throw Error(data.error||'Player lookup unavailable.');return inSeason(data.members||[],season);
  }
  if(typeof window.jmcPublicMembers!=='function')throw Error('Player directory unavailable. Refresh and try again.');
+ const [directory,season]=await Promise.all([window.jmcPublicMembers(),seasonMembers()]);
  const known=[...demoMembers,...local.shops.flatMap(s=>[{id:s.owner,name:s.owner_name},...(s.coowners||[])])].filter(m=>m.id&&m.name).sort((a,b)=>Number(/^\d{17,20}$/.test(b.id))-Number(/^\d{17,20}$/.test(a.id)));
- const members=previewDirectoryMembers(await window.jmcPublicMembers(),known);
+ const members=inSeason(previewDirectoryMembers(directory,known),season);
  for(const m of members)if(!demoMembers.some(x=>x.id===m.id))demoMembers.push(m);
  const q=normalized(term);return members.filter(m=>normalized(m.name).includes(q)).slice(0,30);
 }
@@ -453,7 +473,7 @@ function itemPicker(title,initial,onChange){
  return {box:w,get value(){return value},set value(v){value=itemNameFor(v)?v:'';chosen()},close,focus:()=>select.focus()};
 }
 function coownerFields(old,primary){
- const box=node('fieldset','shop-form-section'),selected=node('div','coowner-chips'),results=node('div','coowner-results'),[sw,q]=field('Add a Co-owner','search','',{placeholder:'Search player name',autocomplete:'off',maxLength:80});let chosen=[...(old?.coowners||[])],generation=0;
+ const box=node('fieldset','shop-form-section'),selected=node('div','coowner-chips'),results=node('div','coowner-results'),[sw,q]=field('Add a Co-owner','search','',{placeholder:'Search Season 7 players',autocomplete:'off',maxLength:80});let chosen=[...(old?.coowners||[])],generation=0;
  box.append(node('legend','','Co-owners (Optional)'),node('p','muted','Co-owners can edit listings, confirm restocks and manage orders.'),selected,sw,results);
  function refresh(){chosen=chosen.filter(x=>x.id!==primary());selected.replaceChildren(...chosen.map(x=>{const b=btn('Remove '+x.name,()=>{chosen=chosen.filter(y=>y.id!==x.id);refresh();search()},'coowner-chip');b.textContent='';b.append(playerLabel(x.name,x.id),node('span','','×'));b.setAttribute('aria-label','Remove '+x.name);return b}));if(!chosen.length)selected.append(node('span','muted','No co-owners added.'));q.disabled=chosen.length>=10}
  function display(members){results.replaceChildren();const matches=members.filter(x=>x.id!==primary()&&!chosen.some(y=>y.id===x.id));for(const x of matches){const b=btn('',()=>{if(chosen.length>=10)return;chosen.push({id:x.id,name:x.name});q.value='';generation++;results.replaceChildren();refresh()});b.append(playerLabel(x.name,x.id));results.append(b)}if(!matches.length)results.append(node('span','muted','No eligible players found.'))}
@@ -487,7 +507,7 @@ async function importDiscordShopDrafts(){
 function chooseOwner(shop){
  if(!account?.canManageOthers)return;
  open(shop?'Change Shop Owner':'List for a Player');
- const f=node('form'),[sw,q]=field('Find a Player','search','',{placeholder:'Search Minecraft or Discord name',autocomplete:'off',maxLength:80}),results=node('div','owner-results'),selection=node('p','owner-selection','No player selected');let chosen=null,generation=0;
+ const f=node('form'),[sw,q]=field('Find a Player','search','',{placeholder:'Search Season 7 players',autocomplete:'off',maxLength:80}),results=node('div','owner-results'),selection=node('p','owner-selection','No player selected');let chosen=null,generation=0;
  const submitLabel=shop?'Change Owner':'Continue';
  if(shop)f.append(node('p','','Current owner: '+shop.owner_name+'. The new owner will manage the shop. The previous owner will lose access unless added as a co-owner.'));
  f.append(sw,results,selection);

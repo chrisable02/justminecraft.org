@@ -373,6 +373,148 @@ main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child 
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child::before,main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child .jmc-page-credit{display:none!important;content:none!important}
   main > .jmc-page-intro.jmc-page-intro.jmc-page-intro.jmc-page-intro:first-child :is(h1,p,.jmc-page-kicker){color:CanvasText!important}
 }
+</style><style>
+/* Marketplace visual language: purposeful cards, flat sections and controls. */
+.eventsContent{padding-top:28px}
+.eventsToolbar{margin-bottom:26px}
+#app .sectionHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+#app .sectionHeading>h2{margin:0;font-size:24px}
+.overviewSection{padding:24px 0;border-bottom:1px solid var(--line)}
+.overviewSection:last-child{border-bottom:0}
+.overviewFeatured{padding-top:0}
+.overviewFeatured .featuredHero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);align-items:center;gap:24px;min-height:235px;padding:30px;position:relative;background:linear-gradient(90deg,#140d22f5,#251036bd 55%,#230d3540),url('/assets/the-end.png?v=903d2e8a5ee6') center 62%/cover;border-color:#674c74}
+.overviewFeatured .featuredHero.featuredCustom{background:linear-gradient(110deg,#14261b,#0e1b15);border-color:var(--line)}
+.featuredHero.featuredCustom .tag{color:var(--greenText)}
+.featuredHero.featuredCustom p{color:#c0d0c2}
+.featuredHero .feature-copy{min-width:0}
+.featuredHero .feature-copy h2{font-size:clamp(27px,3.5vw,40px);margin:9px 0 12px;font-weight:900}
+.featuredHero .feature-copy p{margin:0 0 20px;line-height:1.65}
+.featuredHero .feature-media{min-width:0;display:grid;place-items:center}
+.featuredHero .feature-media img{width:100%;max-width:100%;height:auto;margin:0;object-fit:contain;max-height:255px;filter:none}
+.featuredHero:not(:has(.feature-media)){grid-template-columns:1fr}
+.featuredHero .feature-media img.featuredImage{margin:0;border-radius:10px}
+.bannerLiveCard .featuredHero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);align-items:center;gap:16px}
+.bannerLiveCard .featuredHero:not(:has(.feature-media)){grid-template-columns:1fr}
+.bannerLiveCard .featuredHero .feature-copy h2{font-size:25px}
+.overviewGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,340px);gap:26px;align-items:start}
+.overviewGrid>section+section{border-left:1px solid var(--line);padding-left:26px}
+.overviewCalendar .calendarHeading{margin-bottom:12px;gap:6px;flex-wrap:nowrap}
+.overviewCalendar .calendarHeading h3{font-size:17px;text-align:center}
+.overviewCalendar .calendar{gap:4px;margin:0;text-align:center}
+.overviewCalendar .calendar span{min-height:38px;display:grid;place-items:center;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.overviewCalendar .calendar button{width:100%;min-height:38px;padding:3px;font-variant-numeric:tabular-nums;position:relative}
+.overviewCalendar .calendar button.eventDate{color:var(--greenText);border-color:var(--controlBorder);background:var(--controlBg)}
+.overviewCalendar .calendar button.active{color:#102006;background:var(--g)}
+.overviewCalendar .calendar button.officialDate:not(.active){border-color:#b48ad375;color:#e9c8ff;background:#ad66dd15}
+.overviewCalendar .calendar span.today{outline:1px solid #ffffff3a;border-radius:6px}
+.overviewCalendar .calendar button.today:not(.active){box-shadow:inset 0 0 0 1px #ffffff70}
+.overviewCalendar .calendarLegend{display:flex;flex-wrap:wrap;gap:6px 12px;margin:12px 0 0;color:var(--muted);font-size:12px}
+.overviewCalendar .calendarLegend span{display:flex;gap:5px;align-items:center}
+.calendarLegend i{display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--g)}
+.calendarLegend .officialDot{background:#c998ef}
+.overviewCalendar .calendarHeading button{min-height:38px;width:38px;padding:0}
+.overviewUpcoming .list{gap:0}
+.overviewUpcoming .event.panel{border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:12px 0}
+.overviewUpcoming .event.panel:last-child{border-bottom:0}
+.overviewUpcoming .event.panel:hover{background:#ffffff05}
+.overviewUpcoming .officialSchedule{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.officialSchedule .date{align-self:stretch;min-width:48px;border-right:1px solid var(--line);padding-right:8px}
+.officialSchedule .date b{font-size:11px;color:#e9c8ff}.officialSchedule .event-title{display:block;font-size:17px;font-weight:850;color:var(--text)}
+.officialSchedule .event-meta{flex:1;min-width:0}
+.officialSchedule:hover .event-title{color:var(--greenText)}
+.overviewMeta{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.overviewMeta h3{margin:0 0 8px}
+.overviewMeta p{margin:6px 0}
+.overviewMeta>section+section{border-left:1px solid var(--line);padding-left:26px}
+.overviewMeta .categoryLinks{display:flex;flex-wrap:wrap;gap:8px}
+.overviewMeta .categoryLinks a{font-size:13px;min-height:38px;padding:8px 12px}
+#app .emptyState{background:transparent;border:0;border-radius:0;padding:22px 0;color:var(--muted)}
+#app .calendarPanel{padding:0 0 18px;border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--line)}
+#app .competitionPicker{padding:0 0 18px;border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--line)}
+#app .competitionOption{border-radius:10px}
+#app .eventDetail .eventInfo,#app .eventDetail .schedule,#app .eventDetail .eventUpdates{background:transparent;border:0;border-radius:0;padding:16px 0;border-top:1px solid var(--line);margin:0 0 14px}
+#app .eventDetail .schedule{border-top:0;padding-top:0}
+#app .eventDetail aside{border-left:1px solid var(--line);padding-left:20px}
+.eventInfo h3,.eventUpdates h3{margin-bottom:10px}
+.eventInfo dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+.eventInfo dt{font-weight:750;color:var(--muted)}
+.eventInfo dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.eventUpdates p{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.eventUpdates p:last-child{border-bottom:0}
+#app .managerRecord{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0;margin:0}
+#app .managerRecord:last-child{border-bottom:0}
+#app .mgrTop form{padding:14px 0 0}
+#app .adminfields{margin:18px 0}
+#app .mgrNav{margin:0 0 22px}
+#eventForm .eventFormSection,.entryForm .eventFormSection{margin:0;padding:0 0 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;display:block}
+#eventForm .eventFormSection>legend,.entryForm .eventFormSection>legend{font-size:18px;font-weight:850;color:var(--text);padding:0;margin:0 0 8px}
+#eventForm .eventFormSection+ .eventFormSection,.entryForm .eventFormSection+ .eventFormSection{padding-top:18px}
+#eventForm .eventFormSection legend,.entryForm .eventFormSection legend{float:none;width:auto}
+#eventForm .formActions{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:0;padding-top:0;margin-top:20px}
+#eventForm .formActions .primary{margin-left:auto}
+#eventForm .choices{margin:14px 0 0}
+.choices label,.choices label:has(:checked){padding:6px 6px 6px 0;background:transparent;border:0;border-radius:0;min-height:30px}
+.choices label:has(:checked){color:var(--greenText)}
+:host input[type=checkbox]{appearance:none;-webkit-appearance:none;box-sizing:border-box;display:inline-grid;place-content:center;width:20px;height:20px;min-width:20px;min-height:20px;max-width:20px;flex:0 0 20px;margin:0;padding:0;background:#26392d;border:1px solid #45604b;border-radius:3px;cursor:pointer;vertical-align:middle}
+:host input[type=checkbox]:checked{background:#a4ed57;border-color:#a4ed57}
+:host input[type=checkbox]:checked::before{content:'✓';color:#142010;font:bold 17px/18px system-ui;text-align:center}
+:host input[type=checkbox]:disabled{opacity:.55;cursor:not-allowed}
+:host input[type=file]{padding:6px;cursor:pointer;color:#b5c6bb;font-size:13px;min-height:44px}
+:host input[type=file]::file-selector-button{min-height:0;font:inherit;font-weight:800;color:var(--greenText);background:var(--controlBg);border:1px solid var(--controlBorder);border-radius:var(--controlRadius);padding:8px 12px;margin-inline-end:10px;cursor:pointer}
+:host input[type=file]:disabled::file-selector-button{opacity:.55;cursor:not-allowed}
+:host select:not([multiple]):not([size]){min-height:44px;border-radius:var(--controlRadius);cursor:pointer}
+:host textarea, :host input:not([type=checkbox],[type=radio],[type=hidden]){border-radius:var(--controlRadius)}
+dialog:not(.photoViewer){background:#0f1b15;border:1px solid #354b3d;border-radius:17px;width:min(760px,calc(100vw - 26px));max-height:calc(100dvh - 32px);padding:22px;overscroll-behavior:contain}
+dialog:not(.photoViewer).compact{width:min(490px,calc(100vw - 26px))}
+dialog:not(.photoViewer).picker{width:min(420px,calc(100vw - 26px))}
+dialog:not(.photoViewer) .modalTop{position:sticky;top:-22px;background:#0f1b15;padding:6px 0 13px;border-bottom:1px solid var(--line);margin-bottom:16px;z-index:3}
+dialog:not(.photoViewer) .modalTop>h3{font-size:24px;line-height:1.2}
+dialog .modalClose{display:grid!important;place-items:center;width:38px;height:38px;min-width:38px;min-height:38px;flex:0 0 38px;padding:0!important;line-height:1;border-radius:10px}
+dialog .modalClose svg{display:block;flex:none;pointer-events:none}
+dialog:not(.photoViewer) .modalFormActions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding-top:16px;border-top:1px solid var(--line);margin-top:20px}
+.entryPhotoList{gap:0}
+.entryPhotoRow,.entryPhotoRow.isCover{border:0;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:10px 0}
+.entryPhotoRow:last-child{border-bottom:0}
+.entryPhotoRow .entryPhotoActions button{min-height:40px}
+.ballot.ballotSummary{box-shadow:none}
+.ballotSlot,.ballotSlot.filled{background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-inline:0}
+.ballotSlot:last-child{border-bottom:0}
+@media(min-width:741px){.ballotSlot,.ballotSlot.filled{border-bottom:0;padding-inline:12px}.ballotSlot+.ballotSlot{border-left:1px solid var(--line)}}
+.calendarPanel .calendar button:focus-visible,.overviewCalendar .calendar button:focus-visible{outline-offset:1px}
+dialog,textarea,.photoFilmstrip,.photoFooter p,#tabs{overscroll-behavior:contain}
+@media (max-width:840px){
+ .overviewGrid{grid-template-columns:minmax(0,1fr);gap:20px}
+ .overviewGrid>section+section{padding:20px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .overviewCalendar .calendar{max-width:460px;margin:0 auto}
+ .overviewCalendar .calendarHeading{max-width:460px;margin-inline:auto}
+ #app .eventDetail aside{padding:0;border-left:0}
+}
+@media (max-width:740px){
+ .eventsContent{padding-top:20px}.eventsToolbar{margin-bottom:20px}
+ #app .sectionHeading>h2{font-size:21px}
+ .overviewFeatured .featuredHero,.bannerLiveCard .featuredHero{grid-template-columns:1fr;padding:20px;gap:16px}
+ .featuredHero .feature-media{grid-row:1}.featuredHero .feature-media img{max-height:170px}
+ .overviewMeta{grid-template-columns:1fr;gap:20px}
+ .overviewMeta>section+section{padding:20px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .overviewUpcoming .event.panel{display:flex;gap:10px}
+ .overviewUpcoming .event.panel .date{min-width:35px;font-size:12px}
+ .overviewUpcoming .event.panel .date strong{font-size:20px}
+ .overviewUpcoming .event.panel img{margin:0;width:66px;height:70px}
+ dialog:not(.photoViewer){padding:16px}
+ dialog:not(.photoViewer) .modalTop{top:-16px}
+ dialog:not(.photoViewer) .modalTop>h3{font-size:22px}
+}
+@media(max-width:400px){.overviewUpcoming .event.panel .date{display:none}.eventInfo dl{grid-template-columns:1fr;gap:2px}.eventInfo dd{margin-bottom:8px}.overviewCalendar .calendar{gap:3px}.overviewCalendar .calendar button{min-height:34px}}
+@media(forced-colors:active){:host input[type=checkbox]{appearance:auto;-webkit-appearance:auto}:host input[type=checkbox]:checked::before{content:none}.calendarLegend i{border:1px solid CanvasText}.overviewCalendar .calendar button.eventDate{border:1px solid LinkText}}
+@media(prefers-reduced-motion:reduce){.event,.featuredHero,.competitionOption{transition:none}}
+ .eventTeamApplication{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.eventTeamApplication h3{margin:0 0 8px}.eventTeamApplication p{margin:0}.eventTeamApplication button{flex:none}
+#app .overviewUpcoming>.list:has(+ .list){border-bottom:1px solid var(--line)}
+#app .sectionHeading>h3{margin:0;font-size:26px}
+#app .overviewFeatured .emptyState{display:none}
+
+/* Distinguish application CTA while keeping shared application dialog outside Events. */
+#app .eventTeamApplication{border-top:1px solid var(--line);padding-top:22px}
+#app .overviewMeta{border-bottom:0}
 </style></template><footer class="jmc-footer"><div class="jmc-footer-wrap"><div class="jmc-footer-top"><div class="jmc-footer-brand"><img src="/assets/logo-360.webp?v=1f8cee43131b" alt="JMC" width="360" height="160"><span>Build. Explore. Make it yours.</span></div><div class="jmc-footer-links"><a href="https://discord.gg/SxK7QYqeD7" target="_blank" rel="noopener">Discord ↗</a><a href="mailto:support@justminecraft.org">support@justminecraft.org</a></div></div><div class="jmc-footer-bottom"><span>play.justminecraft.org</span><span>© 2026 JustMineCraft · Made for the JMC community · Not affiliated with Mojang or Microsoft.</span></div></div></footer><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script>
 <script>
 if(location.search){const clean=new URL(location.href);for(const name of [...clean.searchParams.keys()])if(/^utm_/i.test(name))clean.searchParams.delete(name);history.replaceState(null,'',clean.href)}
@@ -414,7 +556,7 @@ function importState(data){
  loading=false;unavailable='';
 }
 function activeEdit(){
- return pop.open||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open],.featuredSettings[open],.reminderAdmin[open],.notificationNewsAdmin[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
+ return pop.open||route==='staff'&&(!isStaff||id==='applications')||['create','edit'].includes(route)||!!eventsRootNode.querySelector('.mgrTop details[open],.customCompetitionSettings[open],.featuredSettings[open],.reminderAdmin[open],.notificationNewsAdmin[open]')||!!eventsRootNode.activeElement?.closest?.('input,textarea,select');
 }
 function clearPrivate(){
  isStaff=false;s.reports=[];s.history=[];
@@ -527,7 +669,21 @@ const now=()=>clockAnchor?clockAnchor.server+(performance.now()-clockAnchor.mono
 function btn(label,act,cls=''){return '<button type="button" class="'+cls+'" onclick="'+act+'">'+label+'</button>'}
 function link(label,path,cls='btn'){return '<a class="'+esc(cls)+'" href="#'+esc(path)+'" '+(cls==='on'?'aria-current="page"':'')+'>'+label+'</a>'}
 function go(path){pop.close();if(location.hash==='#'+path)render();else location.hash=path}
-function modal(title,body,showClose=true){pop.className="";pop.setAttribute("aria-label",title);pop.innerHTML='<div class="row spread"><h3>'+esc(title)+'</h3>'+(showClose?btn('Close','pop.close()'):'')+'</div><hr>'+body;if(!pop.open)pop.showModal();pop.scrollTop=0}
+function modal(title,body,showClose=true){
+ pop.className="";pop.dataset.protected=String(!showClose);pop.setAttribute("aria-label",title);
+ pop.innerHTML='<div class="row spread modalTop"><h3>'+esc(title)+'</h3>'+(showClose?'<button type="button" class="modalClose" aria-label="Close" onclick="pop.close()"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>':'')+'</div>'+body;
+ if(!pop.open)pop.showModal();pop.scrollTop=0
+}
+let modalBackdropPressed=false;
+function isDismissibleBackdrop(ev){
+ if(!pop.open||pop.classList.contains('photoViewer')||pop.dataset.protected==='true'||ev.target!==pop)return false;
+ const r=pop.getBoundingClientRect();return ev.clientX<r.left||ev.clientX>=r.right||ev.clientY<r.top||ev.clientY>=r.bottom
+}
+pop.addEventListener('cancel',ev=>{if(!pop.classList.contains('photoViewer')&&pop.dataset.protected==='true')ev.preventDefault()});
+pop.addEventListener('pointerdown',ev=>{modalBackdropPressed=ev.isPrimary&&ev.button===0&&isDismissibleBackdrop(ev)});
+pop.addEventListener('pointercancel',()=>{modalBackdropPressed=false});
+pop.addEventListener('click',ev=>{const dismiss=modalBackdropPressed&&isDismissibleBackdrop(ev);modalBackdropPressed=false;if(dismiss)pop.close()});
+pop.addEventListener('close',()=>{modalBackdropPressed=false;if(!pop.open)delete pop.dataset.protected});
 function countdown(t){return '<b data-time="'+t+'"></b>'}
 function tick(){eventsRootNode.querySelectorAll('[data-time]').forEach(el=>{let mins=Math.ceil((+el.dataset.time-now())/60000);el.textContent=mins<=0?'Started':Math.floor(mins/1440)+'d '+Math.floor(mins%1440/60)+'h '+mins%60+'m'})}
 const eventBy=k=>s.events.find(e=>e.id===k),status=e=>e.cancel?'Cancelled':past(e)?'Ended':s.rsvp[e.id]||'';
@@ -543,10 +699,12 @@ function featuredCopy(q){
  return {tag:b.tag??'Season 7 · Official JMC Event',title:b.title??'',description:b.description??(q.id==='nether-hub'?'Submit your Nether hub design in Creative. The winning design will be used in Survival.':'View entries, voting dates and results.')};
 }
 function bannerCard(q,e,b,localPhoto=null,preview=false){
- if(!q&&!e)return '<div class="panel"><h2>No Active Competition</h2><p>New competitions will appear here when announced.</p></div>';
+ if(!q&&!e)return '<div class="emptyState">New competitions will appear here when announced.</div>';
  const p=q?phase(q):'',mode=b.imageMode||'default',custom=mode==='custom'&&b.image?b.image:null,photo=custom||(mode==='default'&&e?.photo)||null;
  const legacy=!e&&q?.id==='nether-hub'&&mode==='default';
- return '<div class="hero'+(legacy?'':' featuredCustom')+'">'+(b.tag?'<div class="tag">'+esc(b.tag)+'</div>':'')+(localPhoto||photo?'<img class="featuredImage" src="'+(localPhoto?esc(localPhoto):src(photo))+'" alt="">':legacy?'<img src="'+art+'" alt="Road to the End">':'')+'<h2>'+esc(b.title||(e?e.name:q.title))+'</h2>'+(b.description?'<p class="lines">'+esc(b.description)+'</p>':'')+(e?link('View Event','event/'+e.id,'btn primary'):link(p==='results'?'View Results':p==='scheduled'&&canPost?(q.entries.some(owns)?'My Entry':'Submit Entry'):p!=='open'?'View Competition':q.votes.length?'View My Ballot':'Vote Now','voting','btn primary'))+'</div>'
+ const image=localPhoto||photo?'<div class="feature-media"><img class="featuredImage" src="'+(localPhoto?esc(localPhoto):src(photo))+'" alt=""></div>':legacy?'<div class="feature-media"><img width="360" height="120" src="'+art+'" alt="Road to the End"></div>':'';
+ const action=e?link('View Event','event/'+e.id,'btn primary'):link(p==='results'?'View Results':p==='scheduled'&&canPost?(q.entries.some(owns)?'My Entry':'Submit Entry'):p!=='open'?'View Competition':q.votes.length?'View My Ballot':'Vote Now','voting','btn primary');
+ return '<div class="hero featuredHero'+(legacy?'':' featuredCustom')+'"><div class="feature-copy">'+(b.tag?'<div class="tag">'+esc(b.tag)+'</div>':'')+'<h2>'+esc(b.title||(e?e.name:q.title))+'</h2>'+(b.description?'<p class="lines">'+esc(b.description)+'</p>':'')+action+'</div>'+image+'</div>'
 }
 function hero(){
  const q=s.competition,banner=s.featuredBanner,linked=banner?.target?eventBy(banner.target):null;
@@ -576,7 +734,48 @@ function bindBannerPreview(){
  form.addEventListener('change',()=>updateBannerPreview(form));
  updateBannerPreview(form)
 }
-function overview(){let a=up();return '<div class="layout"><section>'+hero()+'<div class="row spread"><h2>Upcoming Events</h2>'+link('View All →','community','green')+'</div>'+rows(a.slice().sort((a,b)=>Number(b.featured)-Number(a.featured)).slice(0,3))+'</section><aside><div class="panel"><h3>My Events</h3>'+(accountId?link(a.filter(e=>s.rsvp[e.id]==='Going').length+' attending · '+a.filter(manage).length+' hosting →','mine','green'):'<p>Log in to see your events.</p>')+'<hr><div class="upNext"><span class="tag">Up Next</span>'+(a.length?link(esc(a[0].name),'event/'+a[0].id,'')+countdown(a[0].start):'<p>No upcoming events.</p>')+'</div>'+'</div><div class="panel"><h3>Browse by Category</h3>'+cats.map((c,i)=>link(c+' ('+a.filter(e=>categories(e).includes(c)).length+')','community/'+i,'')).join('')+'</div>'+'</aside></div>'}
+let overviewMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),overviewSelected='';
+function overviewItems(){
+ const q=s.competition;
+ const items=up().map(event=>({time:event.start,name:event.name,path:'event/'+event.id,event,official:false}));
+ if(q&&q.phase==='Auto'&&['scheduled','open'].includes(phase(q))){
+   if(phase(q)==='scheduled'&&q.base!=null&&Number.isFinite(+q.base)&&q.base>=now())items.push({time:+q.base,name:q.title+' Voting Opens',path:'voting',official:true});
+   if(q.end!=null&&Number.isFinite(+q.end)&&q.end>=now())items.push({time:+q.end,name:q.title+' Voting Closes',path:'voting',official:true});
+ }
+ return items.sort((a,b)=>a.time-b.time);
+}
+function overviewCalendar(items){
+ const year=overviewMonth.getFullYear(),m=overviewMonth.getMonth(),monthKey=year+'-'+String(m+1).padStart(2,'0'),today=local(now()).slice(0,10),days=new Date(year,m+1,0).getDate();
+ const cells=Array.from({length:days},(_,i)=>{
+  const iso=monthKey+'-'+String(i+1).padStart(2,'0'),at=items.filter(item=>local(item.time).slice(0,10)===iso),selected=overviewSelected===iso;
+  if(!at.length)return '<span class="'+(iso===today?'today':'')+'"'+(today===iso?' aria-current="date"':'')+'>'+(i+1)+'</span>';
+  const cls=(at.some(x=>x.official)?'officialDate':'eventDate')+(iso===today?' today':'')+(selected?' active':'');
+  return '<button type="button" class="'+cls+'" data-calendar-date="'+iso+'" aria-pressed="'+selected+'" aria-label="'+esc((i+1)+' '+overviewMonth.toLocaleString('en-US',{month:'long'})+' · '+at.map(x=>x.name).join(', '))+'" onclick="selectOverviewDay(\''+iso+'\')">'+(i+1)+'</button>'
+ }).join('');
+ return '<div class="row spread calendarHeading"><button type="button" id="overviewPrev" aria-label="Previous month" onclick="shiftOverview(-1)">‹</button><h3 aria-live="polite">'+overviewMonth.toLocaleString('en-US',{month:'long',year:'numeric'})+'</h3><button type="button" id="overviewNext" aria-label="Next month" onclick="shiftOverview(1)">›</button></div><div class="calendar">'+['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>'<small>'+x+'</small>').join('')+'<i aria-hidden="true"></i>'.repeat(new Date(year,m,1).getDay())+cells+'</div><div class="calendarLegend"><span><i></i>Community Event</span><span><i class="officialDot"></i>Official Voting</span></div>'
+}
+function overviewUpcoming(items){
+ const selected=overviewSelected,arr=selected?items.filter(item=>local(item.time).slice(0,10)===selected):items.slice(0,5);
+ const title=selected?new Date(selected+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric'})+' Events':'Upcoming Events';
+ const rowsHtml=arr.map(item=>item.event?rows([item.event]):'<a class="officialSchedule" href="#'+item.path+'"><span class="date"><b class="tag">'+fmt(item.time,{month:'short'})+'</b><strong>'+jmcDay(item.time)+'</strong></span><div class="event-meta"><span class="tag">Official JMC Event</span><strong class="event-title">'+esc(item.name)+'</strong><small>'+fmt(item.time)+'</small></div><span aria-hidden="true">›</span></a>').join('');
+ return '<div class="sectionHeading"><h2>'+esc(title)+'</h2>'+(selected?btn('View All','selectOverviewDay(\'\')'):link('View Community Events','community','btn'))+'</div>'+(rowsHtml||'<div class="emptyState">No upcoming events announced.</div>')
+}
+function updateOverview(){
+ const items=overviewItems(),calendar=$('overviewCalendar'),upcoming=$('overviewUpcoming');
+ if(calendar)calendar.innerHTML=overviewCalendar(items);if(upcoming)upcoming.innerHTML=overviewUpcoming(items);
+}
+function shiftOverview(delta){
+ overviewMonth.setDate(1);overviewMonth.setMonth(overviewMonth.getMonth()+delta);overviewSelected='';updateOverview();$(delta<0?'overviewPrev':'overviewNext')?.focus({preventScroll:true});
+}
+function selectOverviewDay(iso){
+ overviewSelected=overviewSelected===iso?'':iso;updateOverview();const focus=iso&&eventsRootNode.querySelector('[data-calendar-date="'+iso+'"]');(focus||$('overviewNext'))?.focus({preventScroll:true});
+}
+function overview(){
+ const a=up(),items=overviewItems(),active=!!s.competition||!!(s.featuredBanner?.target&&eventBy(s.featuredBanner.target)&&!past(eventBy(s.featuredBanner.target))&&!eventBy(s.featuredBanner.target).cancel);
+ return (active?'<section class="overviewSection overviewFeatured"><div class="sectionHeading"><h2>Featured Event</h2></div>'+hero()+'</section>':'')+
+ '<section class="overviewSection overviewGrid"><section class="overviewUpcoming" id="overviewUpcoming">'+overviewUpcoming(items)+'</section><section class="overviewCalendar"><div class="sectionHeading"><h2>Event Calendar</h2></div><div id="overviewCalendar">'+overviewCalendar(items)+'</div></section></section>'+
+ '<section class="overviewSection overviewMeta"><section><h3>My Events</h3>'+(accountId?'<p>'+a.filter(e=>s.rsvp[e.id]==='Going').length+' Attending · '+a.filter(manage).length+' Hosting</p>'+link('View My Events','mine','btn'):'<p>Log in with Discord to see your events.</p><a href="https://auth.justminecraft.org/login" class="btn">Log In with Discord</a>')+'</section><section><h3>Browse by Category</h3><div class="categoryLinks">'+cats.map((c,i)=>link(c+' ('+a.filter(e=>categories(e).includes(c)).length+')','community/'+i,'btn')).join('')+'</div></section></section><section class="overviewSection eventTeamApplication"><div><h3>Event Team</h3><p>Help organize competitions and community events on JMC.</p></div><button type="button" class="btn btn-secondary" data-jmc-apply="event-team">Apply to the Event Team</button></section>'
+}
 function opts(a,v){return a.map(x=>'<option '+(x===v?'selected':'')+'>'+esc(x)+'</option>').join('')}
 function community(){return '<div class="row communityFilters"><input placeholder="Search events or hosts" aria-label="Search" value="'+esc(search)+'" oninput="search=this.value;listing()"><select aria-label="Category" onchange="filter=this.selectedIndex?this.value:filter.slice(0,0);listing()">'+opts(['All Categories',...cats],filter)+'</select>'+btn(view==='List'?'Calendar':'List','toggleView()')+'</div><div id="listing"></div>'}
 function toggleView(){view=view==='List'?'Calendar':'List';selectedDay='';render()}
@@ -603,7 +802,7 @@ function messageBox(reporting,button){
  modal(reporting?'Report Event':'Post Update','<form id="messageForm"><b>'+esc(e.name)+'</b>'+
  (reporting?select('Reason','reason',['Misleading information','Inappropriate content','Spam','Other']):'')+
  '<label>'+(reporting?'What should staff review?':'Message to attendees')+'<textarea name="message" required maxlength="1500" rows="5"></textarea></label>'+
- '<div class="row end">'+btn('Cancel','pop.close()')+'<button class="primary">'+action+'</button></div></form>',false);
+ '<div class="row modalFormActions">'+btn('Cancel','pop.close()')+'<button class="primary">'+action+'</button></div></form>',false);
  pop.className='compact';
  const form=$('messageForm'),input=form.elements.message;input.focus();
 
@@ -617,7 +816,7 @@ function messageBox(reporting,button){
  }
 }
 function ask(title,body,label,accepted){
- modal(title,'<p>'+esc(body)+'</p><div class="row end">'+btn('Go Back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>',false);
+ modal(title,'<p>'+esc(body)+'</p><div class="row modalFormActions">'+btn('Go Back','pop.close()')+'<button id="accept" class="primary">'+esc(label)+'</button></div>',false);
  pop.className='compact';$('accept').onclick=()=>{const button=$('accept');if(button.disabled)return;button.disabled=true;pop.close();accepted()}
 }
 function cancelEvent(k){const e=eventBy(k);if(!e||!canPost||!manage(e))return;ask('Cancel Event?',e.name,'Cancel Event',()=>act('event.cancel',{id:k}))}
@@ -635,7 +834,12 @@ function duplicateTemplate(e){
  const duration=Math.min(1440,Math.max(5,e.duration||60));
  return {duplicateSource:e.id,name:e.name,desc:e.desc,cat:categories(e),duration,server:e.server,dim:e.dim,coords:e.coords,cap:e.cap,co:e.co,rules:e.rules,prize:e.prize,photo:e.photo};
 }
-function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout eventDetail"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+'<div class="panel lines">'+esc([e.server,dimension(e),e.coords].filter(Boolean).join(' · '))+'<p>'+esc(e.rules)+'</p>'+esc(e.prize)+'</div>'+e.updates.map(t=>'<p>Host update · '+esc(t)+'</p>').join('')+'<h3>'+e.guests.length+(past(e)?' participants':' attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View Results':phase(e.competition)==='open'?'Vote Now':'View Submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave Waitlist':e.cap&&e.guests.length>=e.cap?'Join Waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div>'+eventReminder(e)+'<hr><div class="row eventUtilityActions">'+btn('Copy Link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit Event','edit/'+id,'btn editEvent')+duplicateLink(e)+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post Update','messageBox(false,this)')+btn('Cancel Event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
+function eventInfo(e){
+ const details=[['Server',e.server],['Dimension',dimension(e)],['Coordinates',e.coords],['Rules',e.rules],['Prizes',e.prize]].filter(([,v])=>v);
+ return (details.length?'<section class="eventInfo"><h3>Event Details</h3><dl>'+details.map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl></section>':'')+
+ (e.updates.length?'<section class="eventUpdates"><h3>Host Updates</h3>'+e.updates.map(t=>'<p class="lines">'+esc(t)+'</p>').join('')+'</section>':'')
+}
+function detail(e){if(!e)return '<p>This event is unavailable.</p>';return '<div class="layout eventDetail"><section>'+(e.photo===null?'':'<img class="wide" src="'+src(e.photo)+'" alt="">')+'<h2>'+esc(e.name)+'</h2><b>'+esc(categories(e).join(' · '))+' · Hosted by '+esc(e.host+' '+e.co)+'</b><p class="lines">'+esc(e.desc)+'</p>'+resultsFor(e)+''+eventInfo(e)+'<h3>'+e.guests.length+(past(e)?(e.guests.length===1?' Participant':' Participants'):' Attending')+'</h3><p>'+e.guests.map(n=>(/^[A-Za-z0-9_]{1,16}$/.test(n)?'<img class="face" loading="lazy" src="https://mc-heads.net/avatar/'+n+'/32" alt=""> ':'')+esc(n)).join(' &nbsp; ')+'</p></section><aside><div class="panel schedule">'+scheduleBlock(e)+(hasVote(e)?link(phase(e.competition)==='results'?'View Results':phase(e.competition)==='open'?'Vote Now':'View Submissions','voting/'+e.id,'btn primary eventVoteButton'):'')+'<div class="row rsvps">'+(!past(e)&&!e.cancel&&canAttend?btn(s.rsvp[id]==='Going'?'✓ Going':s.rsvp[id]==='Waitlisted'?'Leave Waitlist':e.cap&&e.guests.length>=e.cap?'Join Waitlist':'Going',s.rsvp[id]==='Waitlisted'?"rsvp('Leave')":"rsvp('Going')",s.rsvp[id]==='Going'?'primary':'')+btn(s.rsvp[id]==='Interested'?'✓ Interested':'Interested',"rsvp('Interested')",s.rsvp[id]==='Interested'?'primary':''):'')+'</div>'+eventReminder(e)+'<hr><div class="row eventUtilityActions">'+btn('Copy Link','copy(location.origin+location.pathname+location.hash,this)')+(canReport?btn('Report','messageBox(true,this)'):'')+'</div>'+((isStaff||canPost&&manage(e))?'<div class="row editActions">'+link('Edit Event','edit/'+id,'btn editEvent')+duplicateLink(e)+(canPost&&manage(e)&&!past(e)&&!e.cancel?btn('Post Update','messageBox(false,this)')+btn('Cancel Event','cancelEvent(id)','eventCancel'):'')+'</div>':'')+'</div></aside></div>'}
 function resultNames(value,guests=[]){
  return String(value).split(/(\s*(?:,|&|\+)\s*)/).map(part=>{
   const token=part.trim().replace(/^@/,'');
@@ -744,7 +948,18 @@ function resultsFor(e){
  if(!past(e)||(e.voteEnd!=null&&now()<e.voteEnd)||e.cancel||(!(e.standings||[]).length&&!e.recap))return '';
  return '<section class="panel results"><h3>Competition Results</h3>'+(e.standings||[]).map((line,i)=>'<div class="placing"><strong>#'+(i+1)+'</strong> '+resultNames(line,e.guests)+'</div>').join('')+(e.recap?'<p class="lines">'+esc(e.recap)+'</p>':'')+'</section>'
 }
-function form(e={}){return '<form class="panel" id="eventForm"><h3>'+(e.duplicateSource?'Duplicate':e.id?'Edit':'Create')+' Event</h3>'+(e.duplicateSource?'<p>Using a past event as a template. Choose new dates and review before publishing. Attendance, voting, entries, results and updates will not be copied.</p>':e.id?'':'<small>You can host up to three upcoming events.</small>')+field('Event Name','name',e.name,'text','required maxlength="70"')+'<label>Description<textarea name="desc" required maxlength="1500">'+esc(e.desc||'')+'</textarea></label>'+categoryPicker(e)+'<div class="pair">'+select('Server','server',['Survival','Creative'],e.server)+field(jmcZone?'Starts':'Starts (EST)','date',e.duplicateSource?'':local(e.start||now()+day),'datetime-local','required')+field(jmcZone?'Ends':'Ends (EST)','finish',e.duplicateSource?'':local((e.start||now()+day)+(e.duration||60)*60000),'datetime-local','required')+select('Dimension (optional)','dim',['Any','Overworld','Nether','End'],e.dim||'Any')+coordinates(e)+field('Player Limit (0 for unlimited)','cap',e.cap||0,'number','required min="0"')+field('Co-hosts (display names only, comma separated)','co',e.co)+area('Rules','rules',e.rules)+area('Prizes','prize',e.prize)+'</div>'+(!e.id&&!e.duplicateSource?select('Repeat','repeat',['Once','Weekly (3 dates)','Monthly (3 dates)']):'')+(isStaff&&e.id?staffFields(e):'')+(e.duplicateSource&&e.photo?'<div class="duplicateCover"><img class="featuredPreview" src="'+src(e.photo)+'" alt="Original cover"><label><input name="reuseCover" type="checkbox" checked> Keep original cover</label></div>':'')+field('Cover Image (optional, auto-compressed)','image','','file','accept="image/png,image/webp,image/jpeg"')+'<div class="row formActions"><button type="submit" class="primary">'+(e.duplicateSource?'Publish Event':'Save Event')+'</button>'+link('Cancel',e.id?'event/'+e.id:e.duplicateSource?'event/'+e.duplicateSource:'mine')+'</div></form>'}
+function eventFormSection(title,html){return '<fieldset class="eventFormSection"><legend>'+esc(title)+'</legend>'+html+'</fieldset>'}
+function form(e={}){
+ const title=(e.duplicateSource?'Duplicate':e.id?'Edit':'Create')+' Event';
+ const basic=field('Event Name','name',e.name,'text','required maxlength="70"')+'<label>Tell Players About Your Event<textarea name="desc" required maxlength="1500" placeholder="Tell players what to expect and how to participate.">'+esc(e.desc||'')+'</textarea></label>'+categoryPicker(e);
+ const dates='<div class="pair">'+field(jmcZone?'Starts':'Starts (EST)','date',e.duplicateSource?'':local(e.start||now()+day),'datetime-local','required')+field(jmcZone?'Ends':'Ends (EST)','finish',e.duplicateSource?'':local((e.start||now()+day)+(e.duration||60)*60000),'datetime-local','required')+'</div>'+(!e.id&&!e.duplicateSource?select('Repeat','repeat',['Once','Weekly (3 dates)','Monthly (3 dates)']):'');
+ const locationFields='<div class="pair">'+select('Server','server',['Survival','Creative'],e.server)+select('Dimension (Optional)','dim',['Any','Overworld','Nether','End'],e.dim||'Any')+coordinates(e)+'</div>';
+ const attendance='<div class="pair">'+field('Player Limit (0 for Unlimited)','cap',e.cap||0,'number','required min="0"')+field('Co-hosts (Display Names, Comma-Separated)','co',e.co)+area('Rules (Optional)','rules',e.rules)+area('Prizes (Optional)','prize',e.prize)+'</div>';
+ const cover=(e.duplicateSource&&e.photo?'<div class="duplicateCover"><img class="featuredPreview" src="'+src(e.photo)+'" alt="Original cover"><label><input name="reuseCover" type="checkbox" checked> Keep Original Cover</label></div>':'')+field('Add Cover Image (Optional)','image','','file','accept="image/png,image/webp,image/jpeg"')+'<small>PNG, JPG or WebP. Photos are automatically compressed.</small>';
+ return '<form class="panel" id="eventForm"><div class="sectionHeading"><h3>'+title+'</h3></div>'+(e.duplicateSource?'<p>Using a past event as a template. Choose new dates and review before publishing. Attendance, voting, entries, results and updates will not be copied.</p>':e.id?'':'<p>You can host up to three upcoming events.</p>')+
+ eventFormSection('Event Details',basic)+eventFormSection('Schedule',dates)+eventFormSection('Location',locationFields)+eventFormSection('Attendance',attendance)+eventFormSection('Cover Image',cover)+
+ (isStaff&&e.id?staffFields(e):'')+'<div class="row formActions">'+link('Cancel',e.id?'event/'+e.id:e.duplicateSource?'event/'+e.duplicateSource:'mine')+'<button type="submit" class="primary">'+(e.duplicateSource||!e.id?'Publish Event':'Save Changes')+'</button></div></form>'
+}
 async function savePost(ev){
 ev.preventDefault();
 const f=ev.target,submit=f.querySelector('[type="submit"]');
@@ -797,7 +1012,7 @@ try{
  const created=response.savedEventId||response.eventId||response.createdId||s.events.find(e=>e.owner===accountId&&e.start===event.start&&e.name===event.name)?.id;
  if(old||created)go('event/'+(old?.id||created));else go('mine');
 }catch(error){mutationError(error,submit)}
-finally{submit.disabled=false;submit.textContent=source?'Publish Event':'Save Event'}
+finally{submit.disabled=false;submit.textContent=old?'Save Changes':'Publish Event'}
 }
 const phases=['scheduled','open','closed','results'];
 
@@ -969,11 +1184,14 @@ async function saveFeatured(ev){
   render();const d=eventsRootNode.querySelector('.featuredSettings');if(d){d.open=true;acknowledge(d.querySelector('.primary'),'Saved')}
  }catch(e){mutationError(e,form)}finally{button.disabled=false}
 }
+function applicationInbox(){return '<div class="sectionHeading"><h2>Event Team Applications</h2></div><p>Review applications submitted through the Events page.</p><div data-jmc-applications-inbox="event-team"></div>'}
+function applicationAdmin(){return window.jmcApplicationAccess?.eventTeamAdmin===true}
 function staff(){
- const items=sorted(),section=['events','reports','history'].includes(id)?id:'contest',q=s.competition;
- const tabs='<div class="mgrNav">'+[['contest','Competition',q?.entries.length||0],['events','Events',items.length],['reports','Reports',s.reports.length],['history','History',s.history.length]].map(([key,label,count])=>'<a href="#staff/'+key+'" '+(key===section?'aria-current="page"':'')+'>'+label+' <span>'+count+'</span></a>').join('')+'</div>';
- if(section==='reports')return tabs+(s.reports.map(r=>'<div class="panel"><b>'+esc(r.reason||'Report')+'</b> · '+esc(r.by||'Player')+' '+(r.at?fmt(r.at):'')+'<p class="lines">'+esc(r.t??r.message)+'</p>'+(validId(r.eventId||r.event_id)?link('View','event/'+(r.eventId||r.event_id)):'')+(validId(r.id)?' '+btn('Resolve','resolveReport('+actionId(r.id)+')'):'')+'</div>').join('')||'<div class="panel">No open reports</div>');
- if(section==='history')return tabs+(s.history.map(r=>'<div class="panel"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
+ const items=sorted(),section=['events','reports','history','applications'].includes(id)?id:'contest',q=s.competition;
+ const tabs='<div class="sectionHeading"><h2>Event Team Management</h2></div><div class="mgrNav">'+[['contest','Competition',q?.entries.length||0],['events','Events',items.length],['reports','Reports',s.reports.length],['history','History',s.history.length],['applications','Applications',0]].map(([key,label,count])=>'<a href="#staff/'+key+'" '+(key===section?'aria-current="page"':'')+'>'+label+' <span>'+count+'</span></a>').join('')+'</div>';
+ if(section==='applications')return tabs+applicationInbox();
+ if(section==='reports')return tabs+(s.reports.map(r=>'<div class="panel managerRecord"><b>'+esc(r.reason||'Report')+'</b> · '+esc(r.by||'Player')+' '+(r.at?fmt(r.at):'')+'<p class="lines">'+esc(r.t??r.message)+'</p>'+(validId(r.eventId||r.event_id)?link('View','event/'+(r.eventId||r.event_id)):'')+(validId(r.id)?' '+btn('Resolve','resolveReport('+actionId(r.id)+')'):'')+'</div>').join('')||'<div class="panel">No open reports</div>');
+ if(section==='history')return tabs+(s.history.map(r=>'<div class="panel managerRecord"><b>'+esc(r.action)+'</b> · '+esc(r.by??r.name??r.actor??'Staff')+' '+((r.at||r.createdAt||r.created)?fmt(r.at||r.createdAt||r.created):'')+'<p class="lines">'+esc(typeof r.detail==='object'?JSON.stringify(r.detail):r.detail??r.target??'')+'</p></div>').join('')||'<div class="panel">No moderation history</div>');
  if(section==='events')return tabs+(items.map(e=>'<div class="panel mgrEvent"><img width="88" height="62" alt="" loading="lazy" src="'+src(e.photo)+'"><div><strong>'+esc(e.name)+'</strong><small>'+fmt(e.start)+(e.featured?' · Featured':'')+'</small></div><div class="row">'+link('Edit','edit/'+e.id)+duplicateLink(e)+btn(e.featured?'Unfeature':'Feature','feature('+actionId(e.id)+')')+btn('Remove','removeEvent('+actionId(e.id)+')')+'</div></div>').join('')||'<div class="panel">No events</div>');
  if(!q)return tabs+featuredSettings(q)+reminderAdmin()+'<div class="panel">No active competition. '+btn('New Competition','newContest()')+'</div>';
  return tabs+'<div class="panel mgrTop"><div class="row spread"><div><span class="tag">'+votingModes[phase(q)][0]+'</span><h2>'+esc(q.title)+'</h2><small>'+fmt(q.base)+' - '+fmt(q.end)+'</small></div>'+link('View Competition','voting')+'</div><details><summary>Competition Settings</summary><form class="panel" onsubmit="settings(event)">'+field('Competition Name','title',q.title,'text','required')+'<div class="pair">'+field(jmcZone?'Opens':'Opens (EST)','base',local(q.base),'datetime-local','required')+field(jmcZone?'Closes':'Closes (EST)','end',local(q.end),'datetime-local','required')+'</div>'+votingModeField(q)+'<button class="primary">Save Settings</button> '+(phase(q)==='results'?btn('Archive Results','archive()'):'')+'</form></details></div>'+featuredSettings(q)+reminderAdmin()+(q.points&&phase(q)!=='results'?'<details class="panel"><summary>Staff-Only Standings Preview</summary>'+standingsMarkup(q)+'</details>':'')+(q.points&&phase(q)==='results'?'<details class="panel"><summary>Published Standings</summary>'+standingsMarkup(q)+'</details>':'')+'<div class="row spread"><h2>Entries</h2></div><div class="mgrGrid">'+(q.entries.map(e=>'<button type="button" class="mgrTile" onclick="entry('+actionId(e.id)+')"><img width="320" height="160" style="max-width:100%;object-fit:cover" alt="" loading="lazy" src="'+src(e.photos[0])+'"><span><strong>'+esc(e.name)+'</strong><small>'+esc(e.host)+'</small></span><b>Edit</b></button>').join('')||'<div class="emptyState">No entries yet.</div>')+'</div>'
@@ -1006,7 +1224,7 @@ function showEntryPhotos(form){
 function entry(k){
  if(!editable(k))return;
  const e=byEntry(contest(),k);
- modal(e?'Edit Entry':'Submit Entry','<form onsubmit="saveEntry(event,'+actionId(k)+')">'+field('Entry Name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft names, separated by commas)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000)+'<div data-entry-photos class="entryPhotoList"></div>'+field('Add Photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. Use “Set as Cover” to choose the thumbnail.</small><p role="alert"></p><div class="row">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save Changes':'Submit Entry')+'</button></div></form>',false);
+ modal(e?'Edit Entry':'Submit Entry','<form class="entryForm" onsubmit="saveEntry(event,'+actionId(k)+')">'+eventFormSection('Entry Details',field('Entry Name','name',e?.name,'text','required maxlength="90"')+field('Builders (Minecraft Names, Comma-Separated)','host',e?.host||me,'text','required maxlength="240"')+area('Description','desc',e?.desc||'',1000))+eventFormSection('Photos','<div data-entry-photos class="entryPhotoList"></div>'+field('Add Photos','images','','file','multiple accept="image/png,image/jpeg,image/webp"')+'<small><b data-photo-count></b> · Add one or more at a time. Each image is automatically compressed to 1 MB or less. Use “Set as Cover” to choose the thumbnail.</small>')+'<p role="alert"></p><div class="row modalFormActions">'+btn('Cancel','pop.close()')+'<button class="primary">'+(e?'Save Changes':'Submit Entry')+'</button></div></form>',false);
  const form=pop.querySelector('form'),input=form.elements.images,queue=(e?.photos||[]).map(url=>({url}));
  entryPhotoQueues.set(form,queue);
  input.addEventListener('change',()=>{
@@ -1183,22 +1401,25 @@ function myEvents(){
  return '<h2>Hosting</h2>'+rows(upcoming)+'<h2>Attending, Interested or Waitlisted</h2>'+rows(up().filter(e=>s.rsvp[e.id]))+'<h2>Past Hosted Events</h2>'+rows(hosted);
 }
 function renderTabs(){const voting=phases.includes(route)||route==='voting';
-$('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past Events',mine:'My Events',...(isStaff?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit'].includes(route)?'mine':route)?'on':'')).join('');
+$('tabs').innerHTML=Object.entries({overview:'Overview',community:'Community',voting:'Voting',past:'Past Events',mine:'My Events',...(isStaff||applicationAdmin()?{staff:'Manage'}:{})}).map(([k,v])=>link(v,k,k===(voting?'voting':route==='event'&&eventBy(id)&&(past(eventBy(id))||eventBy(id).cancel||eventBy(id).competition&&phase(eventBy(id).competition)==='results')?'past':route==='event'?'community':['create','edit'].includes(route)?'mine':route)?'on':'')).join('');
 }
 function render(){let old=route,oldId=id;[route,id]=location.hash.slice(1).split('/');route=route==='notifications'?(old&&old!=='notifications'?old:'overview'):route||'overview';if(location.hash==='#notifications')id=oldId||'';
 if(phases.includes(route))route='voting';
 
+if((loading||unavailable)&&route==='staff'&&applicationAdmin()){$('newEvent').hidden=true;renderTabs();app.innerHTML=applicationInbox();document.dispatchEvent(new CustomEvent('jmc:events-rendered'));return}
 if(loading||unavailable){$('newEvent').hidden=true;renderTabs();app.innerHTML=loading?'<div class="panel" role="status">Loading events…</div>':'<div class="panel" role="alert"><h2>Events Temporarily Unavailable</h2><p>'+esc(unavailable)+'</p>'+btn('Retry','refresh()','primary')+'</div>';return}
 if(!verified&&['staff','edit','create'].includes(route)){app.textContent='Checking access…';return}
 
 if(!canPost&&(route==='create'||route==='edit'&&!isStaff)){route='overview';history.replaceState(null,'','#overview');notify('You must be whitelisted and not timed out to post an event.')}
-if((route==='staff'&&!isStaff)||(route==='edit'&&(!eventBy(id)||(!isStaff&&!manage(eventBy(id)))))||(route==='create'&&id&&!canDuplicate(eventBy(id)))){route='overview';history.replaceState(null,'','#overview')}
+if(route==='staff'&&!isStaff&&window.jmcApplicationAccess===undefined){renderTabs();app.textContent='Checking Event Team access…';return}
+if((route==='staff'&&!isStaff&&!applicationAdmin())||(route==='edit'&&(!eventBy(id)||(!isStaff&&!manage(eventBy(id)))))||(route==='create'&&id&&!canDuplicate(eventBy(id)))){route='overview';history.replaceState(null,'','#overview')}
 
 
 document.title=(route==='staff'?'Manage Events':'Events')+' | JustMineCraft';const q=contest(),nextKey=route==='voting'&&q?q.id:'';if(draftKey!==nextKey||old!==route||oldId!==id||(String(draft)===String(draftClean)&&q)){draft=q?.votes.slice()||[];draftClean=draft.slice();draftRevision=Number(q?.ballotRevision||0);draftKey=nextKey;}else if(q){draft=draft.filter(k=>!!byEntry(q,k))}
+if(route==='overview'&&old!==route){overviewMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);overviewSelected=''}
 if(route==='community'&&(old!==route||oldId!==id)){filter=cats[id]||'';search='';selectedDay=''}
 let voting=phases.includes(route)||route==='voting';renderTabs();
-app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form(id?duplicateTemplate(eventBy(id)):{}):route==='edit'?form(eventBy(id)):route==='staff'?staff():route==='past'?(id?historicalDetail():'<h2>Past Events</h2>'+pastRows()):overview();
+app.innerHTML=voting?vote():route==='community'?community():route==='event'?detail(eventBy(id)):route==='mine'?myEvents():route==='create'?form(id?duplicateTemplate(eventBy(id)):{}):route==='edit'?form(eventBy(id)):route==='staff'?(isStaff?staff():applicationInbox()):route==='past'?(id?historicalDetail():'<h2>Past Events</h2>'+pastRows()):overview();
 bindBannerPreview();if(route==='community')listing();tick();if($('eventForm')){
  const fields=$('eventForm').elements;
  let span=route==='create'&&id?duplicateTemplate(eventBy(id)).duration*60000:parseInput(fields.finish.value)-parseInput(fields.date.value);
@@ -1206,17 +1427,21 @@ bindBannerPreview();if(route==='community')listing();tick();if($('eventForm')){
  fields.finish.onchange=()=>{const diff=parseInput(fields.finish.value)-parseInput(fields.date.value);if(diff>0)span=diff};
  if(fields.host)fields.host.addEventListener('input',()=>{if(fields.owner.value===eventBy(id).owner)fields.owner.value=''});
  $('eventForm').addEventListener('submit',savePost);
-}$('newEvent').hidden=!canPost||['create','edit'].includes(route)}
+}$('newEvent').hidden=!canPost||['create','edit'].includes(route);document.dispatchEvent(new CustomEvent('jmc:events-rendered'))}
 
 window.addEventListener('pagehide',releaseBannerPreview);window.addEventListener('pageshow',()=>{const f=eventsRootNode.querySelector('.featuredForm');if(f)updateBannerPreview(f)});
 window.onhashchange=()=>{if(location.hash==='#notifications'){location.replace('/preview/shopping-7c2e/#notifications');return}pop.close();render();window.scrollTo(0,0);if(route==='voting'||route==='staff')refreshSoon()};
 function refreshSoon(){if(!saving&&!refreshing)refresh({quiet:true})}
+document.addEventListener('jmc:application-access',()=>{
+ if((loading||unavailable)&&!(route==='staff'&&applicationAdmin()))return;
+ if(route==='staff'&&!isStaff)render();else renderTabs();
+});
 document.addEventListener('jmc:reminder-change',()=>{if(saving){pendingRefresh=true;return}refresh({quiet:true})});
 setInterval(()=>{if(route==='voting'&&contest()?.phase==='Auto'&&app.dataset.phase!==phase()&&!activeEdit()){render();refreshSoon()}else tick();if(!document.hidden&&Date.now()-lastFetch>60000)refreshSoon()},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSoon()});render();refresh({quiet:true})
 
 </script><script src="/assets/jmc-news-menu.js?v=c816dc9b3075"></script>
-<script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script>
+<script src="/preview/shopping-7c2e/auth-preview.js?v=11"></script><script defer src="/preview/shopping-7c2e/applications.js?v=1"></script>
 </body></html>
 
 

@@ -193,7 +193,7 @@
 .jmc-home-preview .hero .player-head-grid.has-overflow::-webkit-scrollbar{display:none}
 .jmc-home-preview .hero .player-head-grid.has-loop{overflow:hidden;padding-inline:0;touch-action:pan-y}
 .jmc-home-preview .hero .player-ticker-track,.jmc-home-preview .hero .player-ticker-set{display:flex;align-items:center;gap:12px;flex:0 0 auto;width:max-content;min-width:0}
-.jmc-home-preview .hero .player-ticker-track{will-change:transform}
+.jmc-home-preview .hero .player-ticker-track{position:relative;will-change:transform}
 
 .jmc-home-preview .hero .player-head-grid:focus-visible,.jmc-home-preview .hero .player-chip:focus-visible{outline:2px solid #a4ed57;outline-offset:2px;border-radius:6px}
 .jmc-home-preview .hero .player-head-grid.has-overflow .player-role-tip{display:none}
@@ -428,6 +428,12 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
    tip.style.setProperty('top',Math.max(8,r.top-t.height-9)+'px','important');
  }
 
+ function syncTickerHeads(){
+   if(!track||track.parentElement!==grid)return;
+   const originals=track.children[0].querySelectorAll('img.player-head'),duplicates=track.children[1].querySelectorAll('img.player-head');
+   originals.forEach((img,i)=>{const clone=duplicates[i],src=img.getAttribute('src');if(clone&&src&&clone.getAttribute('src')!==src)clone.setAttribute('src',src)});
+ }
+ grid.addEventListener('load',e=>{if(e.target.matches?.('img.player-head')&&track?.firstElementChild.contains(e.target))syncTickerHeads()},true);
  const stop=()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=0};
  const paused=()=>document.hidden||!visible||reduced.matches||hovered||focused||touching||!track||cycle<=0;
  function paint(){if(track&&cycle>0){position=((position%cycle)+cycle)%cycle;track.style.transform='translate3d('+(-position).toFixed(3)+'px,0,0)'}}
@@ -456,7 +462,7 @@ const dateFormatter={format:t=>jmcShow(t,{month:'short',day:'numeric'})};
        for(const item of items)first.append(item);
        const copy=first.cloneNode(true);copy.setAttribute('aria-hidden','true');
        for(const c of copy.querySelectorAll('.player-chip'))c.tabIndex=-1;
-       track.append(first,copy);grid.replaceChildren(track);position=0;
+       track.append(first,copy);grid.replaceChildren(track);position=0;for(const img of track.querySelectorAll('img.player-head'))img.loading='eager';syncTickerHeads();
      }else track=existing;
      cycle=track.children[1].offsetLeft-track.children[0].offsetLeft;
      if(cycle<=0)cycle=widths+gap;

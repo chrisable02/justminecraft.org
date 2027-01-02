@@ -36,3 +36,17 @@ const data={items:[{id:'a',item_id:'oak_fence',name:'Oak Fence',listing_kind:'va
 const items=Function('old','data','local','listingKind','marketId',initial)(old,data,local,i=>i.listing_kind,()=>String(++seq));
 assert.equal(items[0].id,'a');assert.equal(items[0].stock,'in');assert.notEqual(items[1].id,'b');assert.equal(items[1].stock,'unknown');assert.notEqual(items[2].id,'c');assert.deepEqual(local.requests.map(x=>x.status),['open','cancelled','completed','cancelled','open']);
 console.log('Rules markup, escaped script, standard and Discord list formatting, picker exact match ordering, demo item identity/stock/request retirement: passed');
+
+const cleanSource=source.slice(source.indexOf('function seed()'),source.indexOf('let local=seed()'));
+const clean=Function('unitFor',cleanSource+';return {seed,cleanPreviewData}')(i=>i.quantity_unit||1);
+assert.deepEqual(clean.seed().shops,[]);
+const oldData={shops:[{id:'example-wood',owner:'preview-owner',owner_name:'Oakbound',items:[]},{id:'qa',owner:'preview-shopper',items:[]},{id:'real-draft',owner:'preview-import-rapa81',owner_name:'Rapa81',draft:true,items:[],coowners:[]},{id:'real-shop',owner:'439974580665188363',owner_name:'Chrisable',items:[],coowners:[{id:'preview-owner',name:'Oakbound'}]}],requests:[{shop_id:'example-wood',requester:'439974580665188363'},{shop_id:'real-shop',requester:'preview-other'},{shop_id:'real-shop',requester:'439974580665188363'}],updates:[{shop_id:'example-wood',id:'seed-update'},{shop_id:'real-shop',id:'real-update'}],prefs:{'preview-shopper':true,'439974580665188363':true},wanted:[{id:'demo-wanted-dye',requester:'preview-builder'},{id:'real-wanted',requester:'439974580665188363',offers:[{account_id:'preview-owner'},{account_id:'617270029892845568'}]}],shoppingRules:{body:'Actual rules',author_name:'spookip'},shoppingAnnouncements:[{id:'example-council-update'},{id:'real-announcement',author_name:'spookip'}]};
+const cleanData=clean.cleanPreviewData(oldData);
+assert.deepEqual(cleanData.shops.map(s=>s.id),['real-draft','real-shop']);assert.equal(cleanData.shops[1].coowners.length,0);assert.equal(cleanData.requests.length,1);assert.equal(cleanData.updates.length,1);assert.equal(cleanData.wanted.length,1);assert.equal(cleanData.wanted[0].offers.length,1);assert.deepEqual(cleanData.prefs,{'439974580665188363':true});assert.equal(cleanData.shoppingRules.body,'Actual rules');assert.equal(cleanData.shoppingAnnouncements.length,1);
+assert.equal(clean.cleanPreviewData({...clean.seed(),shoppingRules:{body:'These are example rules for the preview. The Shopping Council can add the actual Shopping District rules here.'}}).shoppingRules.body,'');
+const playerLabel=Function('node','window',source.slice(source.indexOf('function playerLabel('),source.indexOf('function ownersLabel('))+';return playerLabel')(node,{jmcSkin:(img,name,size)=>{img.actualName=name;img.actualSize=size}});
+assert.equal(playerLabel('Rapa81','preview-import-rapa81').children[0].actualName,'Rapa81');
+assert.equal(playerLabel('Chrisable','439974580665188363').children[0].actualSize,20);
+assert.equal(playerLabel('Unknown Player','N/A').children[0].actualName,undefined);
+assert.ok(!source.includes('QA_ROLE'));
+console.log('Clean launch, legacy test data cleanup, preservation of real drafts and records, shared player head renderer: passed');

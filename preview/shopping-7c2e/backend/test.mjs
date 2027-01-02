@@ -214,22 +214,29 @@ try{
  const fixture=(await call('a','shop.save',{...shop,name:'Restock Alerts Fixture',items:['oak_log','spruce_log','birch_log'].map(item_id=>({...shop.items[0],item_id}))})).shops.find(x=>x.name==='Restock Alerts Fixture');
  const [firstItem,secondItem,thirdItem]=fixture.items;
  const report=async(who,item)=>(await call(who,'request.create',{shop_id:fixture.id,item_id:item.id,kind:'restock'})).requests.find(x=>x.shop_id===fixture.id&&x.item_id===item.id&&x.requester===users[who].id);
- const rb=await report('b',firstItem),rc=await report('c',firstItem);
+ const rb=await report('b',firstItem);
+ await call('c','request.create',{shop_id:fixture.id,item_id:firstItem.id,kind:'restock'},409);
+ await call('b','request.create',{shop_id:fixture.id,item_id:firstItem.id,kind:'restock'},409);
+ assert.equal(sql.prepare("SELECT count(*) n FROM requests WHERE shop_id=? AND item_id=? AND kind='restock'").get(fixture.id,firstItem.id).n,1);
+ assert.equal(sql.prepare("SELECT count(*) n FROM management_history WHERE target_id=? AND action='Out of Stock Reported'").get(fixture.id).n,1);
  assert.ok((await call('a',null)).requests.some(x=>x.id===rb.id&&x.status==='open'));
- await tick(); assert.equal(sent.length,2);assert.ok(sent.every(m=>m.recipient===A&&m.content.includes('Out of stock report')&&m.content.includes('tab=incoming')&&m.allowed_mentions.parse.length===0));
- await call('a','request.status',{id:rc.id,status:'declined'});
+ await tick(); assert.equal(sent.length,1);assert.ok(sent.every(m=>m.recipient===A&&m.content.includes('Out of stock report')&&m.content.includes('tab=incoming')&&m.allowed_mentions.parse.length===0));
  await call('a','request.status',{id:rb.id,status:'completed'});
  assert.equal((await call('b',null)).requests.find(x=>x.id===rb.id).status,'completed');
- assert.equal((await call('c',null)).requests.find(x=>x.id===rc.id).status,'declined');
- await tick(); assert.equal(sent.length,3);assert.equal(sent[2].recipient,B);assert.ok(sent[2].content.includes('has restocked')&&sent[2].content.includes('tab=requests'));
+ await tick(); assert.equal(sent.length,2);assert.equal(sent[1].recipient,B);assert.ok(sent[1].content.includes('has restocked')&&sent[1].content.includes('tab=requests'));
  await call('a','item.restock',{shop_id:fixture.id,item_id:firstItem.id});await tick();
- assert.equal(sent.length,3);assert.equal(sql.prepare("SELECT count(*) n FROM shop_updates WHERE shop_id=? AND summary=?").get(fixture.id,firstItem.name+' restocked by owner.').n,1);
+ assert.equal(sent.length,2);assert.equal(sql.prepare("SELECT count(*) n FROM shop_updates WHERE shop_id=? AND summary=?").get(fixture.id,firstItem.name+' restocked by owner.').n,1);
  const rc2=await report('c',secondItem);await call('c','preference',{target:'restock-updates',enabled:false});
  await call('a','request.status',{id:rc2.id,status:'completed'});assert.equal(sql.prepare("SELECT count(*) n FROM deliveries WHERE request_id=? AND event='restocked'").get(rc2.id).n,0);
  const rb2=await report('b',thirdItem);await call('a','request.status',{id:rb2.id,status:'completed'});
  await call('b','preference',{target:'restock-updates',enabled:false});await tick();
- assert.equal(sent.length,3);
+ assert.equal(sent.length,2);
  assert.ok((await call(null,null)).updates.some(x=>x.shop_id===fixture.id&&x.summary.includes('restocked')));
+ const next=await report('c',firstItem);await call('a','request.status',{id:next.id,status:'declined'});
+ await call('b','request.create',{shop_id:fixture.id,item_id:firstItem.id,kind:'restock'},409);
+ await call('a','item.restock',{shop_id:fixture.id,item_id:firstItem.id});
+ const again=await report('b',firstItem);assert.notEqual(again.id,rb.id);assert.equal(again.status,'open');
+ console.log('Global restock lock, one report and audit entry, dismissal keeps lock, owner restock reopens passed');
  console.log('Restock owner and customer opt-ins, dismissal, exact DM recipients, opt-out recheck, duplicate prevention and public updates passed');
 }finally{globalThis.fetch=realFetch;env.DELIVERY_ENABLED='false';}
 

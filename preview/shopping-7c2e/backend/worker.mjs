@@ -1,3 +1,4 @@
+import {marketplaceNotificationAdmin,marketplaceMessage,marketplacePreview,saveMarketplaceTemplate} from './marketplace-notification-templates.mjs';
 import {itemNameFor} from './item-catalog.mjs';
 const SITE='https://justminecraft.org',HOST='auth.justminecraft.org',PREFIX='/preview/shopping-7c2e/api/';
 import {validateCategories,validateLocation,formatLocation,shopCategories} from './shop-fields.mjs';
@@ -456,11 +457,10 @@ async function deliver(env){
    if(!await current())throw Error('No longer eligible');
    const dm=await discord(env,'/users/@me/channels',{recipient_id:j.account_id});if(dm.type!==1||!snow.test(dm.id)||dm.recipients?.length!==1||dm.recipients[0]?.id!==j.account_id)throw Error('Wrong recipient');
    if(!await current())throw Error('No longer eligible');
-   const kind=j.kind==='restock'?'Out of stock report':'Custom / bulk order request';
-   const clean=s=>String(s).replace(/[\x00-\x1f\x7f]/g,' ').replace(/[@<>*_\x60~|\\]/g,'');
-   const detail=j.event==='restocked'?clean(j.shop_name)+' has restocked '+clean(j.item_name)+'.':kind+' for '+clean(j.shop_name)+': '+clean(j.item_name)+(j.quantity?' · '+qtyLabel(j.quantity,j.quantity_unit):'')+'.';
-   const tab=j.event==='restocked'?'requests':'incoming';
-   await discord(env,'/channels/'+dm.id+'/messages',{content:'**'+(j.event==='restocked'?'JMC Restock Update':'JMC Shop Updates')+'**\n'+detail+'\nView your requests: '+SITE+'/preview/shopping-7c2e/shopping/?tab='+tab+'\nManage notifications: '+SITE+'/preview/shopping-7c2e/#notifications',allowed_mentions:{parse:[]},nonce:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(j.request_id+':'+j.account_id+':'+j.event))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,24),enforce_nonce:true});outcome='sent'
+   const category=j.event==='restocked'?'restock-completed':j.kind==='restock'?'restock-report':'order-request';
+   const content=await marketplaceMessage(env,category,{shop:j.shop_name,item:j.item_name,quantity:qtyLabel(j.quantity,j.quantity_unit)});
+   if(!await current())throw Error('No longer eligible');
+   await discord(env,'/channels/'+dm.id+'/messages',{content,allowed_mentions:{parse:[]},nonce:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(j.request_id+':'+j.account_id+':'+j.event))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,24),enforce_nonce:true});outcome='sent'
   }catch{}
   await run(env,"UPDATE deliveries SET status=?,updated=? WHERE request_id=? AND account_id=? AND event=? AND status='claimed'",outcome,now(),j.request_id,j.account_id,j.event)
  }
@@ -472,8 +472,9 @@ async function deliver(env){
    const current=()=>first(env,"SELECT 1 AS ok"+councilJoins+"WHERE d.shop_id=? AND d.status_revision=? AND d.account_id=? AND d.status='claimed' AND "+councilEligible,j.shop_id,j.status_revision,j.account_id);
    if(!await current())throw Error('No longer eligible');
    const dm=await discord(env,'/users/@me/channels',{recipient_id:j.account_id});if(dm.type!==1||!snow.test(dm.id)||dm.recipients?.length!==1||dm.recipients[0]?.id!==j.account_id||!await current())throw Error('Wrong recipient or no longer eligible');
-   const safeName=String(j.name).replace(/[\x00-\x1f\x7f]/g,' ').replace(/[@<>*_~|\x60\\]/g,'');
-   await discord(env,'/channels/'+dm.id+'/messages',{content:'**JMC Shop Updates**\nThe Shopping Council has temporarily labelled '+safeName+' as inactive. Your shop and listings are unchanged. We hope to see you return soon!\nView your shop: '+SITE+'/preview/shopping-7c2e/shopping/?tab=mine\nManage notifications: '+SITE+'/preview/shopping-7c2e/#notifications',allowed_mentions:{parse:[]},nonce:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('inactive:'+j.shop_id+':'+j.status_revision+':'+j.account_id))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,24),enforce_nonce:true});outcome='sent'
+   const content=await marketplaceMessage(env,'shop-inactive',{shop:j.name});
+   if(!await current())throw Error('No longer eligible');
+   await discord(env,'/channels/'+dm.id+'/messages',{content,allowed_mentions:{parse:[]},nonce:Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('inactive:'+j.shop_id+':'+j.status_revision+':'+j.account_id))),x=>x.toString(16).padStart(2,'0')).join('').slice(0,24),enforce_nonce:true});outcome='sent'
   }catch{}
   await run(env,"UPDATE council_deliveries SET status=?,updated=? WHERE shop_id=? AND status_revision=? AND account_id=? AND status='claimed'",outcome,now(),j.shop_id,j.status_revision,j.account_id)
  }
@@ -571,12 +572,31 @@ async function applicationsRoute(request,env,a,route,url){
  throw new Failure(404,'Not found.');
 }
 
+// Owner-only template management. This route cannot queue or send a Discord message.
+async function notificationTemplatesRoute(request,env,a){
+ requirePost(a);check(a.id===OWNER&&a.canManageOthers&&a.isStaff,'Notification management is owner-only.',403);
+ if(request.method==='GET')return json(await marketplaceNotificationAdmin(env));
+ check(request.method==='POST','Not found.',404);
+ check(request.headers.get('Origin')===SITE,'Forbidden origin.',403);
+ check(request.headers.get('Content-Type')?.split(';')[0]==='application/json','JSON required.',415);
+ check(Number(request.headers.get('Content-Length')||0)<=5000,'Request too large.',413);
+ const raw=await request.text();check(raw.length<=5000,'Request too large.',413);
+ let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}
+ check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
+ const action=option(b.action,['save','preview']),category=text(b.category,40,1),body=text(b.body,1000,1);
+ if(action==='preview'){const preview=marketplacePreview(category,body);check(preview,'Use only the displayed placeholders and keep the message within its length limit.');return json({preview,sent:false})}
+ const saved=await saveMarketplaceTemplate(env,category,body,b.revision,a.id);
+ check(saved!==null,'Use valid placeholders, message length and revision.');
+ check(saved,'Template changed. Refresh and try again.',409);
+ return json(await marketplaceNotificationAdmin(env))
+}
 export default {
  async fetch(request,env){
   try{const url=new URL(request.url);check(url.hostname===HOST&&url.pathname.startsWith(PREFIX),'Not found.',404);const route=url.pathname.slice(PREFIX.length),origin=request.headers.get('Origin');check(!origin||origin===SITE,'Forbidden origin.',403);
    if(request.method==='OPTIONS'){check(origin===SITE,'Forbidden origin.',403);return new Response(null,{status:204,headers})}
    if(request.method==='GET'&&route.startsWith('photo/'))return await getPhoto(env,await session(request,env),route.slice(6));
    if(request.method==='POST'&&route==='photo'){check(origin===SITE,'Forbidden origin.',403);return await uploadPhoto(request,env,await session(request,env))}
+   if(route==='notification-templates')return await notificationTemplatesRoute(request,env,await session(request,env));
    if(route.startsWith('applications/'))return await applicationsRoute(request,env,await session(request,env),route,url);
    if(request.method==='GET'&&route==='state')return json(await state(env,await session(request,env)));
    if(request.method==='GET'&&route==='out-of-stock')return await outOfStockPage(env,await session(request,env),url);

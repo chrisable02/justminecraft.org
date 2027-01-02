@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0020_community_applications.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0020_community_applications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0021_marketplace_notification_templates.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -667,3 +667,35 @@ await application('a','submit',{kind:'event-team',...input},429);
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n,beforeQueries);
 assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n,beforeCouncil);
 console.log('Application queues: private, independent role gates, exact actor, validation, duplicated submissions, revision locks, replies and no notifications passed');
+
+
+// Marketplace notification administration is strictly Chrisable-only.
+async function notificationTemplates(who,payload,expected=200,origin='https://justminecraft.org'){
+ const r=await worker.fetch(new Request(root+'notification-templates',{method:payload?'POST':'GET',headers:{Origin:origin,...(who?{Cookie:'jmc_session='+who}:{}),...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{})}),env);
+ const v=await r.json();assert.equal(r.status,expected,JSON.stringify(v));return v;
+}
+for(const who of [null,'b','c','admin','council','timeout'])await notificationTemplates(who,null,who?403:401);
+const defaults=await notificationTemplates('owner');
+assert.equal(defaults.templates.length,4);assert.equal(defaults.deliveryEnabled,false);assert.equal(defaults.privateTestEnabled,false);
+assert.ok(defaults.templates.every(t=>t.preview.includes('Manage notifications:')&&t.revision===0));
+const category='restock-report',body='**Please restock** {item} at {shop}.';
+const changeTemplate={action:'save',category,body,revision:0};
+for(const who of ['b','c','council','admin'])await notificationTemplates(who,changeTemplate,403);
+await notificationTemplates('owner',changeTemplate,403,'https://other.example');
+await notificationTemplates('owner',{...changeTemplate,body:'Unknown {owner}'},400);
+await notificationTemplates('owner',{...changeTemplate,body:'{item}'.repeat(100)},400);
+await notificationTemplates('owner',{...changeTemplate,body:'x'.repeat(1001)},400);
+const saved=await notificationTemplates('owner',changeTemplate);
+assert.equal(saved.templates.find(t=>t.category===category).body,body);assert.equal(saved.templates.find(t=>t.category===category).revision,1);
+await notificationTemplates('owner',changeTemplate,409);
+const probe=await notificationTemplates('owner',{action:'preview',category,body:'Sample {shop}: {item}'});
+assert.equal(probe.sent,false);assert.ok(probe.preview.includes('Sample Example Lumberyard: Oak Log'));assert.ok(probe.preview.includes('Manage notifications:'));
+assert.equal((await notificationTemplates('owner')).templates.find(t=>t.category===category).body,body);
+let actualFetch=0;const beforeFetch=globalThis.fetch;globalThis.fetch=async()=>{actualFetch++;throw Error('No Discord calls allowed')};
+try{await notificationTemplates('owner',{action:'preview',category,body:'Test {item}'});await tick();assert.equal(actualFetch,0)}finally{globalThis.fetch=beforeFetch;}
+assert.equal((await call(null,null)).templates,undefined);
+const {marketplaceMessage,marketplacePreview}=await import('./marketplace-notification-templates.mjs');
+assert.ok((await marketplaceMessage(env,category,{shop:'@everyone',item:'**Oak Log**'})).includes('Please restock** Oak Log at everyone.'));
+assert.equal(marketplacePreview('order-request','{quantity}').includes('2 stacks'),true);
+assert.equal(marketplacePreview('shop-inactive','{item}'),null);
+console.log('Marketplace templates: owner-only, draft preview, validation, revisions, safe runtime substitution and no preview Discord delivery passed');

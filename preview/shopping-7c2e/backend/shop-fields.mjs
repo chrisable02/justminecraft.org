@@ -1,4 +1,4 @@
-export const categories=['Blocks','Food & Farming','Redstone','Tools & Armor','Enchantments','Materials','Decorations','Other','Services'];
+export const categories=['Blocks','Food & Farming','Redstone','Tools & Armor','Enchantments','Materials','Decorations','Potions','Services'];
 export const dimensions=[['overworld','Overworld'],['nether','Nether'],['end','End']];
 export function validateCategories(value){
  if(!Array.isArray(value)||!value.length||value.some(c=>!categories.includes(c))||new Set(value).size!==value.length)throw Error('Choose at least one valid category, without duplicates.');
@@ -18,7 +18,7 @@ export function formatLocation(l){
  if(l.mode==='arrangement')return 'By Arrangement';
  return [l.landmark,`X: ${l.x}${l.y==null?'':', Y: '+l.y}, Z: ${l.z}`].filter(Boolean).join(' · ');
 }
-export function shopCategories(s){return Array.isArray(s?.categories)&&s.categories.length?s.categories:[s?.category].filter(c=>categories.includes(c))}
+export function shopCategories(s){return Array.isArray(s?.categories)&&s.categories.length?s.categories:[s?.category].filter(c=>categories.includes(c)||c==='Other')}
 export function legacyLocation(s){
  if(s?.location_details)return s.location_details;
  const legacy=s?.location||'';

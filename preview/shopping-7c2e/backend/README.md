@@ -32,3 +32,5 @@ Migration 0014 adds an independent reversible archive flag. Archived shops are r
 QA hardening: published listing identity changes retire the old item and cancel its outstanding requests instead of inheriting stock. Turning off a notification category cancels already queued notifications for that category. Private drafts and their photos are restricted to owners/co-owners and Council leadership; archived shops remain Council-visible. Run `node test.mjs` from backend and `node ../frontend-test.cjs` for regression checks.
 
 Migration 0015 adds custom wanted items, preserving existing wanted listings and offers. Custom items require a user-entered title and a catalog icon, with normal quantity and payment options. Duplicate custom titles share the same active and daily limits as other requests; distinct titles can use the same icon.
+
+Shop categories now include Potions in place of Other. Existing Other classifications remain readable until an owner edits the category, rather than automatically classifying unrelated shops as potion sellers. No database migration is required.

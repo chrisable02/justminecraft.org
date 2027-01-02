@@ -80,7 +80,17 @@ html{overflow-y:scroll;scrollbar-gutter:stable}body{margin:0;background:#07100d;
 #market-dialog label.category-choice input{margin:0;accent-color:#a4ed57;flex-shrink:0}
 #market-dialog label.category-choice.selected{border-color:#6a9049;background:#20351c;color:#d4f5ba}
 .shop-category-tags{display:flex;flex-wrap:wrap;gap:5px;margin:3px 0}
-.shop-category-tag{border:1px solid #3b533d;border-radius:5px;padding:3px 6px;background:#17281b;color:#b4d5a0;font-size:11px;font-weight:650}
+.shop-category-tag{border:1px solid #53616e;border-radius:5px;padding:3px 6px;background:#253039;color:#a9b5c5;font-size:11px;font-weight:650}
+.shop-category-tag[data-category="Blocks"]{color:#a9b5c5;background:#253039;border-color:#53616e}
+.shop-category-tag[data-category="Food & Farming"]{color:#92d59c;background:#1a3324;border-color:#416a4a}
+.shop-category-tag[data-category="Redstone"]{color:#f49a96;background:#3b2222;border-color:#7a4241}
+.shop-category-tag[data-category="Tools & Armor"]{color:#83d6d1;background:#193638;border-color:#3c7070}
+.shop-category-tag[data-category="Enchantments"]{color:#c8a8f4;background:#30243f;border-color:#694e87}
+.shop-category-tag[data-category="Materials"]{color:#e7c479;background:#3b3020;border-color:#756039}
+.shop-category-tag[data-category="Decorations"]{color:#f0a6ca;background:#3d2534;border-color:#794a65}
+.shop-category-tag[data-category="Potions"]{color:#ffb477;background:#3e291b;border-color:#87552f}
+.shop-category-tag[data-category="Services"]{color:#f4f6f4;background:#303432;border-color:#646d67}
+.shop-category-tag[data-category="Other"]{color:#d1b49b;background:#32281f;border-color:#69503c}
 @media(max-width:620px){#market-dialog .category-choices{grid-template-columns:repeat(2,minmax(0,1fr))}#market-dialog .coordinate-fields{gap:6px}#market-dialog .coordinate-fields input{padding:8px 6px}}
 
 #market-dialog .item-picker{margin:12px 0;min-width:0}

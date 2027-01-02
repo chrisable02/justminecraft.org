@@ -25,7 +25,7 @@ html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-g
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-world:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/s2-vortex-colonies.png.webp?v=1eefbda98d1a')}
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-news:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/community-hat-hall.webp.webp')}
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-rules:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/court-room.webp.webp?v=64b4c7c713ce')}
-html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-info:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/s2-spawn.png.webp?v=92f12afe7674')}
+html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-info:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/s3-spawn.png.webp?v=41a8886d9c3e')}
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-stats:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/smoochgang.webp.webp?v=ce6620492e11')}
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-store:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/community-hat-hall.webp.webp?v=d7abfb33221e')}
 html body main > :is(.hero,.news-hero,.info-page-hero).jmc-preview-intro.intro-staff:first-child:not(.hero:has(.hero-content)) {--intro-art:url('/assets/thumbs/shopping-council-meeting.png.webp?v=710f8759562a')}

@@ -29,3 +29,13 @@
 .jmc-staff-apply-row{display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #ffffff20;padding-top:16px;margin-top:20px}
 .jmc-staff-apply-row p{margin:0;color:#b5c6bb;font-size:14px}
 @media(max-width:600px){.jmc-application-dialog{padding:18px}.jmc-app-actions>*{flex:1}.jmc-staff-apply-row{align-items:flex-start;flex-direction:column;gap:12px}}
+
+/* Community recognition shares the applications form and separator layout. */
+.jmc-app-field input{box-sizing:border-box;width:100%;min-height:42px;padding:11px 12px;background:#0c1812;border:1px solid #ffffff30;border-radius:10px;color:#eaf4e9;font:inherit;font-weight:400}
+.jmc-app-field input:focus-visible{outline:2px solid #a4ed57;outline-offset:3px}
+.jmc-vouch-matches{display:grid;gap:6px;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.jmc-vouch-matches:empty{display:none}
+.jmc-vouch-matches .jmc-app-action{justify-content:start;text-align:left}
+.jmc-app-queue-tabs button[hidden]{display:none}
+html body.jmc-home-preview #community .jmc-staff-apply-row{flex:0 1 auto;min-width:0;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+@media(max-width:760px){html body.jmc-home-preview #community .jmc-staff-apply-row{justify-content:start;align-items:start}}

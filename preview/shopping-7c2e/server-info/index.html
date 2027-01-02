@@ -24,9 +24,9 @@ html body.jmc-info-preview #info>.container{display:grid;grid-template-columns:m
 html body.jmc-info-preview #info .info-jump{position:sticky;top:100px;display:block;border-right:1px solid var(--preview-divider);padding:7px 20px 12px 0;margin:0;min-width:0}
 html body.jmc-info-preview #info .info-jump h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#b0c1b5;margin:0 0 12px}
 html body.jmc-info-preview #info .info-jump-links{display:grid;gap:3px;counter-reset:info-section}
-html body.jmc-info-preview #info .info-jump a{counter-increment:info-section;display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:8px;text-decoration:none;padding:10px 8px;border:0;border-radius:8px;font-size:14px;font-weight:650;line-height:1.45;color:#b7c6bc}
+html body.jmc-info-preview #info .info-jump a{counter-increment:info-section;display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:8px;text-decoration:none;padding:10px 8px;border:0;border-radius:8px;font-size:14px;font-weight:650;line-height:1.45;color:#b7c6bc;background:transparent!important}
 html body.jmc-info-preview #info .info-jump a::before{content:counter(info-section,decimal-leading-zero);font-variant-numeric:tabular-nums;font-size:11px;color:#9daaa1;margin-top:3px}
-html body.jmc-info-preview #info .info-jump a:hover,html body.jmc-info-preview #info .info-jump a:focus-visible{background:#8bea3510;color:#c4ff70}
+html body.jmc-info-preview #info .info-jump a:hover,html body.jmc-info-preview #info .info-jump a:focus-visible{background:#8bea3510!important;color:#c4ff70}
 html body.jmc-info-preview #info .info-reference{min-width:0}
 html body.jmc-info-preview #info .jmc-info-group,html body.jmc-info-preview #info .jmc-gameplay{scroll-margin-top:94px;margin-top:34px;padding-top:24px;border-top:1px solid var(--preview-divider)}
 html body.jmc-info-preview #info .jmc-info-group.info-first{margin-top:0;padding-top:0;border-top:0}

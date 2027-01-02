@@ -404,3 +404,10 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 .history-value p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .history-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
 @media(max-width:560px){.history-summary{padding:12px;flex-wrap:wrap;gap:8px}.history-actor{width:100%;justify-items:start;text-align:left;padding-left:18px}.history-comparison{grid-template-columns:1fr}.history-changes{padding:0 12px 12px}}
+
+.stock-review-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(115px,auto) auto;gap:12px;align-items:center;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025)}
+.stock-review-info,.stock-review-age{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.stock-review-info strong{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.stock-review-info>.muted{display:flex;align-items:center;flex-wrap:wrap;gap:2px}
+.stock-review-overdue{color:#f1b971;font-weight:700}
+@media(max-width:560px){.stock-review-row{grid-template-columns:auto minmax(0,1fr);gap:8px}.stock-review-age{grid-column:2}.stock-review-row>.market-button{grid-column:2;justify-self:start}}

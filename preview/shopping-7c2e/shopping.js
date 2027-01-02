@@ -237,6 +237,7 @@ function render(){
   if(tab==='browse'&&!search.trim()&&category==='All'){content.append(councilSummary(),highlights());}
   if(tab==='manage'){
    content.append(councilPanel());
+   content.append(add(node('div','section-head'),node('h2','','Out of Stock'),btn('View Out of Stock',()=>showStockReview(),'market-button')));
    content.append(add(node('div','section-head'),node('h2','','Management History'),btn('View History',()=>showManagementHistory(),'market-button')));
   }
   content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s'),tab==='manage'&&account?.canManageOthers?btn('List for a Player',()=>chooseOwner(),'market-button primary'):null));
@@ -335,6 +336,35 @@ function councilPanel(){
  wrap.append(posts);return wrap;
 }
 
+function stockReviewRow(entry){
+ const status=entry.days===null?'Report Date Unknown':entry.days>=30?'Review Needed':entry.days===0?'Reported Today':entry.days+' Day'+(entry.days===1?'':'s')+' Out of Stock';
+ const info=add(node('div','stock-review-info'),add(node('strong','',entry.item_name),entry.inactive?node('span','badge inactive','Inactive Shop'):null),add(node('span','muted'),node('span','',entry.shop_name+' · '),playerLabel(entry.owner_name)));
+ const date=entry.out_since===null?'':new Date(entry.out_since).toLocaleDateString();
+ const age=add(node('div','stock-review-age'),node('span',entry.days>=30?'stock-review-overdue':'muted',status),date?node('small','muted',date):null);
+ return add(node('article','stock-review-row'),itemIcon({icon_id:entry.icon_id,item_id:entry.minecraft_id}),info,age,btn('View Shop',()=>showShop(entry.shop_id),'market-button'));
+}
+async function showStockReview(){
+ if(!account?.canManage)return;
+ open('Out of Stock');
+ const summary=node('p','muted','Loading current reports…'),list=node('div','history-list'),feedback=node('p','muted'),more=btn('Load More',()=>loadPage(),'market-button');
+ more.hidden=true;body.append(summary,node('p','muted','Items out of stock for 30 days or longer are highlighted for Council review. No shops are automatically marked inactive.'),list,add(node('div','history-actions'),feedback,more));
+ let offset=0,loading=false;
+ async function loadPage(){
+  if(loading||!dialog.open||!list.isConnected||!account?.canManage)return;loading=true;more.disabled=true;
+  try{
+   if(!live)throw Error('Stock review is available on the shared Marketplace.');
+   const r=await fetch(api+'out-of-stock?offset='+offset,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(r.status===404)throw Error('Stock review will be available after the Marketplace backend is updated.');
+   if(!r.ok)throw Error('Could not load stock reports. Please try again.');
+   const data=await r.json();if(!list.isConnected||!dialog.open||!account?.canManage)return;
+   summary.textContent=data.total+' Out of Stock · '+data.overdue+' Need Review (30+ Days)';
+   for(const entry of data.entries)list.append(stockReviewRow(entry));
+   offset+=data.entries.length;feedback.textContent=offset?'':'No items are currently reported out of stock.';more.hidden=!data.more;more.textContent='Load More';
+  }catch(e){if(!list.isConnected)return;summary.textContent='';feedback.textContent=e.message;more.hidden=false;more.textContent='Retry'}
+  finally{loading=false;more.disabled=false}
+ }
+ await loadPage();
+}
 function historyValue(value){
  if(value===null||value===undefined)return '—';
  if(typeof value==='boolean')return value?'Yes':'No';

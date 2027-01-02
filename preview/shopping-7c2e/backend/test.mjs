@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -484,3 +484,24 @@ assert.equal((await call(null,null)).history,undefined);
 console.log('Management history: real actor, before/after, rejected stale edits, deleted shops, permissions, private drafts and pagination passed');
 
 globalThis.fetch=realFetch;
+
+async function stockReview(who,expected=200){
+ const r=await worker.fetch(new Request(root+'out-of-stock',{headers:who?{Cookie:'jmc_session='+who}:{}}),env);
+ const data=await r.json();assert.equal(r.status,expected,JSON.stringify(data));return data;
+}
+for(const who of [null,'a','b','c','timeout','councilNoWhitelist','councilTimeout'])await stockReview(who,who?403:401);
+const reviewShop=(await call('a','shop.save',{...shop,name:'Review Stock Fixture'})).shops.find(s=>s.name==='Review Stock Fixture');
+const reviewItem=reviewShop.items[0];
+await call('b','request.create',{shop_id:reviewShop.id,item_id:reviewItem.id,kind:'restock'});
+let review=(await stockReview('council')).entries.find(x=>x.item_id===reviewItem.id);assert.equal(review.days,0);assert.equal(review.shop_name,'Review Stock Fixture');
+sql.prepare('UPDATE items SET out_since=? WHERE id=?').run(Date.now()-30*86400000-1000,reviewItem.id);
+review=(await stockReview('council')).entries.find(x=>x.item_id===reviewItem.id);assert.equal(review.days,30);assert.ok((await stockReview('council')).overdue>=1);
+const latest=(await call('a',null)).shops.find(s=>s.id===reviewShop.id);
+await call('a','shop.save',{...shop,id:reviewShop.id,revision:latest.revision,items:latest.items.map(i=>({...i,price:2}))});
+assert.equal((await stockReview('council')).entries.find(x=>x.item_id===reviewItem.id).days,30);
+await call('a','item.restock',{shop_id:reviewShop.id,item_id:reviewItem.id});assert.ok(!(await stockReview('council')).entries.some(x=>x.item_id===reviewItem.id));
+await call('c','request.create',{shop_id:reviewShop.id,item_id:reviewItem.id,kind:'restock'});
+assert.equal((await stockReview('council')).entries.find(x=>x.item_id===reviewItem.id).days,0);
+await call('council','council.shop.archive',{shop_id:reviewShop.id,archived:true,revision:0});
+assert.ok(!(await stockReview('council')).entries.some(x=>x.item_id===reviewItem.id));
+console.log('Council stock review: 30-day flag, age preserved by edits, new cycle, archive exclusion and server-side permissions passed');

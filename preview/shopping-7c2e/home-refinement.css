@@ -1,0 +1,108 @@
+/* Homepage-only visual refinement. The underlying account, player, event and gallery behavior is unchanged. */
+html body.jmc-home-preview main>.section {padding-block:52px}
+html body.jmc-home-preview main>.section h2,
+html body.jmc-home-preview #community h2 {font-size:clamp(29px,3vw,41px);line-height:1.14;margin-block:5px 10px}
+html body.jmc-home-preview main>.section .section-lead,
+html body.jmc-home-preview #community .section-lead {font-size:15px;line-height:1.6;margin:0;max-width:64ch}
+html body.jmc-home-preview .about-head,
+html body.jmc-home-preview .gallery-head,
+html body.jmc-home-preview .home-community-intro {display:flex;align-items:end;justify-content:space-between;gap:18px 36px;margin-bottom:24px}
+html body.jmc-home-preview #about .features {grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px}
+html body.jmc-home-preview #about .feature {padding:16px 0;min-height:0;gap:0 12px;grid-template-columns:40px minmax(0,1fr)}
+html body.jmc-home-preview #about .feature h3 {font-size:17px;line-height:1.3;margin-bottom:5px}
+html body.jmc-home-preview #about .feature p {line-height:1.55;font-size:14px}
+
+/* Keep the existing cinematic branding and stable loading slots, without excess gaps. */
+html body.jmc-home-preview .hero .hero-content {padding-block:26px 12px}
+html body.jmc-home-preview #roadPreview {margin-block:14px 8px}
+html body.jmc-home-preview #roadPreview h2 {margin-bottom:10px}
+html body.jmc-home-preview #roadPreview .road-vote-slot {height:54px}
+html body.jmc-home-preview #roadPreview #testVoteLink {margin:0 auto!important}
+html body.jmc-home-preview .hero .hero-content>p {margin:8px auto 0;line-height:1.55}
+html body.jmc-home-preview .hero .hero-content>.actions {margin-top:15px}
+html body.jmc-home-preview .hero .online-players-section {padding:11px 0 13px}
+html body.jmc-home-preview .hero .online-players-section>.container {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+html body.jmc-home-preview .hero .online-players-head {grid-column:1;grid-row:1;justify-content:start}
+html body.jmc-home-preview .hero .player-updated {grid-column:2;grid-row:1;justify-self:end;margin:0;min-height:15px}
+html body.jmc-home-preview .hero .player-head-grid {grid-column:1/-1;grid-row:2}
+html body.jmc-home-preview .status-inner {display:grid;grid-template-columns:minmax(150px,1.25fr) repeat(5,minmax(0,1fr)) auto;gap:12px 15px;min-height:0;padding-block:14px}
+html body.jmc-home-preview .status-inner .stat-pill {min-width:0}
+html body.jmc-home-preview .status-inner .stat-pill strong,html body.jmc-home-preview .status-inner .live-status strong {font-size:14px}
+html body.jmc-home-preview .status-inner .stat-pill span,html body.jmc-home-preview .status-inner .live-status small {margin-top:2px}
+html body.jmc-home-preview .status-inner .mini-copy {justify-self:end}
+
+/* Photographs remain the focal point of the scrapbook. Keep all four tiles and the lightbox. */
+html body.jmc-home-preview #featuredGallery {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:auto;gap:12px}
+html body.jmc-home-preview #featuredGallery .card {grid-column:auto!important;aspect-ratio:16/11!important}
+html body.jmc-home-preview .home-gallery-link {flex:none;align-self:end}
+html body.jmc-home-preview #world .gallery-head {margin-bottom:18px}
+html body.jmc-home-preview #homeCommunityEvents:not([hidden]) {padding-block:28px 24px}
+html body.jmc-home-preview #homeCommunityEvents .news-toolbar {margin-bottom:12px}
+
+/* One clear support section: monthly voters and three practical ways to help. */
+html body.jmc-home-preview #support.info-card {display:grid;grid-template-columns:minmax(240px,.85fr) minmax(0,1.6fr);gap:0 30px;margin-top:20px!important;padding:0}
+html body.jmc-home-preview #support .monthly-voters {margin:0;padding:14px 0;border-top:1px solid var(--preview-divider);border-bottom:0;min-width:0}
+html body.jmc-home-preview #support .monthly-voters-head {display:flex;align-items:start;flex-direction:column;gap:4px;margin-bottom:10px}
+html body.jmc-home-preview #support .voter-podium {display:grid;grid-template-columns:1fr;gap:0;max-height:260px;overscroll-behavior:contain}
+html body.jmc-home-preview #support .voter-rank {padding-block:7px;min-width:0}
+html body.jmc-home-preview #support .support-actions {display:flex;flex-direction:column;gap:0;margin:0;min-width:0}
+html body.jmc-home-preview #support .support-group {min-width:0;padding:12px 0}
+html body.jmc-home-preview #support .support-group p {min-height:0;margin:5px 0 9px;font-size:13px;line-height:1.45}
+html body.jmc-home-preview #support .support-group-title {font-size:15px}
+html body.jmc-home-preview #support .support-group .info-links {gap:7px;flex-wrap:wrap}
+html body.jmc-home-preview #support .support-group .info-links a {font-size:12px}
+html body.jmc-home-preview #support .booster-tag-preview {float:right;margin:0 0 5px 8px}
+
+/* A real community directory instead of eight equally tall, mostly empty cards. */
+html body.jmc-home-preview #community {padding-block:52px}
+html body.jmc-home-preview #community>.section:first-child {padding-bottom:12px}
+html body.jmc-home-preview #community>.section:last-child {padding-top:28px}
+html body.jmc-home-preview #community .home-community-intro {margin-bottom:0}
+html body.jmc-home-preview #community .jmc-staff-apply-row {border:0;background:none;padding:0;margin:0;flex:none}
+html body.jmc-home-preview #community .grid {grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+html body.jmc-home-preview #community .community-role-card {display:grid;grid-template-columns:184px minmax(0,1fr);gap:14px;align-items:start;min-width:0;min-height:0;border:0;border-top:1px solid var(--preview-divider);border-radius:0;background:transparent;box-shadow:none;padding:11px 0}
+html body.jmc-home-preview #community .community-role-card .role-title {justify-self:start;margin:3px 0 0;padding:5px 8px;font-size:13px;line-height:1.25;letter-spacing:.015em;text-transform:none;border-radius:6px}
+html body.jmc-home-preview #community .community-role-card .community-people {display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px 12px;min-height:0;grid-auto-rows:auto;align-content:start}
+html body.jmc-home-preview #community .community-person {display:flex;align-items:center;gap:9px;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none;padding:0;font-size:13px;line-height:1.25}
+html body.jmc-home-preview #community .community-person img {width:36px;height:36px;flex:0 0 36px;object-fit:cover}
+html body.jmc-home-preview #community .community-person span {white-space:normal;overflow-wrap:anywhere}
+html body.jmc-home-preview #community .community-figures {display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px 14px;margin-top:14px}
+html body.jmc-home-preview #community .community-figures .community-person {padding:5px 0}
+
+/* End with an actual joining action; maintain the existing copy-IP control. */
+html body.jmc-home-preview #join .steps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 24px;margin-top:22px!important}
+html body.jmc-home-preview #join .step {padding:13px 0 7px;min-height:0}
+html body.jmc-home-preview #join .step h3 {margin:10px 0 5px;font-size:17px}
+html body.jmc-home-preview #join .step p {margin:0;font-size:14px;line-height:1.55}
+html body.jmc-home-preview #join .step-num {font-size:22px}
+html body.jmc-home-preview #join .home-join-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+html body.jmc-home-preview #join .home-join-actions .ip {margin:0;min-width:0;max-width:100%;padding:7px 9px 7px 14px}
+html body.jmc-home-preview #join .ip code {font-size:13px;overflow-wrap:anywhere}
+@media(max-width:1050px){
+ html body.jmc-home-preview .status-inner{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html body.jmc-home-preview .status-inner .mini-copy{justify-self:start}
+ html body.jmc-home-preview #featuredGallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ html body.jmc-home-preview main>.section,html body.jmc-home-preview #community{padding-block:32px}
+ html body.jmc-home-preview .about-head,html body.jmc-home-preview .gallery-head,html body.jmc-home-preview .home-community-intro{align-items:start;flex-direction:column;gap:10px;margin-bottom:16px}
+ html body.jmc-home-preview .home-gallery-link{align-self:start}
+ html body.jmc-home-preview #about .features{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+ html body.jmc-home-preview #support.info-card{grid-template-columns:1fr;row-gap:16px}
+ html body.jmc-home-preview #support .voter-podium{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+ html body.jmc-home-preview #community .community-role-card{grid-template-columns:1fr;gap:10px;padding-block:12px}
+ html body.jmc-home-preview #community .community-role-card .community-people,html body.jmc-home-preview #community .community-figures{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}
+ html body.jmc-home-preview #join .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+}
+@media(max-width:560px){
+ html body.jmc-home-preview .hero .online-players-section>.container{display:flex;flex-direction:column;gap:8px}
+ html body.jmc-home-preview .hero .online-players-head{justify-content:center}
+ html body.jmc-home-preview .status-inner{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}
+ html body.jmc-home-preview #about .features{grid-template-columns:1fr}
+ html body.jmc-home-preview #featuredGallery{gap:8px}
+ html body.jmc-home-preview #featuredGallery .card{aspect-ratio:16/13!important}
+ html body.jmc-home-preview #support .voter-podium {grid-template-columns:1fr}
+ html body.jmc-home-preview #join .home-join-actions{align-items:stretch;flex-direction:column}
+ html body.jmc-home-preview #join .home-join-actions .ip {justify-content:space-between;flex-wrap:wrap}
+}
+@media(max-width:370px){html body.jmc-home-preview #featuredGallery{grid-template-columns:1fr}}

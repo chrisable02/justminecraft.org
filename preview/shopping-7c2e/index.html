@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="/preview/shopping-7c2e/visual-preview-guard.js?v=1"></script>
+<head><script src="/preview/shopping-7c2e/visual-preview-guard.js?v=2"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>JustMineCraft</title>
@@ -530,5 +530,5 @@ previewEvents();window.addEventListener('pageshow',previewEvents);document.addEv
  rollover.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 })();
 </script><script src="/assets/jmc-community-live.js?v=1b89a0a6bc5e"></script><script defer src="/assets/jmc-mascot-loader.js?v=aa1d2077ad57"></script><script defer src="/assets/jmc-votes.js?v=cb24f485e543"></script><script id="jmc-support-anchor-fix">
-(()=>{let timers=[];const cancel=()=>{timers.forEach(clearTimeout);timers=[]};const align=()=>{if(location.hash!=='#support')return;const heading=document.querySelector('#info .kicker'),nav=document.querySelector('header.nav');if(!heading)return;const top=heading.getBoundingClientRect().top+window.scrollY-(nav?nav.getBoundingClientRect().height:0)-24;window.scrollTo({top:Math.max(0,top),behavior:'instant'})};const schedule=()=>{cancel();if(location.hash!=='#support')return;align();timers=[150,500,1200,2500].map(ms=>setTimeout(align,ms))};window.addEventListener('hashchange',schedule);window.addEventListener('load',schedule,{once:true});for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,cancel,{passive:true});if(document.readyState==='complete')schedule();})();
+(()=>{let timers=[];const cancel=()=>{timers.forEach(clearTimeout);timers=[]};const align=()=>{if(location.hash!=='#support')return;const heading=document.querySelector('#info .kicker'),nav=document.querySelector('header.nav');if(!heading)return;const top=heading.getBoundingClientRect().top+window.scrollY-(nav?nav.getBoundingClientRect().height:0)-24;window.scrollTo({top:Math.max(0,top),behavior:'instant'})};const schedule=()=>{cancel();if(location.hash!=='#support')return;align();timers=[150,500,1200,2500].map(ms=>setTimeout(align,ms))};window.addEventListener('hashchange',schedule);window.addEventListener('load',()=>{if(!window.jmcPreviewReload)schedule()},{once:true});for(const event of ['wheel','touchstart','pointerdown','keydown'])window.addEventListener(event,cancel,{passive:true});if(document.readyState==='complete'&&!window.jmcPreviewReload)schedule();})();
 </script><script defer src="/assets/jmc-copy.js?v=69f198c73aa1"></script><script src="/preview/shopping-7c2e/preview-nav.js"></script></body></html>

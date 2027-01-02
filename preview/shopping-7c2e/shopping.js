@@ -52,14 +52,14 @@ function add(p,...cs){p.append(...cs.filter(Boolean));return p}
 function btn(text,fn,cls='market-button'){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b}
 function badge(s,type='item'){const labels=type==='service'?{in:'Available',low:'Limited Availability',out:'Unavailable',unknown:'Ask Owner'}:stockLabels;if(type!=='service'&&s==='unknown')return null;return node('span','badge '+(s==='low'?'low':s==='out'?'out':''),labels[s]||labels.unknown)}
 const paymentText=(amount,currency='diamond')=>currency==='diamond'?amount+' Diamond'+(amount===1?'':'s'):amount+' × '+(itemNameFor(currency)||'Diamond');
-function price(i){if(i.type==='service'&&i.unit==='Quote')return 'Request Quote';return (i.price===0?'Free':paymentText(i.price,i.currency_id))+(i.type==='service'?(i.unit&&i.unit!=='Fixed Price'?' '+i.unit:''):' / '+quantityLabel(i.quantity,unitFor(i)))}
+function price(i){if(i.type==='service'&&i.unit==='Quote')return 'Request Quote';return (i.price===0?'Free':paymentText(i.price,i.currency_id))+(i.type==='service'?(i.unit&&i.unit!=='Fixed Price'?' '+i.unit.replace(/\b\w/g,c=>c.toUpperCase()):''):' / '+quantityLabel(i.quantity,unitFor(i)))}
 function primaryOwner(s){return !!account?.canPost&&!!s&&s.owner===account.id}
 function owner(s){return !!account?.canPost&&!!s&&(primaryOwner(s)||(s.coowners||[]).some(x=>x.id===account.id))}
 function ownerNames(s){return [s.owner_name,...(s.coowners||[]).map(x=>x.name)].join(', ')}
 function playerLabel(name,id){const label=node('span','market-player'),im=node('img','market-player-head');im.alt='';im.width=20;im.height=20;im.loading='lazy';im.referrerPolicy='no-referrer';im.src='../demo-heads/neutral.svg';label.append(im,node('span','',name||'Unknown Player'));if(/^[a-z0-9_]{1,16}$/i.test(String(name||''))){if(typeof window.jmcSkin==='function')window.jmcSkin(im,name,20,seasonMemberUUIDs.get(name.toLowerCase())||'');else{im.onerror=()=>{im.onerror=null;im.src='../demo-heads/neutral.svg'};im.src='https://crafthead.net/helm/'+encodeURIComponent(name)+'/64'}}return label}
 function ownersLabel(s){return add(node('span','shop-meta market-owners'),playerLabel(s.owner_name,s.owner),...(s.coowners||[]).map(c=>playerLabel(c.name,c.id)))}
 
-function canAct(){if(account?.canPost)return true;message(account?'An active Whitelisted account is required.':'Log in with a whitelisted JMC account.',true);return false}
+function canAct(){if(account?.canPost)return true;message(account?'Only active whitelisted JMC players can do this.':'Log in with your whitelisted JMC account.',true);return false}
 function message(s,error=false){status.textContent=s;status.className=error?'error':'market-status-sr'}
 function save(){try{localStorage.setItem(key,JSON.stringify(local))}catch{message('Browser storage is unavailable. Changes will last until you close this page.',true)}}
 const shoppingAccount=a=>{if(!a)return null;const manage=!!a.canPost&&!!a.canManage&&(!a.isStaff||window.jmcStaffView===true);return {...a,canManage:manage,canManageOthers:manage&&!!a.canManageOthers}};
@@ -208,21 +208,21 @@ function itemName(i){return add(node('span','item-name'),itemIcon(i),node('span'
 const normalized=s=>String(s||'').toLowerCase().replace(/[_-]/g,' ').trim();
 function matches(s){const words=normalized(search).split(/\s+/).filter(Boolean);const match=i=>words.every(w=>normalized(i.name+' '+i.item_id+' '+(i.type==='service'?'service':'')+' '+(i.unit||'')).includes(w));const shopMatch=words.every(w=>normalized(s.name+' '+ownerNames(s)+' '+s.description+' '+shopCategories(s).join(' ')).includes(w));return {ok:!words.length||shopMatch||s.items.some(match),items:words.length&&!shopMatch?s.items.filter(match):s.items}}
 function categoryButtons(){const box=$('#categories');box.replaceChildren(...categories.map(c=>{const b=btn(c,()=>{category=c;tab='browse';render()},c===category?'active':'');b.setAttribute('aria-pressed',String(c===category));return b}))}
-function section(title,sub,action){return add(node('div','section-head'),node('h2','',title),action||node('small','',sub))}
+function section(title,sub,action){return add(node('div','section-head'),node('h2','',title),action||(sub?node('small','',sub):null))}
 function empty(title,desc,action){return add(node('div','empty-market'),node('h3','',title),node('p','',desc),action)}
 function stockChanges(before,after){const old=new Map(before.map(i=>[i.id,i]));const bits=[];for(const i of after){const prev=old.get(i.id);if(!prev)bits.push(i.name+' added');else{if(prev.price!==i.price||(prev.currency_id||'diamond')!==(i.currency_id||'diamond')||prev.quantity!==i.quantity||unitFor(prev)!==unitFor(i)||prev.unit!==i.unit)bits.push(i.name+' pricing updated');if(i.type==='service'&&prev.stock!==i.stock)bits.push(i.name+' availability updated')}}for(const i of before)if(!after.some(j=>j.id===i.id))bits.push(i.name+' removed');return bits.slice(0,3).concat(bits.length>3?[(bits.length-3)+' more changes']:[]).join(' · ')}
 function dateLabel(t){return new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'}).format(t||Date.now())}
 function fillHighlightSlots(panel,count,emptyMessage){for(let i=count;i<3;i++){const message=i===0?emptyMessage:'';const slot=node('div','highlight-row highlight-empty',message);if(!message)slot.setAttribute('aria-hidden','true');panel.append(slot)}}
-function highlights(){const wrap=node('section','market-highlights');const latest=state.shops.filter(s=>!s.draft).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,3);const newest=node('div','highlight-panel'),feed=node('div','highlight-panel');newest.append(section('New Shops','Latest 3'));for(const s of latest){const b=btn('',()=>showShop(s.id),'highlight-row');add(b,itemIcon(s.items[0]||{}),add(node('span','highlight-title'),add(node('strong','highlight-shop-name'),node('span','',s.name),s.inactive?node('span','badge inactive','Inactive'):null),add(node('small','market-highlight-meta'),ownersLabel(s),node('span','',' · '+s.items.length+' listing'+(s.items.length===1?'':'s')))),node('span','highlight-date',dateLabel(s.created)));newest.append(b)}fillHighlightSlots(newest,latest.length,'New shops will appear here.');
+function highlights(){const wrap=node('section','market-highlights');const latest=state.shops.filter(s=>!s.draft).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,3);const newest=node('div','highlight-panel'),feed=node('div','highlight-panel');newest.append(section('New Shops','Latest 3'));for(const s of latest){const b=btn('',()=>showShop(s.id),'highlight-row');add(b,itemIcon(s.items[0]||{}),add(node('span','highlight-title'),add(node('strong','highlight-shop-name'),node('span','',s.name),s.inactive?node('span','badge inactive','Inactive'):null),add(node('small','market-highlight-meta'),ownersLabel(s),node('span','',' · '+s.items.length+' Listing'+(s.items.length===1?'':'s')))),node('span','highlight-date',dateLabel(s.created)));newest.append(b)}fillHighlightSlots(newest,latest.length,'New shops will appear here.');
  feed.append(section('Shop Updates','Recent Activity'));const updates=(state.updates||[]).filter(u=>state.shops.some(s=>s.id===u.shop_id&&!s.draft&&!s.archived)).slice(0,3);for(const u of updates){const s=state.shops.find(s=>s.id===u.shop_id);if(!s)continue;const b=btn('',()=>showShop(s.id),'highlight-row');add(b,node('span','update-dot',u.kind==='new'?'+':'↻'),add(node('span','highlight-title'),node('strong','',s.name),node('small','',u.summary)),node('span','highlight-date',dateLabel(u.created)));feed.append(b)}fillHighlightSlots(feed,updates.length,'Stock and catalog changes will appear here.');return add(wrap,newest,feed)}
-function displayLocation(s){if(s.draft&&!s.location)return 'Location not set';if(s.location_details)return formatLocation(s.location_details);try{return formatLocation(validateLocation(legacyLocation(s)))}catch{return s.location}}
+function displayLocation(s){if(s.draft&&!s.location)return 'Location Not Set';if(s.location_details)return formatLocation(s.location_details);try{return formatLocation(validateLocation(legacyLocation(s)))}catch{return s.location}}
 function categoryTags(s){return add(node('div','shop-category-tags'),...shopCategories(s).map(c=>{const tag=node('span','shop-category-tag',c);tag.dataset.category=c;return tag}))}
 function card(s,items){
  const el=node('article','shop-card'),cover=node('div','cover');
  if(s.photos?.length)cover.append(photoImg(s.photos[0],'cover-photo',s.name));else for(const i of s.items.slice(0,3)){const icon=itemIcon(i);icon.classList.add('shop-icon-wrap');cover.append(icon)}
  if(s.archived)cover.append(node('span','badge shop-archived-cover','Archived'));else if(s.inactive&&!s.draft)cover.append(node('span','badge shop-inactive-cover','Inactive'));else if(s.draft)cover.append(node('span','cover-label','Draft'));
  const b=node('div','card-body');add(b,node('h3','',s.name||'Untitled Shop'),ownersLabel(s),categoryTags(s),node('p','description',s.description),node('div','shop-meta',displayLocation(s)));
- const its=node('div','shop-items');for(const i of items.slice(0,3))its.append(add(node('div','item-mini'),itemName(i),node('span','price',price(i)),badge(i.stock,i.type)));if(items.length>3)its.append(node('small','muted','+'+(items.length-3)+' more listings'));b.append(its);
+ const its=node('div','shop-items');for(const i of items.slice(0,3))its.append(add(node('div','item-mini'),itemName(i),node('span','price',price(i)),badge(i.stock,i.type)));if(items.length>3)its.append(node('small','muted','+'+(items.length-3)+' More Listings'));b.append(its);
  const actions=node('div','card-actions');if(s.draft){if(owner(s)||account?.canManageOthers)actions.append(btn('Continue Editing',()=>editShop(s.id),'market-button primary'))}else{
   el.classList.add('shop-card-clickable');
   const hit=btn('',()=>showShop(s.id,tab==='browse'?search:''),'shop-card-hit');hit.setAttribute('aria-label','Open '+(s.name||'shop'));el.append(hit);
@@ -245,18 +245,18 @@ function render(){
   let shops=state.shops.filter(s=>(!s.draft||owner(s)||account?.canManage)&&(tab!=='browse'||!s.draft)&&(tab!=='mine'||owner(s))&&(tab!=='browse'||category==='All'||shopCategories(s).includes(category)||category==='Services'&&s.items.some(i=>i.type==='service'))).map(s=>({s,...(tab!=='browse'?{ok:true,items:s.items}:matches(s))})).filter(x=>x.ok);
   const title=tab==='mine'?'My Shops':search.trim()?'Search Results':'All Shops';
   if(tab==='browse'&&!search.trim()&&category==='All'){content.append(councilSummary(),highlights());}
-  content.append(section(title,shops.length+' shop'+(shops.length===1?'':'s')));
-  if(!shops.length)content.append(empty(tab==='mine'?'You haven’t listed a shop yet':tab==='browse'&&!search.trim()&&category==='All'?'No shops listed yet':'No shops found',tab==='mine'?'List your first shop and add the items you sell.':tab==='browse'&&!search.trim()&&category==='All'?'Player-run shops will appear here once they are published.':'Try a different item, shop name or category.',tab==='mine'&&account?.canPost?btn('List a Shop',()=>editShop(), 'market-button primary'):undefined));
-  else{const draft=shops.filter(x=>x.s.draft),published=shops.filter(x=>!x.s.draft);if(draft.length){content.append(section('Drafts',draft.length+' private'));const grid=node('div','shop-grid');grid.append(...draft.map(x=>card(x.s,x.items)));content.append(grid)}if(published.length){if(draft.length)content.append(section('Published Shops',published.length+' listed'));const grid=node('div','shop-grid');grid.append(...published.map(x=>card(x.s,x.items)));content.append(grid)}}
+  content.append(section(title,shops.length+' Shop'+(shops.length===1?'':'s')));
+  if(!shops.length)content.append(empty(tab==='mine'?'No Shops Listed Yet':tab==='browse'&&!search.trim()&&category==='All'?'No Shops Listed Yet':'No Shops Found',tab==='mine'?'List your first shop and add the items you sell.':tab==='browse'&&!search.trim()&&category==='All'?'Player-run shops will appear here once they are published.':'Try a different item, shop name or category.',tab==='mine'&&account?.canPost?btn('List a Shop',()=>editShop(), 'market-button primary'):undefined));
+  else{const draft=shops.filter(x=>x.s.draft),published=shops.filter(x=>!x.s.draft);if(draft.length){content.append(section('Drafts',draft.length+' Private'));const grid=node('div','shop-grid');grid.append(...draft.map(x=>card(x.s,x.items)));content.append(grid)}if(published.length){if(draft.length)content.append(section('Published Shops',published.length+' Listed'));const grid=node('div','shop-grid');grid.append(...published.map(x=>card(x.s,x.items)));content.append(grid)}}
 
   if(tab==='browse'&&(category==='All'||category==='Services'||search.trim()))content.append(wantedSection(false));
  }else if(tab==='incoming'){
   const incoming=state.requests.filter(r=>state.shops.some(s=>s.id===r.shop_id&&owner(s)));
   const active=incoming.filter(r=>['open','accepted'].includes(r.status)),history=incoming.filter(r=>!['open','accepted'].includes(r.status)&&!(r.kind==='restock'&&r.status==='declined'));
-  content.append(section('Incoming Requests',active.length+' pending'));renderRequests(active,true);
-  if(history.length){content.append(section('Request History',history.length+' resolved'));renderRequests(history,true)}
+  content.append(section('Incoming Requests',active.length+' Pending'));renderRequests(active,true);
+  if(history.length){content.append(section('Request History',history.length+' Resolved'));renderRequests(history,true)}
  }else{
-  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false);if(account?.canPost){content.append(myEnquiries(),wantedSection(true))}
+  const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' Request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false);if(account?.canPost){content.append(myEnquiries(),wantedSection(true))}
  }
  content.append(node('p','help-note','Stock reflects customer reports and owner-confirmed restocks, not live inventory. Purchases and payments take place in-game.'));
 }
@@ -325,7 +325,7 @@ function showCouncilAnnouncements(postId){
  const selected=posts.find(p=>p.id===postId);
  if(selected){body.append(councilAnnouncementCard(selected),btn('View All Announcements',()=>showCouncilAnnouncements(),'market-button'));return}
  const list=node('div','council-posts');
- if(!posts.length)list.append(empty('No announcements yet','Updates from the Shopping Council will appear here.'));
+ if(!posts.length)list.append(empty('No Announcements Yet','Updates from the Shopping Council will appear here.'));
  else list.append(...posts.map(p=>councilAnnouncementCard(p)));
  body.append(list);
 }
@@ -333,8 +333,8 @@ function enquiryAvailable(){return live&&Array.isArray(state.enquiries)}
 function enquiryBadge(e){return node('span','badge enquiry-badge '+(e.status==='new'?'new':e.status==='in_progress'?'progress':'resolved'),enquiryStatuses[e.status]||'Unknown')}
 function enquiryTitle(e){return enquirySubjects[e.subject]||'Other'}
 function contactCouncil(){
- if(!account?.canPost){open('Contact Shopping Council');body.append(node('p','',account?'Only active Whitelisted players can contact the Shopping Council.':'Log in with your whitelisted JMC account to contact the Shopping Council.'));return}
- if(!enquiryAvailable()){open('Contact Shopping Council');body.append(node('p','muted','Council enquiries will be available once the shared Marketplace backend is updated.'));return}
+ if(!account?.canPost){open('Contact Shopping Council');body.append(node('p','',account?'Only active whitelisted players can contact the Shopping Council.':'Log in with your whitelisted JMC account to contact the Shopping Council.'));return}
+ if(!enquiryAvailable()){open('Contact Shopping Council');body.append(node('p','muted','Council messages are temporarily unavailable. Please try again later.'));return}
  open('Contact Shopping Council',true);
  const f=node('form','enquiry-form'),[sw,subject]=field('Subject','select','',{required:true,options:[['','Choose a Subject'],...Object.entries(enquirySubjects)]}),[mw,msg]=field('Message','textarea','',{required:true,maxLength:2000,rows:7,placeholder:'Tell the Council what you need help with…'}),count=node('small','muted','0 / 2,000 Characters');
  msg.addEventListener('input',()=>{count.textContent=msg.value.length.toLocaleString()+' / 2,000 Characters'});
@@ -362,24 +362,24 @@ function showEnquiry(id,council=false){
  }
  const f=node('form','enquiry-form'),[sw,st]=field('Status','select',e.status,{options:Object.entries(enquiryStatuses)}),[rw,reply]=field('Response to Player','textarea',e.reply||'',{maxLength:2000,rows:6,placeholder:'Write your response (optional)…'});
  f.append(sw,rw,node('p','muted','The sender can read your response in My Requests. No Discord message is sent.'));
- if(e.reply_author_name)f.append(add(node('small','muted market-owners'),node('span','','Last response by'),playerLabel(e.reply_author_name)));
- formActions(f,'Save Changes',()=>mutate('enquiry.update',{id:e.id,revision:e.revision,status:st.value,reply:reply.value.trim()},'Enquiry updated.'),close);
+ if(e.reply_author_name)f.append(add(node('small','muted market-owners'),node('span','','Last Response By'),playerLabel(e.reply_author_name)));
+ formActions(f,'Save Changes',()=>mutate('enquiry.update',{id:e.id,revision:e.revision,status:st.value,reply:reply.value.trim()},'Message updated.'),close);
  body.append(f);
 }
 function myEnquiries(){
  const list=state.enquiries||[],wrap=node('section','my-enquiries');
- wrap.append(section('Council Enquiries','',btn('Contact Shopping Council',contactCouncil,'market-button')));
- if(!enquiryAvailable())wrap.append(node('p','muted','Council enquiries are not available yet.'));
- else if(!list.length)wrap.append(empty('No Council Enquiries','Messages you send to the Shopping Council will appear here.'));
+ wrap.append(section('Council Messages','',btn('Contact Shopping Council',contactCouncil,'market-button')));
+ if(!enquiryAvailable())wrap.append(node('p','muted','Council messages are temporarily unavailable. Please try again later.'));
+ else if(!list.length)wrap.append(empty('No Council Messages','Messages you send to the Shopping Council will appear here.'));
  else wrap.append(add(node('div','enquiry-list'),...list.map(e=>enquiryRow(e))));
- if(list.length>=100)wrap.append(node('p','muted','Showing your 100 most recent enquiries.'));
+ if(list.length>=100)wrap.append(node('p','muted','Showing your 100 most recent messages.'));
  return wrap;
 }
 const manageSections=[['inbox','Council Inbox'],['shops','Shops'],['stock','Stock Review'],['wanted','Wanted Listings'],['editorial','Rules & Announcements'],['history','Management History']];
 function renderManage(){
  if(!account?.canManage)return;
  const waiting=(state.councilEnquiries||[]).filter(e=>e.status!=='resolved').length;
- const heading=add(node('div','manage-heading'),add(node('div'),node('h2','','Shopping Council'),node('p','muted','Manage shops, review enquiries and maintain the Shopping District.')),btn('Refresh',()=>load().catch(e=>message(e.message,true))));
+ const heading=add(node('div','manage-heading'),add(node('div'),node('h2','','Shopping Council'),node('p','muted','Manage shops, respond to players and maintain the Shopping District.')),btn('Refresh',()=>load().catch(e=>message(e.message,true))));
  const nav=node('nav','manage-nav');nav.setAttribute('aria-label','Council management sections');
  for(const [id,label] of manageSections){
   const b=btn(label,()=>{manageView=id;render()},'manage-nav-button');b.setAttribute('aria-pressed',String(manageView===id));if(id===manageView)b.classList.add('active');if(id==='inbox'&&waiting)b.append(node('span','manage-count',waiting+(state.councilEnquiries.length>=200?'+':'')));nav.append(b)
@@ -395,14 +395,14 @@ function renderManage(){
 }
 function renderCouncilInbox(panel){
  const list=state.councilEnquiries;
- panel.append(section('Council Inbox',Array.isArray(list)?list.filter(e=>e.status!=='resolved').length+' Open':''),node('p','muted','Private messages from players, including Council applications, questions and concerns.'));
- if(!Array.isArray(list)){panel.append(empty('Inbox Not Available Yet','The Marketplace backend must be updated before messages can be received.'));return}
+ panel.append(section('Council Inbox',Array.isArray(list)?list.filter(e=>e.status!=='resolved').length+' Open':''),node('p','muted','Private messages from players, including council applications, questions and concerns.'));
+ if(!Array.isArray(list)){panel.append(empty('Inbox Unavailable','Messages are temporarily unavailable. Please try again later.'));return}
  const [fw,filter]=field('Status','select',inboxFilter,{options:[['open','Open Messages'],['new','New'],['in_progress','In Progress'],['resolved','Resolved'],['all','All Messages']]}),[sw,searchInput]=field('Search Messages','search',inboxQuery,{placeholder:'Player, subject or message'});
  const rows=node('div','enquiry-list');
  function refresh(){
   inboxFilter=filter.value;inboxQuery=searchInput.value;
   const q=normalized(inboxQuery);const filtered=list.filter(e=>(inboxFilter==='all'||(inboxFilter==='open'?e.status!=='resolved':e.status===inboxFilter))&&normalized(enquiryTitle(e)+' '+e.sender_name+' '+e.message).includes(q));
-  rows.replaceChildren(...(filtered.length?filtered.map(e=>enquiryRow(e,true)):[empty('No Matching Messages',inboxFilter==='open'?'New player enquiries will appear here.':'Try another status or search.')]));
+  rows.replaceChildren(...(filtered.length?filtered.map(e=>enquiryRow(e,true)):[empty('No Matching Messages',inboxFilter==='open'?'New player messages will appear here.':'Try another status or search.')]));
  }
  filter.onchange=searchInput.oninput=refresh;
  panel.append(add(node('div','manage-filters'),fw,sw),rows);if(list.length>=200)panel.append(node('p','muted','Showing up to 200 messages, with open messages first.'));refresh();
@@ -438,17 +438,17 @@ function councilPanel(){
  wrap.append(node('p','muted','Publish rules and announcements for players. No Discord notifications are sent.'));
  const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),btn('Edit Rules',()=>editRules(),'market-button')),councilRuleContent(rules));
  wrap.append(rulesBox);
- const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'post':'posts')));
- if(!announcements.length)posts.append(empty('No announcements yet','Updates from the Shopping Council will appear here.'));
+ const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'Post':'Posts')));
+ if(!announcements.length)posts.append(empty('No Announcements Yet','Updates from the Shopping Council will appear here.'));
  else posts.append(...announcements.map(p=>councilAnnouncementCard(p,true)));
  wrap.append(posts);return wrap;
 }
 
 function stockReviewRow(entry){
- const status=entry.days===null?'Report Date Unknown':entry.days>=30?'Review Needed':entry.days===0?'Reported Today':entry.days+' Day'+(entry.days===1?'':'s')+' Out of Stock';
+ const status=entry.days===null?'Report Date Unknown':entry.days===0?'Reported Today':entry.days+' Day'+(entry.days===1?'':'s')+' Out of Stock';
  const info=add(node('div','stock-review-info'),add(node('strong','',entry.item_name),entry.inactive?node('span','badge inactive','Inactive Shop'):null),add(node('span','muted'),node('span','',entry.shop_name+' · '),playerLabel(entry.owner_name)));
  const date=entry.out_since===null?'':new Date(entry.out_since).toLocaleDateString();
- const age=add(node('div','stock-review-age'),node('span',entry.days>=30?'stock-review-overdue':'muted',status),date?node('small','muted',date):null);
+ const age=add(node('div','stock-review-age'),node('span',entry.days>=30?'stock-review-overdue':'muted',status),entry.days>=30?node('span','badge low','Review Needed'):null,date?node('small','muted',date):null);
  return add(node('article','stock-review-row'),itemIcon({icon_id:entry.icon_id,item_id:entry.minecraft_id}),info,age,btn('View Shop',()=>showShop(entry.shop_id),'market-button'));
 }
 async function showStockReview(panel){
@@ -460,9 +460,9 @@ async function showStockReview(panel){
  async function loadPage(){
   if(loading||(!panel&&!dialog.open)||!list.isConnected||!account?.canManage)return;loading=true;more.disabled=true;
   try{
-   if(!live)throw Error('Stock review is available on the shared Marketplace.');
+   if(!live)throw Error('Stock review is temporarily unavailable.');
    const r=await fetch(api+'out-of-stock?offset='+offset,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
-   if(r.status===404)throw Error('Stock review will be available after the Marketplace backend is updated.');
+   if(r.status===404)throw Error('Stock review is temporarily unavailable. Please try again later.');
    if(!r.ok)throw Error('Could not load stock reports. Please try again.');
    const data=await r.json();if(!list.isConnected||(!panel&&!dialog.open)||!account?.canManage)return;
    summary.textContent=data.total+' Out of Stock · '+data.overdue+' Need Review (30+ Days)';
@@ -473,23 +473,26 @@ async function showStockReview(panel){
  }
  await loadPage();
 }
-function historyValue(value){
+function historyValue(value,field=''){
+ const key=field.split(' · ').at(-1);
+ const labels=key==='Status'?{...statusLabels,...enquiryStatuses,open:'Open',fulfilled:'Fulfilled'}:key==='Stock'?{in:'Restocked / Available',out:'Out of Stock / Unavailable',low:'Limited Availability',unknown:'Not Reported / Ask Owner'}:key==='Type'?{vanilla:'Item/Block',custom:'Custom Item',service:'Service'}:null;
+ if(typeof value==='string'&&labels&&Object.hasOwn(labels,value))return labels[value];
  if(value===null||value===undefined)return '—';
  if(typeof value==='boolean')return value?'Yes':'No';
- if(Array.isArray(value))return value.length?value.map(historyValue).join(', '):'None';
- if(typeof value==='object')return Object.entries(value).filter(([,v])=>v!==null&&v!=='').map(([k,v])=>k+': '+historyValue(v)).join(' · ');
+ if(Array.isArray(value))return value.length?value.map(v=>historyValue(v,field)).join(', '):'None';
+ if(typeof value==='object')return Object.entries(value).filter(([,v])=>v!==null&&v!=='').map(([k,v])=>k+': '+historyValue(v,k)).join(' · ');
  return String(value);
 }
 function historyRow(entry){
  const details=node('details','history-entry'),summary=node('summary','history-summary');
- const heading=add(node('span','history-heading'),node('strong','',entry.action),node('span','muted',entry.target_name||'Untitled Shop'));
+ const heading=add(node('span','history-heading'),node('strong','',String(entry.action||'Change').replace('Council Enquiry','Council Message')),node('span','muted',entry.target_name||'Untitled Shop'));
  const actor=add(node('span','history-actor'),playerLabel(entry.actor_name,entry.actor_id),node('small','muted',new Date(entry.created).toLocaleString()));
  summary.append(heading,actor);
  const changes=node('div','history-changes');
  if(!entry.changes?.length)changes.append(node('p','muted','No field changes.'));
  for(const c of entry.changes||[]){
-  const before=add(node('div','history-value history-before'),node('small','muted','Before'),node('p','',historyValue(c.before)));
-  const after=add(node('div','history-value history-after'),node('small','muted','After'),node('p','',historyValue(c.after)));
+  const before=add(node('div','history-value history-before'),node('small','muted','Before'),node('p','',historyValue(c.before,c.field)));
+  const after=add(node('div','history-value history-after'),node('small','muted','After'),node('p','',historyValue(c.after,c.field)));
   changes.append(add(node('div','history-change'),node('strong','',c.field),add(node('div','history-comparison'),before,after)));
  }
  return add(details,summary,changes);
@@ -507,9 +510,9 @@ async function showManagementHistory(shopId,shopName,panel){
   loading=true;more.disabled=true;
   try{
    const query=new URLSearchParams();if(shopId)query.set('shop',shopId);if(cursor){query.set('before',String(cursor.created));query.set('cursor',cursor.id)}
-   if(!live)throw Error('History is available on the shared Marketplace.');
+   if(!live)throw Error('Management history is temporarily unavailable.');
    const r=await fetch(api+'history?'+query,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});
-   if(r.status===404)throw Error('History will be available after the Marketplace backend is updated.');
+   if(r.status===404)throw Error('Management history is temporarily unavailable. Please try again later.');
    if(!r.ok)throw Error('Could not load history. Please try again.');
    const data=await r.json();if(!list.isConnected||(!panel&&!dialog.open)||!account?.canManage)return;
    for(const entry of data.entries)list.append(historyRow(entry));
@@ -526,7 +529,7 @@ function editRules(){
  if(!account?.canManage)return;const r=state.shoppingRules||{body:'',revision:0};open('Edit Shopping Rules',true);dialog.classList.add('rules-editor-dialog');
  const f=node('form','rules-editor-form'),[w,v]=field('Shopping Rules','textarea',r.body,{maxLength:32000,rows:22,placeholder:'Paste or write the Shopping District rules'});
  const preview=node('section','rules-editor-preview'),count=node('small','muted');
- const refresh=()=>{count.textContent=v.value.length.toLocaleString()+' / 32,000 characters';preview.replaceChildren(node('h3','','Preview'),councilRulesDocument(v.value))};
+ const refresh=()=>{count.textContent=v.value.length.toLocaleString()+' / 32,000 Characters';preview.replaceChildren(node('h3','','Preview'),councilRulesDocument(v.value))};
  v.addEventListener('input',refresh);refresh();
  w.append(count);
  f.append(node('p','muted','Use **Heading** for section headings and numbered lines for rules. Existing Discord formatting is supported.'),add(node('div','rules-editor-layout'),w,preview));
@@ -536,7 +539,7 @@ function editAnnouncement(post){
  if(!account?.canManage)return;open(post?'Edit Announcement':'New Announcement',true);
  const f=node('form'),[tw,t]=field('Title','text',post?.title||'',{required:true,maxLength:120}),[bw,b]=field('Announcement','textarea',post?.body||'',{required:true,maxLength:5000,rows:8});
  f.append(node('p','muted','This announcement will be published on the Marketplace. No Discord notification is sent.'),tw,bw);
- formActions(f,post?'Save Changes':'Publish Announcement',()=>mutate('council.announcement.save',{id:post?.id,revision:post?.revision,title:t.value.trim(),body:b.value.trim()},'Shopping announcement published.'));body.append(f);
+ formActions(f,post?'Save Changes':'Publish Announcement',()=>mutate('council.announcement.save',{id:post?.id,revision:post?.revision,title:t.value.trim(),body:b.value.trim()},'Announcement saved.'));body.append(f);
 }
 function removeAnnouncement(post){
  if(!account?.canManage)return;open('Remove Announcement');body.append(node('p','','Remove “'+post.title+'” from Shopping Announcements?'));
@@ -564,7 +567,7 @@ function showWantedModeration(panel){
   details.append(node('small','muted','Expires '+dateLabel(w.expires)));
   list.append(add(node('article','wanted-row'),details,add(node('div','wanted-actions'),btn('History',()=>showManagementHistory(w.id,w.name),'market-button'),btn('Remove',()=>moderateWanted(w),'market-button danger'))));
  }
- if(!active.length)list.append(empty('No active requests','New wanted listings will appear here.'));
+ if(!active.length)list.append(empty('No Active Requests','New wanted listings will appear here.'));
  target.append(list);
 }
 function moderateWanted(w){
@@ -601,7 +604,7 @@ function wantedSection(mine){
 function wantedForm(){
  if(!canAct())return;open('Post a Request',true);const f=node('form'),suggest=node('div','wanted-suggestions');
  const [kw,k]=field('Request Type','select','item',{options:[['item','Item/Block'],['custom','Custom Item'],['service','Service']]}),[tw,t]=field('Request Name','text','',{maxLength:90,placeholder:'e.g. Swift Sneak III Book'}),picker=itemPicker('Item/Block','',recommend),icon=itemPicker('Listing Icon','paper'),[qw,q,qu]=quantityFields('Quantity'),[pw,p]=field('Total Offer','number','0',{required:true,min:0,max:100000,step:1}),payment=itemPicker('Payment Item','diamond'),[nw,n]=field('Details','textarea','',{maxLength:600,placeholder:'Any details or trade preferences'});
- function recommend(){suggest.replaceChildren();const standard=k.value==='item',term=normalized(t.value);const shops=standard?matchingShops(picker.value):state.shops.filter(s=>!s.draft&&s.items.some(i=>listingKind(i)===k.value&&i.stock!=='out'&&term.length>2&&normalized(i.name).includes(term)));if(shops.length){suggest.append(node('strong','','Try these shops first'),node('p','muted','They already offer what you need. Availability may vary.'));for(const s of shops.slice(0,5))suggest.append(btn(s.name+(s.inactive?' · Inactive':''),()=>showShop(s.id),'market-button'))}}
+ function recommend(){suggest.replaceChildren();const standard=k.value==='item',term=normalized(t.value);const shops=standard?matchingShops(picker.value):state.shops.filter(s=>!s.draft&&s.items.some(i=>listingKind(i)===k.value&&i.stock!=='out'&&term.length>2&&normalized(i.name).includes(term)));if(shops.length){suggest.append(node('strong','','Try These Shops First'),node('p','muted','They already offer what you need. Availability may vary.'));for(const s of shops.slice(0,5))suggest.append(btn(s.name+(s.inactive?' · Inactive':''),()=>showShop(s.id),'market-button'))}}
  if(search.trim()){const found=catalogEntries.find(([id,name])=>normalized(name)===normalized(search)||normalized(id)===normalized(search));if(found)picker.value=found[0]}
  function switchKind(){const service=k.value==='service',standard=k.value==='item';picker.box.hidden=!standard;icon.box.hidden=standard;tw.hidden=standard;t.disabled=standard;t.required=!standard;tw.firstChild.textContent=service?'Service Name':'Item Name';t.placeholder=service?'e.g. Custom Trees or Redstone Help':'e.g. Swift Sneak III Book';qw.hidden=service;q.disabled=qu.disabled=service;q.required=!service;n.required=service;n.placeholder=service?'Describe the work, location and any requirements':'Any details or trade preferences (optional)';recommend()}k.onchange=()=>{picker.close();icon.close();if(k.value==='service'&&(!icon.value||icon.value==='paper'))icon.value='grass_block';if(k.value==='custom'&&(!icon.value||icon.value==='grass_block'))icon.value='paper';switchKind()};t.oninput=recommend;
  add(f,node('p','muted','Requests expire after 7 days. A zero offer means the price is negotiable.'),kw,picker.box,tw,icon.box,suggest,qw,add(node('div','payment-fields'),pw,payment.box),nw);switchKind();
@@ -609,9 +612,9 @@ function wantedForm(){
  body.append(f);
 }
 function renderRequests(reqs,incoming){
- if(!reqs.length){content.append(empty('No requests yet',incoming?'Out of stock reports and order requests for your shops will appear here.':'Requests you send to shops will appear here.'));return}
+ if(!reqs.length){content.append(empty('No Requests Yet',incoming?'Out-of-stock reports and order requests for your shops will appear here.':'Requests you send to shops will appear here.'));return}
  const list=node('div','request-list');for(const r of reqs){
-  const c=node('article','request-card'),name=r.kind==='restock'?'Out of Stock Report':'Custom / Bulk Order';
+  const c=node('article','request-card'),name=r.kind==='restock'?'Out of Stock Report':'Custom/Bulk Order';
   add(c,add(node('div','row'),node('h3','',name+' · '+(r.item_name||'Custom Item')),node('span','badge '+(r.status==='declined'?'out':r.status==='open'?'low':''),(r.kind==='restock'&&r.status==='declined'?'Dismissed':r.kind==='restock'&&r.status==='completed'?'Restocked':statusLabels[r.status]||r.status))),add(node('div','shop-meta market-owners'),node('span','',r.shop_name),incoming?node('span','','· From'):null,incoming?playerLabel(r.requester_name,r.requester):null),r.quantity?node('div','description','Quantity: '+quantityLabel(r.quantity,r.quantity_unit)):null,r.offer_price?node('div','description','Offer: '+paymentText(r.offer_price,r.currency_id)):null,r.note?node('p','description',r.note):null);
   const row=node('div','row');
   if(incoming&&['open','accepted'].includes(r.status)){if(r.status==='open'&&r.kind!=='restock')row.append(btn('Accept',()=>changeStatus(r,'accepted')));row.append(btn(r.kind==='restock'?'Mark Restocked':'Mark Completed',()=>changeStatus(r,'completed'),'market-button primary'),btn(r.kind==='restock'?'Dismiss Report':'Decline',()=>changeStatus(r,'declined')))}
@@ -627,14 +630,14 @@ function showShop(id,initialSearch=''){
  const s=state.shops.find(x=>x.id===id)||(tab==='manage'&&account?.canManage?(state.archivedShops||[]).find(x=>x.id===id):null);if(!s)return;if(s.draft){editShop(id);return}viewed=id;open(s.name);dialog.classList.add('shop-detail-dialog');
  if(s.archived)body.append(add(node('div','inactive-notice archived-notice'),node('span','badge archived','Archived'),node('p','','Only the Shopping Council can view this shop. Restore it to make it available again.')));else if(s.inactive)body.append(add(node('div','inactive-notice'),node('span','badge inactive','Inactive'),node('p','','This shop may not receive stock updates or respond to requests until its owner returns.')));
  const overview=node('div','shop-detail-overview'),info=node('div','shop-detail-info');
- const facts=add(node('div','shop-detail-facts'),node('span','shop-detail-caption','Owned By'),ownersLabel(s),categoryTags(s));
+ const facts=add(node('div','shop-detail-facts'),node('span','shop-detail-caption',(s.coowners||[]).length?'Owners':'Owner'),ownersLabel(s),categoryTags(s));
  info.append(facts);
  if(s.description)info.append(node('p','description shop-detail-description',s.description));
  const location=add(node('div','shop-detail-location'),node('span','shop-detail-caption','Location'),node('div','',displayLocation(s)));
  info.append(location);
  const actions=node('div','catalog-actions');
  if((!s.archived&&owner(s))||(tab==='manage'&&account?.canManageOthers))actions.append(btn('Edit Shop',()=>editShop(id),'market-button primary'));
- else if(!s.archived&&account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom / Bulk Order',()=>orderForm(s),'market-button primary'));
+ else if(!s.archived&&account?.canPost&&(s.bulk||s.custom))actions.append(btn('Request Custom/Bulk Order',()=>orderForm(s),'market-button primary'));
  if(actions.childNodes.length)info.append(actions);
  if(s.photos?.length){const gallery=node('div','shop-detail-gallery'),stage=photoImg(s.photos[0],'shop-photo-stage',s.name+' · Photo 1 of '+s.photos.length),strip=node('div','photo-strip'),counter=node('span','shop-photo-count','1 / '+s.photos.length);
   const buttons=s.photos.map((p,k)=>{const b=btn('',()=>{stage.src=photoURL(p);stage.alt=s.name+' · Photo '+(k+1)+' of '+s.photos.length;counter.textContent=(k+1)+' / '+s.photos.length;buttons.forEach((x,j)=>x.setAttribute('aria-pressed',String(k===j)))},'photo-thumb');b.append(photoImg(p,'','Photo '+(k+1)));b.setAttribute('aria-label','View photo '+(k+1));b.setAttribute('aria-pressed',String(k===0));return b});
@@ -645,7 +648,7 @@ function showShop(id,initialSearch=''){
  overview.append(info);body.append(overview);
  const catalog=add(node('div','shop-detail-catalog'),add(node('div','shop-detail-heading'),node('h3','','Items & Services'),node('span','muted',s.items.length+' Listing'+(s.items.length===1?'':'s'))));
  body.append(catalog);
- const controls=node('div','catalog-controls'),[sw,query]=field('Search This Shop','search',(s.items.length>6&&s.items.some(i=>normalized(i.name+' '+i.item_id).includes(normalized(initialSearch)))?initialSearch:''),{placeholder:'Search items or services'}),[fw,filter]=field('Availability','select','all',{options:[['all','All Listings'],['item','Items & Blocks'],['custom','Custom Items'],['service','Services'],['in','Restocked / Available'],['out','Reported Out of Stock / Unavailable']]});if(s.items.length>6)catalog.append(add(controls,sw,fw));
+ const controls=node('div','catalog-controls'),[sw,query]=field('Search This Shop','search',(s.items.length>6&&s.items.some(i=>normalized(i.name+' '+i.item_id).includes(normalized(initialSearch)))?initialSearch:''),{placeholder:'Search items or services'}),[fw,filter]=field('Filter Listings','select','all',{options:[['all','All Listings'],['item','Items & Blocks'],['custom','Custom Items'],['service','Services'],['in','Restocked / Available'],['out','Reported Out of Stock / Unavailable']]});if(s.items.length>6)catalog.append(add(controls,sw,fw));
  const list=node('div','detail-table'),pageControls=node('div','pagination'),pageTop=node('div','pagination pagination-top');if(s.items.length>PAGE_SIZE)catalog.append(pageTop);catalog.append(list,pageControls);
  let page=0;
  function movePage(delta){page+=delta;rows();const target=pageTop.isConnected?pageTop:controls;const top=target.getBoundingClientRect().top-dialog.getBoundingClientRect().top+dialog.scrollTop-dialog.querySelector('.dialog-top').offsetHeight-18;dialog.scrollTop=Math.max(0,top);target.querySelector('button:not([disabled])')?.focus({preventScroll:true})}
@@ -653,7 +656,7 @@ function showShop(id,initialSearch=''){
   for(const i of filtered.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE)){const row=add(node('div','detail-item'),add(node('div','detail-item-info'),itemName(i),badge(i.stock,i.type)),node('span','price',price(i)));
   const existing=i.stock==='out';
   if(!s.archived&&!owner(s)&&account?.canPost&&i.type!=='service'){const b=btn(existing?'Already Reported':'Report Out of Stock',()=>restock(s,i));b.disabled=existing;row.append(b)}else if(!s.archived&&owner(s)&&i.type!=='service'&&i.stock!=='in'){row.append(btn('Mark Restocked',()=>mutate('item.restock',{shop_id:s.id,item_id:i.id},i.name+' marked restocked.',()=>showShop(id))));}list.append(row)}
-  if(!filtered.length)list.append(node('p','muted','No matching listings.'));const renderPagination=box=>{box.replaceChildren();box.hidden=pages===1;if(pages===1)return;const prev=btn('Previous',()=>movePage(-1)),next=btn('Next',()=>movePage(1)),label=node('small','muted',filtered.length+' listing'+(filtered.length===1?'':'s')+' · Page '+(page+1)+' of '+pages);label.setAttribute('role','status');prev.disabled=page===0;next.disabled=page===pages-1;box.append(prev,label,next)};if(s.items.length>6){renderPagination(pageControls);if(pageTop.isConnected)renderPagination(pageTop)}
+  if(!filtered.length)list.append(node('p','muted','No matching listings.'));const renderPagination=box=>{box.replaceChildren();box.hidden=pages===1;if(pages===1)return;const prev=btn('Previous',()=>movePage(-1)),next=btn('Next',()=>movePage(1)),label=node('small','muted',filtered.length+' Listing'+(filtered.length===1?'':'s')+' · Page '+(page+1)+' of '+pages);label.setAttribute('role','status');prev.disabled=page===0;next.disabled=page===pages-1;box.append(prev,label,next)};if(s.items.length>6){renderPagination(pageControls);if(pageTop.isConnected)renderPagination(pageTop)}
  }
  query.oninput=filter.onchange=()=>{page=0;rows()};rows();
  if(!account)catalog.append(node('p','muted shop-detail-login','Log in to request items or services.'));
@@ -664,7 +667,7 @@ function formActions(form,label,callback,back=close){const cancel=btn('Cancel',b
 async function mutate(action,data,success,after){if(busy)return;busy=true;try{await request(action,data);render();message(success);if(after)after();else close()}catch(e){message(e.message,true);if(dialog.open){const p=node('p','error',e.message);p.setAttribute('role','alert');body.prepend(p)}}finally{busy=false}}
 function restock(s,i){if(!canAct()||i.stock==='out')return;open('Report Out of Stock');body.append(node('p','','Report that '+i.name+' is out of stock. '+ownerNames(s)+' can confirm when it is restocked.'));if(s.inactive)body.append(node('p','muted','This shop is inactive, so the owner may not respond right away.'));const f=node('form');formActions(f,'Report Out of Stock',()=>mutate('request.create',{shop_id:s.id,item_id:i.id,kind:'restock',quantity:0,note:''},'Out of stock report sent.',()=>showShop(s.id)),()=>showShop(s.id));body.append(f)}
 function orderForm(s){
- if(!canAct())return;open('Request Custom / Bulk Order');body.append(node('p','','Send a request to '+ownerNames(s)+'. Arrange the details and payment in-game.'));if(s.inactive)body.append(node('p','muted','This shop is inactive, so the owner may not respond right away.'));
+ if(!canAct())return;open('Request Custom/Bulk Order');body.append(node('p','','Send a request to '+ownerNames(s)+'. Arrange the details and payment in-game.'));if(s.inactive)body.append(node('p','muted','This shop is inactive, so the owner may not respond right away.'));
  const f=node('form'),[iw,i]=field('Item or Service','select','custom',{options:[['custom','Something Else (Custom Request)'],...s.items.map(x=>[x.id,x.name])]}),[tw,t]=field('What Do You Need?','text','',{required:true,maxLength:90,placeholder:'Item, service or custom work'}),[qw,q,qu]=quantityFields('Quantity'),[pw,p]=field('Total Offer (Optional)','number','0',{min:0,max:100000,step:1}),payment=itemPicker('Payment Item','diamond'),[nw,n]=field('Order Details','textarea','',{maxLength:600,placeholder:'Special requirements, delivery, quantities or project details'});
  function change(){tw.hidden=i.value!=='custom';t.required=i.value==='custom';const selected=s.items.find(x=>x.id===i.value);q.value=selected?.type==='service'?1:(selected?.quantity||1)/(selected?unitFor(selected):1);qu.value=String(selected?.type==='service'?1:selected?unitFor(selected):1);qu.disabled=selected?.type==='service';payment.value=selected?.currency_id||'diamond'}i.onchange=change;change();
  add(f,iw,tw,qw,add(node('div','payment-fields'),pw,payment.box),node('small','muted','Leave the offer at 0 to arrange payment with the shop owner.'),nw);formActions(f,'Send Request',()=>mutate('request.create',{shop_id:s.id,kind:i.value==='custom'?'custom':'bulk',item_id:i.value==='custom'?null:i.value,item_name:i.value==='custom'?t.value:'',quantity:Number(q.value)*Number(qu.value),quantity_unit:Number(qu.value),offer_price:Number(p.value),currency_id:payment.value,note:n.value},'Order request sent.'),()=>showShop(s.id));body.append(f)
@@ -694,7 +697,7 @@ function itemPicker(title,initial,onChange){
  select.setAttribute('aria-expanded','false');panel.hidden=true;let value=itemNameFor(initial)?initial:'';
  const chosen=()=>{select.replaceChildren(...[value?itemIcon({item_id:value}):null,node('span','',itemNameFor(value)||'Choose an Item'),node('span','picker-chevron','▾')].filter(Boolean));select.setAttribute('aria-label',title+': '+(itemNameFor(value)||'Choose an Item'))};
  function close(){panel.hidden=true;select.setAttribute('aria-expanded','false')}
- function filter(){const term=normalized(q.value),words=term.split(/\s+/).filter(Boolean),found=catalogEntries.filter(([id,name])=>words.every(x=>normalized(id+' '+name).includes(x)));if(term){const rank=([id,name])=>[normalized(name),normalized(id)].includes(term)?0:normalized(name).startsWith(term)||normalized(id).startsWith(term)?1:2;found.sort((a,b)=>rank(a)-rank(b));}results.replaceChildren(...found.slice(0,40).map(([id,name])=>{const b=btn('',()=>{value=id;chosen();close();onChange?.();select.focus()},'picker-option');b.append(itemIcon({item_id:id}),node('span','',name));b.setAttribute('aria-label',name);return b}));count.textContent=found.length>40?'Showing 40 of '+found.length+' matches. Keep typing to narrow results.':found.length+' result'+(found.length===1?'':'s');if(!found.length)results.append(node('p','muted','No matching items or blocks.'))}
+ function filter(){const term=normalized(q.value),words=term.split(/\s+/).filter(Boolean),found=catalogEntries.filter(([id,name])=>words.every(x=>normalized(id+' '+name).includes(x)));if(term){const rank=([id,name])=>[normalized(name),normalized(id)].includes(term)?0:normalized(name).startsWith(term)||normalized(id).startsWith(term)?1:2;found.sort((a,b)=>rank(a)-rank(b));}results.replaceChildren(...found.slice(0,40).map(([id,name])=>{const b=btn('',()=>{value=id;chosen();close();onChange?.();select.focus()},'picker-option');b.append(itemIcon({item_id:id}),node('span','',name));b.setAttribute('aria-label',name);return b}));count.textContent=found.length>40?'Showing 40 of '+found.length+' matches. Keep typing to narrow results.':found.length+' Result'+(found.length===1?'':'s');if(!found.length)results.append(node('p','muted','No matching items or blocks.'))}
  select.onclick=()=>{if(!panel.hidden){close();return}panel.hidden=false;select.setAttribute('aria-expanded','true');q.value='';filter();q.focus()};q.oninput=filter;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const first=results.querySelector('button');first?.click()}if(e.key==='Escape'){e.stopPropagation();close();select.focus()}};add(panel,sw,count,results);add(w,caption,select,panel);chosen();
  return {box:w,get value(){return value},set value(v){value=itemNameFor(v)?v:'';chosen()},close,focus:()=>select.focus()};
 }
@@ -785,27 +788,27 @@ async function importDiscordShopDrafts(){
 function chooseOwner(shop){
  if(!account?.canManageOthers)return;
  open(shop?'Change Shop Owner':'List for a Player');
- const f=node('form'),[sw,q]=field('Find a Player','search','',{placeholder:'Search Season 7 players',autocomplete:'off',maxLength:80}),results=node('div','owner-results'),selection=node('p','owner-selection','No player selected');let chosen=null,generation=0;
+ const f=node('form'),[sw,q]=field('Find a Player','search','',{placeholder:'Search Season 7 players',autocomplete:'off',maxLength:80}),results=node('div','owner-results'),selection=node('p','owner-selection','No Player Selected');let chosen=null,generation=0;
  const submitLabel=shop?'Change Owner':'Continue';
  if(shop)f.append(node('p','','Current owner: '+shop.owner_name+'. The new owner will manage the shop. The previous owner will lose access unless added as a co-owner.'));
  f.append(sw,results,selection);
  function display(members){results.replaceChildren();for(const m of members.filter(m=>m.id!==shop?.owner)){results.append(add(btn('',()=>{chosen=m;selection.replaceChildren(node('span','','Selected: '),playerLabel(m.name,m.id));results.replaceChildren();q.value='';generation++;f.querySelector('button[type=submit]').disabled=false}),playerLabel(m.name,m.id),m.username?node('span','',' (@'+m.username+')'):null))}if(!results.children.length)results.append(node('p','muted','No matching players.'))}
- q.oninput=()=>{const g=++generation,term=q.value.trim();chosen=null;selection.textContent='No player selected';f.querySelector('button[type=submit]').disabled=true;results.replaceChildren();if(term.length<2)return;setTimeout(async()=>{if(g!==generation)return;try{const members=await findMembers(term);if(g===generation)display(members)}catch(e){if(g===generation)results.replaceChildren(node('p','error',e.message))}},350)};
+ q.oninput=()=>{const g=++generation,term=q.value.trim();chosen=null;selection.textContent='No Player Selected';f.querySelector('button[type=submit]').disabled=true;results.replaceChildren();if(term.length<2)return;setTimeout(async()=>{if(g!==generation)return;try{const members=await findMembers(term);if(g===generation)display(members)}catch(e){if(g===generation)results.replaceChildren(node('p','error',e.message))}},350)};
  formActions(f,submitLabel,()=>{if(!chosen)throw Error('Choose a player.');if(shop)return mutate('shop.transfer',{id:shop.id,revision:shop.revision,owner_id:chosen.id},'Shop owner changed.');editShop(undefined,chosen)});f.querySelector('button[type=submit]').disabled=true;body.append(f)
 }
 function shopSection(title,...children){const box=node('fieldset','shop-form-section');return add(box,node('legend','',title),...children)}
 function editShop(id,assigned=null){
  if(!canAct())return;const old=state.shops.find(s=>s.id===id)||(tab==='manage'&&account?.canManage?(state.archivedShops||[]).find(s=>s.id===id):null);if(id&&!old||old?.archived&&!account.canManageOthers)return;if(old&&!owner(old)&&!account.canManageOthers||assigned&&!account.canManageOthers)return;open(old?.draft?'Edit Draft':old?'Edit Shop':'List a Shop',true);
- const f=node('form','shop-editor-form'),[nw,n]=field('Shop Name','text',old?.name||'',{required:true,maxLength:70,placeholder:'Your shop name'}),[dw,d]=field('Description','textarea',old?.description||'',{required:true,maxLength:500,placeholder:'Tell players what you sell'}),[bw,b]=field('Accept Custom / Bulk Orders','checkbox',old?.bulk||old?.custom||false);
+ const f=node('form','shop-editor-form'),[nw,n]=field('Shop Name','text',old?.name||'',{required:true,maxLength:70,placeholder:'Your shop name'}),[dw,d]=field('Description','textarea',old?.description||'',{required:true,maxLength:500,placeholder:'Tell players what you sell'}),[bw,b]=field('Accept Custom/Bulk Orders','checkbox',old?.bulk||old?.custom||false);
  bw.classList.add('shop-checkbox');
  const coownerEditor=(!old||primaryOwner(old)||account.canManageOthers)?coownerFields(old,()=>old?.owner||assigned?.id||account.id):null;
  const locationEditor=locationFields(old),categoryEditor=categoryFields(old);
- add(f,shopSection('Shop Details',nw,dw),categoryEditor.box,locationEditor.box,shopSection('Orders',bw),coownerEditor?.box);const photos=[...(old?.photos||[])];const photoBox=node('div','photo-editor'),[photoW,photoInput]=field('Add Photos (Optional)','file','',{accept:'image/png,image/jpeg,image/webp',multiple:true});const photoStatus=node('p','muted','Add up to four photos. The first is your cover photo.');f.append(shopSection('Photos',photoW,photoStatus,photoBox));let photoBusy=false;
+ add(f,shopSection('Shop Details',nw,dw),categoryEditor.box,locationEditor.box,shopSection('Orders',bw),coownerEditor?.box);const photos=[...(old?.photos||[])];const photoBox=node('div','photo-editor'),[photoW,photoInput]=field('Add Photos (Optional)','file','',{accept:'image/png,image/jpeg,image/webp',multiple:true});const photoStatus=node('p','muted','Add up to 4 photos. The first is your cover photo.');f.append(shopSection('Photos',photoW,photoStatus,photoBox));let photoBusy=false;
  function renderPhotos(){photoBox.replaceChildren(...photos.map((p,k)=>{const tile=node('div');tile.append(photoImg(p),k===0?node('span','photo-cover-label','Cover Photo'):btn('Set as Cover',()=>{photos.splice(k,1);photos.unshift(p);renderPhotos()}),btn('Remove',()=>{photos.splice(k,1);renderPhotos()}));return tile}));photoInput.disabled=photos.length>=4||photoBusy}
  photoInput.onchange=async()=>{const files=[...photoInput.files];photoInput.value='';if(files.length+photos.length>4){formError(f,'You can upload up to 4 shop photos.');return}photoBusy=true;renderPhotos();try{for(const file of files){const encoded=await compressPhoto(file);if(live){const r=await fetch(api+'photo',{method:'POST',credentials:'include',headers:{'Content-Type':'image/webp'},body:await (await fetch(encoded)).blob()});const data=await r.json();if(!r.ok)throw Error(data.error||'Photo upload failed.');photos.push(data.key)}else photos.push(encoded)}}catch(e){formError(f,e.message)}finally{photoBusy=false;renderPhotos()}};renderPhotos();
  const listingsSection=shopSection('Items & Services',node('p','muted','Add items or services, then drag the handles to reorder them.'));f.append(listingsSection);
  const list=node('div','editor-list'),editors=[],toolbar=node('div','catalog-controls'),[ew,eSearch]=field('Find a Listing','search','',{placeholder:'Filter your catalog'}),count=node('small','muted'),sortStatus=node('span','sort-status');sortStatus.setAttribute('role','status');add(toolbar,ew,count);listingsSection.append(toolbar,list,sortStatus);
- function refreshEditors(){const q=normalized(eSearch.value);let shown=0;for(const x of editors){x.row.hidden=!!q&&!normalized(x.name()).includes(q);if(!x.row.hidden)shown++;x.handle.disabled=!!q||editors.length<2;x.handle.title=q?'Clear the filter to reorder listings':'Drag to reorder; use Up or Down arrow keys when focused';}count.textContent=(q?shown+' of ':'')+editors.length+' / '+MAX_ITEMS+' listings'}
+ function refreshEditors(){const q=normalized(eSearch.value);let shown=0;for(const x of editors){x.row.hidden=!!q&&!normalized(x.name()).includes(q);if(!x.row.hidden)shown++;x.handle.disabled=!!q||editors.length<2;x.handle.title=q?'Clear the filter to reorder listings':'Drag to reorder; use Up or Down arrow keys when focused';}count.textContent=(q?shown+' of ':'')+editors.length+' / '+MAX_ITEMS+' Listings'}
  function moveListing(obj,index){const from=editors.indexOf(obj);if(from<0||index===from||index<0||index>=editors.length)return false;editors.splice(from,1);editors.splice(index,0,obj);list.insertBefore(obj.row,editors[index+1]?.row||null);return true}
  function announceOrder(obj){sortStatus.textContent=(obj.name()||'New Listing')+' moved to position '+(editors.indexOf(obj)+1)+' of '+editors.length+'.'}
  let dragging=null;
@@ -830,7 +833,7 @@ function editShop(id,assigned=null){
  add(row,summary,add(node('div','editor-fields'),typeW,vanilla.box,iw,icon.box,qw,uw,paymentFields,sw,btn('Remove Listing',()=>{if(editors.length<=1&&old&&!old.draft){formError(f,'A shop needs at least one listing.');return}editors.splice(editors.indexOf(obj),1);row.remove();refreshEditors()},'market-button listing-remove')));list.append(row);typeChange()}
  (old?.items||[{}]).forEach((i,k,a)=>addItem(i,a.length<=3));refreshEditors();eSearch.oninput=refreshEditors;
  listingsSection.append(btn('+ Add Listing',()=>{eSearch.value='';addItem();refreshEditors()},'market-button'));const finish=()=>{tab=account?.canManage&&tab==='manage'?'manage':'mine';render();close()};const persist=(draft=false)=>{if(photoBusy)throw Error('Wait for photos to finish uploading.');if(!draft&&!editors.length)throw Error('Add at least one listing before publishing.');return mutate('shop.save',{draft,photos,id:old?.id,revision:old?.revision,owner_id:assigned?.id||undefined,...(coownerEditor?{coowner_ids:coownerEditor.ids()}:{}),name:n.value,description:d.value,...locationEditor.values(draft),...categoryEditor.values(draft),bulk:b.checked,custom:b.checked,items:editors.map(o=>{const {item,i,p,q,qu,s,type,u,vanilla,icon,payment,row}=o,service=type.value==='service',standard=type.value==='vanilla',choice=standard?vanilla:icon;if(!draft&&!choice.value){eSearch.value='';refreshEditors();row.open=true;choice.focus();throw Error(standard?'Choose a Minecraft item or block for every listing.':'Choose an icon for every custom item or service.')}return {id:item.id,name:o.name(),listing_kind:type.value,type:service?'service':'item',unit:service?u.value:'',item_id:standard?vanilla.value:'',icon_id:choice.value,price:service&&u.value==='Quote'?0:Number(p.value),currency_id:payment.value||'diamond',quantity:service?1:(Number(q.value)||(draft?1:0))*Number(qu.value),quantity_unit:service?1:Number(qu.value),stock:service?(s.value||'unknown'):'unknown'}})},draft?'Draft saved.':old&&!old.draft?'Shop updated.':'Shop listed.',finish)};formActions(f,old&&!old.draft?'Save Changes':'Publish Shop',()=>persist(false));f.querySelector('.form-actions').classList.add('shop-editor-actions');if(!old||old.draft){const draftButton=btn('Save Draft',async()=>{if(busy)return;draftButton.disabled=true;try{await persist(true)}catch(e){formError(f,e.message)}finally{draftButton.disabled=false}});const actions=f.querySelector('.form-actions');actions.insertBefore(draftButton,actions.lastElementChild);f.prepend(node('p','editor-intro','Save a draft and publish when your shop is ready.'))}f.addEventListener('invalid',e=>{const row=e.target.closest('details');if(row){eSearch.value='';refreshEditors();row.open=true}},true);body.append(f);
- if(old&&(primaryOwner(old)||account.canManageOthers)){const removeLabel=old.draft?'Delete Draft':'Remove Shop';const del=btn(removeLabel,()=>{open(removeLabel);body.append(node('p','',old.draft?'Delete this draft?':'Remove this shop and close its outstanding requests?'));const form=node('form');formActions(form,removeLabel,()=>mutate('shop.remove',{id:old.id,revision:old.revision},'Shop removed.'),()=>editShop(old.id));body.append(form)});del.classList.add('destructive-action');const actions=f.querySelector('.form-actions');actions.insertBefore(del,actions.children[1])}
+ if(old&&(primaryOwner(old)||account.canManageOthers)){const removeLabel=old.draft?'Delete Draft':'Remove Shop';const del=btn(removeLabel,()=>{open(removeLabel);body.append(node('p','',old.draft?'Delete this draft?':'Remove this shop and close its outstanding requests?'));const form=node('form');formActions(form,removeLabel,()=>mutate('shop.remove',{id:old.id,revision:old.revision},old.draft?'Draft deleted.':'Shop removed.'),()=>editShop(old.id));body.append(form)});del.classList.add('destructive-action');const actions=f.querySelector('.form-actions');actions.insertBefore(del,actions.children[1])}
 }
 $('#new-shop').onclick=()=>editShop();
 $('#contact-council').onclick=contactCouncil;

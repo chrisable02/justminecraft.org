@@ -514,3 +514,11 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
 .market .my-enquiries{margin-top:28px}
 @media(max-width:940px){.market .manage-shop-row{grid-template-columns:80px minmax(0,1fr)}.market .manage-shop-actions{grid-column:1/-1;justify-content:flex-start}}
 @media(max-width:740px){.market #contact-council{margin-left:0;width:100%}.market .manage-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.market .manage-nav-button{font-size:12px;padding:9px 5px}.market .manage-workspace{padding:14px}.market .manage-heading{gap:10px}.market .manage-heading h2{font-size:23px}.market .manage-heading .market-button{padding:9px 11px}.market .manage-filters{grid-template-columns:1fr;gap:8px}.market .manage-shop-row{padding:11px;gap:10px}.market .manage-workspace>.section-head{flex-wrap:wrap}.market .enquiry-row{align-items:stretch;flex-direction:column;gap:12px;padding:12px}.market .enquiry-row>.market-button{width:100%}}
+
+/* Match the existing JMC control rhythm without changing the Council workspace layout. */
+.market .manage-shop-actions .market-button{min-height:36px}
+.market .manage-nav-button:focus-visible{outline:2px solid var(--jmc-accent,#8bea35);outline-offset:3px}
+.market .stock-review-age .badge{justify-self:start}
+#market-dialog .dialog-top .close-button svg{display:block;flex:none;margin:0}
+#market-dialog .form-actions>button{min-height:44px}
+@media(max-width:480px){.market .manage-shop-actions .market-button{min-height:42px}.market .stock-review-age .badge{white-space:normal}}

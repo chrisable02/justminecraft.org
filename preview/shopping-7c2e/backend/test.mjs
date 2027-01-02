@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import worker from './worker.mjs';
-const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0020_community_applications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0021_marketplace_notification_templates.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0022_event_team_contact.sql',import.meta.url),'utf8'));
+const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;'+readFileSync(new URL('./migrations/0001_shopping.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0002_services_activity.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0003_photos_stock_units.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0004_structured_shop_details.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0005_listing_types.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0006_shop_coowners.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0007_shop_drafts.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0008_listing_order.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0009_wanted_listings.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0010_trade_currency.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0011_wanted_services.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0012_restock_notifications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0013_shopping_council.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0014_shop_archives.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0015_wanted_custom_items.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0016_management_history.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0017_restock_age.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0018_wanted_moderation.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0019_council_enquiries.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0020_community_applications.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0021_marketplace_notification_templates.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0022_event_team_contact.sql',import.meta.url),'utf8')+readFileSync(new URL('./migrations/0023_community_vouches.sql',import.meta.url),'utf8'));
 const db={prepare(query){return {bind(...params){return {async first(){return sql.prepare(query).get(...params)||null},async run(){return {meta:{changes:Number(sql.prepare(query).run(...params).changes)}}},async all(){return {results:sql.prepare(query).all(...params)}}}}}},async batch(stmts){sql.exec('BEGIN');try{const out=[];for(const s of stmts){try{out.push(await s.all())}catch(e){throw e} // SQLite all supports mutations, but report changes separately below
  }sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
 // Accurate D1 batch metadata, even for INSERT/UPDATE without RETURNING.
@@ -718,3 +718,41 @@ assert.ok((await marketplaceMessage(env,category,{shop:'@everyone',item:'**Oak L
 assert.equal(marketplacePreview('order-request','{quantity}').includes('2 stacks'),true);
 assert.equal(marketplacePreview('shop-inactive','{item}'),null);
 console.log('Marketplace templates: owner-only, draft preview, validation, revisions, safe runtime substitution and no preview Discord delivery passed');
+
+// Community vouches: one per member/month, anonymous to other players, staff-only tally.
+globalThis.fetch=async (url,init)=>{assert.equal(init.method,'GET');if(url.endsWith('/roles'))return Response.json([{id:'wl',name:'Whitelisted'}]);if(url.endsWith('/members/'+A))return Response.json({user:{id:A,username:'VerifiedOwner'},nick:'Shop Owner',roles:['wl']});if(url.endsWith('/members/'+B))return Response.json({user:{id:B,username:'VerifiedShopper'},nick:'Shopper',roles:['wl']});if(url.endsWith('/members/'+C))return Response.json({user:{id:C,username:'VerifiedOther'},nick:'Other',roles:['wl']});throw Error('Unexpected external fetch')};
+const realNow=Date.now;const fixed=Date.parse('2027-01-15T12:00:00Z');Date.now=()=>fixed;
+async function vouch(who,route,payload,expected=200,origin='https://justminecraft.org'){
+ const r=await worker.fetch(new Request(root+'vouches/'+route,{method:payload?'POST':'GET',headers:{Origin:origin,...(who?{Cookie:'jmc_session='+who}:{}),...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify(payload)}:{})}),env);const x=await r.json();assert.equal(r.status,expected,JSON.stringify(x));return x;
+}
+try{
+ const v={month:'2027-01',nominee:B,reason:'Helped our community build and welcome new players.'};
+ await vouch(null,'mine',null,401);await vouch('timeout','mine',null,403);
+ await vouch('a','inbox',null,403);await vouch('council','inbox',null,403);await vouch('eventTeam','inbox',null,403);
+ await vouch('a','submit',{...v,nominee:A},400);
+ await vouch('a','submit',{...v,month:'2026-12'},409);
+ await vouch('a','submit',v,403,'https://example.com');
+ await vouch('a','submit',{...v,reason:' '},400);
+ await vouch('a','submit',v,201);
+ await vouch('a','submit',{...v,nominee:C},409);
+ assert.equal((await vouch('a','mine')).vouch.nominee_name,'Shopper');
+ assert.equal((await vouch('b','mine')).vouch,null);
+ await vouch('b','submit',{...v,nominee:A},201);
+ await vouch('c','submit',v,201);
+ const inbox=await vouch('owner','inbox');
+ assert.equal(inbox.vouches.length,3);assert.equal(inbox.vouches.filter(x=>x.nominee_id===B).length,2);
+ assert.ok(inbox.vouches.every(x=>x.voter_name&&x.reason));
+ await vouch('owner','finalize',{month:'2027-01',nominees:[A,B]},409);
+ Date.now=()=>Date.parse('2027-02-01T04:59:59Z');assert.equal((await vouch('a','mine')).month,'2027-01');
+ Date.now=()=>Date.parse('2027-02-01T05:00:00Z');assert.equal((await vouch('a','mine')).month,'2027-02');assert.equal((await vouch('a','mine')).vouch,null);
+ await vouch('a','submit',{...v,month:'2027-02'},201);
+ await vouch('a','finalize',{month:'2027-01',nominees:[A,B]},403);
+ await vouch('owner','finalize',{month:'2027-01',nominees:[A,A]},400);
+ await vouch('owner','finalize',{month:'2027-01',nominees:[A,C]},400);
+ await vouch('owner','finalize',{month:'2027-01',nominees:[A,B]});
+ await vouch('owner','finalize',{month:'2027-01',nominees:[A,B]},409);
+ const past=await vouch('c','inbox?month=2027-01');assert.equal(past.result.first_name,'Shop Owner');assert.equal(past.result.second_name,'Shopper');assert.equal(past.result.reviewer_name,'Chrisable');
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM deliveries').get().n,beforeQueries);
+ assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM council_deliveries').get().n,beforeCouncil);
+ console.log('Community vouches: monthly Eastern rollover, one per player, privacy, no self-vouch, staff selections, immutable results, no DM delivery passed');
+}finally{Date.now=realNow;globalThis.fetch=realFetch}

@@ -507,6 +507,69 @@ async function getPhoto(env,request,k){
  return new Response(o.body,{headers:{...headers,'Content-Type':'image/webp','Cache-Control':'private,no-store','Cross-Origin-Resource-Policy':'cross-origin'}})
 }
 
+// Community recognition uses the JMC Eastern calendar, not Discord messages.
+const communityMonth=t=>{const parts=new Intl.DateTimeFormat('en-US',{year:'numeric',month:'2-digit',timeZone:'America/New_York'}).formatToParts(t);return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value};
+const validMonth=m=>{check(typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m),'Invalid month.');return m};
+async function vouchMember(env,memberId){
+ check(typeof memberId==='string'&&snow.test(memberId),'Choose a valid member.');
+ check(env.JMC_REMINDER_BOT_TOKEN&&snow.test(env.JMC_REMINDER_GUILD_ID||''),'Member verification not configured.',503);
+ const prefix='/guilds/'+env.JMC_REMINDER_GUILD_ID;
+ const [member,roles]=await Promise.all([discord(env,prefix+'/members/'+memberId),discord(env,prefix+'/roles')]);
+ check(member.user?.id===memberId&&await eligibleMember(env,member,roles),'Choose an active Whitelisted JMC member.',403);
+ return String(member.nick||member.user.global_name||member.user.username||'Member').slice(0,100);
+}
+async function communityVouchesRoute(request,env,a,route,url){
+ requirePost(a);
+ const current=communityMonth(now());
+ if(request.method==='GET'&&route==='vouches/mine'){
+  const row=await first(env,'SELECT month,nominee_name,reason,created FROM community_vouches WHERE month=? AND voter_id=?',current,a.id);
+  return json({month:current,vouch:row});
+ }
+ if(request.method==='GET'&&route==='vouches/inbox'){
+  check(a.isStaff,'Staff access required.',403);
+  const month=validMonth(url.searchParams.get('month')||current);
+  check(month<=current,'Invalid month.');
+  const months=await all(env,'SELECT DISTINCT month FROM community_vouches ORDER BY month DESC');
+  const vouches=await all(env,'SELECT nominee_id,nominee_name,voter_name,reason,created FROM community_vouches WHERE month=? ORDER BY created DESC,voter_id',month);
+  const result=await first(env,'SELECT first_id,second_id,first_name,second_name,reviewer_name,created FROM community_vouch_results WHERE month=?',month);
+  return json({month,current,months:[...new Set([current,...months.map(x=>x.month)])],vouches,result});
+ }
+ check(request.method==='POST','Not found.',404);
+ check(request.headers.get('Origin')===SITE,'Forbidden origin.',403);
+ check(request.headers.get('Content-Type')?.split(';')[0]==='application/json','JSON required.',415);
+ check(Number(request.headers.get('Content-Length')||0)<=5000,'Request too large.',413);
+ const raw=await request.text();check(raw.length<=5000,'Request too large.',413);
+ let b;try{b=JSON.parse(raw)}catch{throw new Failure(400,'Invalid JSON.')}
+ check(b&&typeof b==='object'&&!Array.isArray(b),'Invalid request.');
+ const month=validMonth(b.month);
+ if(route==='vouches/submit'){
+  check(month===current,'This month has ended. Reopen the form.',409);
+  check(typeof b.nominee==='string'&&snow.test(b.nominee)&&b.nominee!==a.id,'Choose another JMC member.');
+  const reason=text(b.reason,1000,10);
+  check(!await first(env,'SELECT 1 AS ok FROM community_vouches WHERE month=? AND voter_id=?',month,a.id),'You have already vouched this month.',409);
+  const name=await vouchMember(env,b.nominee);
+  check(communityMonth(now())===month,'This month has ended. Reopen the form.',409);
+  const changed=await run(env,'INSERT OR IGNORE INTO community_vouches(month,voter_id,voter_name,nominee_id,nominee_name,reason,created) VALUES(?,?,?,?,?,?,?)',month,a.id,a.name,b.nominee,name,reason,now());
+  check(changed.meta.changes===1,'You have already vouched this month.',409);
+  return json({submitted:true},201);
+ }
+ if(route==='vouches/finalize'){
+  check(a.isStaff,'Staff access required.',403);
+  check(month<current,'Selections open after the month ends.',409);
+  check(Array.isArray(b.nominees)&&b.nominees.length===2&&new Set(b.nominees).size===2&&b.nominees.every(x=>typeof x==='string'&&snow.test(x)),'Choose two different nominees.');
+  const [one,two]=b.nominees;
+  check(!b.nominees.includes(a.id),'A different staff member must review a selection that includes you.',403);
+  check(!await first(env,'SELECT 1 AS ok FROM community_vouch_results WHERE month=?',month),'This month has already been finalized.',409);
+  const nominated=await all(env,'SELECT DISTINCT nominee_id FROM community_vouches WHERE month=? AND nominee_id IN (?,?)',month,one,two);
+  check(nominated.length===2,'Select two nominated members.');
+  const [firstName,secondName]=await Promise.all([vouchMember(env,one),vouchMember(env,two)]);
+  const changed=await run(env,'INSERT OR IGNORE INTO community_vouch_results(month,first_id,second_id,first_name,second_name,reviewer_id,reviewer_name,created) VALUES(?,?,?,?,?,?,?,?)',month,one,two,firstName,secondName,a.id,a.name,now());
+  check(changed.meta.changes===1,'This month has already been finalized.',409);
+  return json({finalized:true});
+ }
+ throw new Failure(404,'Not found.');
+}
+
 const applicationKinds=['staff','guide','event-team'];
 const eventContactSubjects=['application','event_idea','event_question','competition','concern','other'];
 const applicationAccess=a=>({canApply:!!a?.canPost,staffAdmin:!!a?.isStaff,eventTeamAdmin:!!a?.canManageEventApplications,eventContactEnabled:true});
@@ -600,6 +663,7 @@ export default {
    if(request.method==='GET'&&route.startsWith('photo/'))return await getPhoto(env,request,route.slice(6));
    if(request.method==='POST'&&route==='photo'){check(origin===SITE,'Forbidden origin.',403);return await uploadPhoto(request,env,await session(request,env))}
    if(route==='notification-templates')return await notificationTemplatesRoute(request,env,await session(request,env));
+   if(route.startsWith('vouches/'))return await communityVouchesRoute(request,env,await session(request,env),route,url);
    if(route.startsWith('applications/'))return await applicationsRoute(request,env,await session(request,env),route,url);
    if(request.method==='GET'&&route==='state')return json(await state(env,await session(request,env)));
    if(request.method==='GET'&&route==='out-of-stock')return await outOfStockPage(env,await session(request,env),url);

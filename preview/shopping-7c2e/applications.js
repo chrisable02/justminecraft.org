@@ -3,7 +3,7 @@
 (()=>{
   'use strict';
   const api='https://auth.justminecraft.org/preview/shopping-7c2e/api/applications/';
-  const css='/preview/shopping-7c2e/applications.css?v=1';
+  const css='/preview/shopping-7c2e/applications.css?v=2';
   const styleRoot=root=>{if(!root.querySelector('link[data-jmc-app-style]')){const link=document.createElement('link');link.rel='stylesheet';link.href=css;link.dataset.jmcAppStyle='1';(root===document?document.head:root).append(link)}};
   const types={
     staff:{title:'Staff',heading:'Apply for Staff',prompt:'Tell us why you would like to join the JMC staff team and what you would bring to it.'},
@@ -90,14 +90,73 @@
       finally{busy=false;cancel.disabled=false;if(!form.isConnected){if(isEvent){cancel.textContent='Done';const view=button('View My Events',true);view.onclick=()=>{close();location.hash='mine'};const row=node('div','jmc-app-actions');row.append(cancel,view);dialog.append(row)}else dialog.append(cancel)}}
     });
   }
+  const monthLabel=m=>new Date(m+'-15T12:00:00Z').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const vouchRequest=(route,data)=>request('../vouches/'+route,data);
+  async function openVouch(from){
+    if(dialog?.open)return;trigger=from;const opening=++openGeneration;
+    const heading=node('h2','','Vouch for a Community Member');heading.id='jmc-app-heading';
+    const cancel=button('Cancel');cancel.onclick=close;
+    ensureDialog().replaceChildren(heading,status('Checking your account…'),cancel);dialog.showModal();
+    try{
+      const access=await loadAccess(true);
+      if(opening!==openGeneration||!dialog.open)return;
+      if(!access.canApply){const login=node('a','jmc-app-action primary','Log In with Discord');login.href='https://auth.justminecraft.org/login';dialog.replaceChildren(heading,status('Log in with your active Whitelisted JMC account to vouch.'),login,cancel);return}
+      const own=await vouchRequest('mine');
+      if(opening!==openGeneration||!dialog.open)return;
+      const intro=node('p','jmc-app-note',monthLabel(own.month)+' · Recognize a player who made JMC a better place this month. Staff will select two Community Figures after the month ends.');
+      if(own.vouch){cancel.textContent='Done';dialog.replaceChildren(heading,intro,node('strong','','You vouched for '+own.vouch.nominee_name+'.'),node('p','jmc-app-entry-message',own.vouch.reason),cancel);return}
+      const form=node('form','jmc-app-form'),search=node('input'),matches=node('div','jmc-vouch-matches'),selected=node('div','jmc-app-note'),reason=node('textarea'),error=status('');
+      search.type='search';search.autocomplete='off';search.maxLength=80;search.placeholder='Search for a JMC member';search.setAttribute('aria-label','Search for a JMC member');
+      matches.setAttribute('aria-live','polite');reason.required=true;reason.minLength=10;reason.maxLength=1000;reason.rows=5;reason.placeholder='How did this player contribute to JMC this month?';
+      const submit=button('Submit Vouch',true);submit.type='submit';submit.disabled=true;
+      let nominee=null,timer,searchGeneration=0;
+      function choose(m){nominee=m;selected.textContent='Selected: '+m.name;matches.replaceChildren();search.value='';submit.disabled=false}
+      search.addEventListener('input',()=>{clearTimeout(timer);const q=search.value.trim(),n=++searchGeneration;matches.replaceChildren();if(q.length<2)return;timer=setTimeout(async()=>{
+        try{const r=await request('../members?q='+encodeURIComponent(q));if(n!==searchGeneration||!form.isConnected)return;matches.replaceChildren();for(const m of r.members||[]){const b=button(m.name+(m.username?' · '+m.username:''));b.onclick=()=>{++searchGeneration;choose(m)};matches.append(b)}if(!matches.children.length)matches.append(status('No matching members.'))}
+        catch(e){if(n===searchGeneration&&form.isConnected)matches.replaceChildren(status(e.message,true))}
+      },300)});
+      const actions=node('div','jmc-app-actions');actions.append(cancel,submit);
+      form.append(wrap('Community Member',search),matches,selected,wrap('Why Are You Vouching for Them?',reason),error,actions);
+      dialog.replaceChildren(heading,intro,node('p','jmc-app-note','One private vouch per month. You cannot vouch for yourself.'),form);
+      form.onsubmit=async e=>{e.preventDefault();if(busy||!nominee)return;busy=true;submit.disabled=true;cancel.disabled=true;try{await vouchRequest('submit',{month:own.month,nominee:nominee.id,reason:reason.value});cancel.textContent='Done';dialog.replaceChildren(heading,status('Your vouch for '+nominee.name+' has been submitted. Thank you!'),cancel)}catch(e){error.textContent=e.message;error.className='jmc-app-error';submit.disabled=false}finally{busy=false;cancel.disabled=false}};
+    }catch(e){if(opening===openGeneration&&dialog.open)dialog.replaceChildren(heading,status(e.message,true),cancel)}
+  }
+  async function renderVouches(body,isCurrent,month){
+    body.replaceChildren(status('Loading community vouches…'));
+    try{
+      const data=await vouchRequest('inbox'+(month?'?month='+encodeURIComponent(month):''));
+      if(!isCurrent())return;
+      const intro=node('div','jmc-app-entry-head'),picker=node('select');
+      for(const m of data.months){const o=node('option','',monthLabel(m));o.value=m;picker.append(o)}picker.value=data.month;
+      picker.onchange=()=>{picker.disabled=true;renderVouches(body,isCurrent,picker.value)};
+      intro.append(wrap('Month',picker),node('span','jmc-app-badge',data.result?'Finalized':data.month===data.current?'Vouching Open':'Ready for Review'));
+      body.replaceChildren(intro,node('p','jmc-app-note','Vouches are private to staff. Review the reasons and select two Community Figures after the month ends.'));
+      if(data.result)body.append(node('p','jmc-app-entry-message','Selected: '+data.result.first_name+' and '+data.result.second_name+' · Reviewed by '+data.result.reviewer_name));
+      const groups=new Map();for(const v of data.vouches){if(!groups.has(v.nominee_id))groups.set(v.nominee_id,{name:v.nominee_name,rows:[]});groups.get(v.nominee_id).rows.push(v)}
+      const ranking=[...groups.entries()].sort((a,b)=>b[1].rows.length-a[1].rows.length||a[1].name.localeCompare(b[1].name));
+      body.append(node('p','jmc-app-note',data.vouches.length+' Vouches · '+ranking.length+' Nominees'));
+      const chosen=new Set();const finalize=button('Finalize Two Community Figures',true);finalize.disabled=true;
+      const mayFinalize=data.month<data.current&&!data.result;
+      for(const [id,g] of ranking){
+        const card=node('article','jmc-app-entry'),head=node('div','jmc-app-entry-head');
+        head.append(node('strong','',g.name),node('span','jmc-app-badge',g.rows.length+(g.rows.length===1?' Vouch':' Vouches')));
+        if(mayFinalize){const b=button('Select');b.setAttribute('aria-pressed','false');b.onclick=()=>{finalize.textContent='Finalize Two Community Figures';if(chosen.has(id))chosen.delete(id);else if(chosen.size<2)chosen.add(id);b.setAttribute('aria-pressed',String(chosen.has(id)));b.textContent=chosen.has(id)?'Selected':'Select';finalize.disabled=chosen.size!==2};head.append(b)}
+        const details=node('details','jmc-app-review');details.append(node('summary','','Read Vouches'));
+        for(const v of g.rows){const entry=node('div','jmc-app-history-row');entry.append(node('strong','',v.voter_name),node('small','',fmt(v.created)),node('p','',v.reason));details.append(entry)}
+        card.append(head,details);body.append(card);
+      }
+      if(!ranking.length)body.append(status('No vouches for this month yet.'));
+      if(mayFinalize&&ranking.length>=2){const message=status('');finalize.onclick=async()=>{if(finalize.textContent!=='Confirm Selection'){finalize.textContent='Confirm Selection';message.textContent='This finalizes the month. Discord roles will not be changed automatically.';return}finalize.disabled=true;try{await vouchRequest('finalize',{month:data.month,nominees:[...chosen]});if(isCurrent())renderVouches(body,isCurrent,data.month)}catch(e){message.textContent=e.message;message.className='jmc-app-error';finalize.disabled=false}};body.append(message,finalize)}
+    }catch(e){if(isCurrent())body.replaceChildren(status(e.message,true))}
+  }
   function inboxMount(mount){
     if(mount.dataset.appReady)return;mount.dataset.appReady='1';
     const mode=mount.dataset.jmcApplicationsInbox;
     if(!['staff','event-team'].includes(mode))return;
-    const options=mode==='staff'?['staff','guide']:['event-team'];
+    const options=mode==='staff'?['staff','guide','vouches']:['event-team'];
     let kind=options[0],filter='open',cursor=null,generation=0,busy=false;
     const toolbar=node('div','jmc-app-queue-tabs'),body=node('div','jmc-app-queue-body');
-    const queueButtons=options.map(k=>{const b=button(mode==='event-team'?'Event Team Messages':types[k].title+' Applications');b.onclick=()=>{kind=k;cursor=null;load(false)};toolbar.append(b);return b});
+    const queueButtons=options.map(k=>{const b=button(mode==='event-team'?'Event Team Messages':k==='vouches'?'Community Vouches':types[k].title+' Applications');b.onclick=()=>{kind=k;cursor=null;load(false)};toolbar.append(b);return b});
     const list=button('Open');const archive=button('Closed');list.onclick=()=>{filter='open';cursor=null;load(false)};archive.onclick=()=>{filter='closed';cursor=null;load(false)};
     toolbar.append(list,archive);mount.replaceChildren(toolbar,body);
     function row(x){
@@ -121,11 +180,12 @@
     async function load(append=false){
       const n=++generation;
       if(!append){body.replaceChildren(status(mode==='event-team'?'Loading messages…':'Loading applications…'));cursor=null}
-      queueButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(options[i]===kind)));list.setAttribute('aria-pressed',String(filter==='open'));archive.setAttribute('aria-pressed',String(filter==='closed'));
+      queueButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(options[i]===kind)));list.setAttribute('aria-pressed',String(filter==='open'));archive.setAttribute('aria-pressed',String(filter==='closed'));list.hidden=archive.hidden=kind==='vouches';
       try{
         const a=await loadAccess();
         if(n!==generation)return;
         if(!(mode==='staff'?a.staffAdmin:a.eventTeamAdmin)){body.replaceChildren(status('This application queue is restricted.',true));return}
+        if(kind==='vouches'){await renderVouches(body,()=>n===generation&&mount.isConnected);return}
         const params=new URLSearchParams({kind,status:filter,...(append&&cursor?{before:String(cursor.before),beforeId:cursor.beforeId}:{})});
         const data=await request('inbox?'+params);
         if(n!==generation||!mount.isConnected)return;
@@ -153,7 +213,7 @@
   function scan(){for(const root of [document,document.querySelector('#eventsRoot')?.shadowRoot].filter(Boolean)){styleRoot(root);for(const m of root.querySelectorAll('[data-jmc-applications-inbox]'))inboxMount(m);for(const m of root.querySelectorAll('[data-jmc-event-messages]'))ownMessages(m)}}
   document.addEventListener('click',e=>{
     const b=e.composedPath().find(n=>n instanceof Element&&n.matches('[data-jmc-apply]'));
-    if(b){e.preventDefault();openApplication(b.dataset.jmcApply,b)}
+    if(b){e.preventDefault();if(b.dataset.jmcApply==='vouch')openVouch(b);else openApplication(b.dataset.jmcApply,b)}
   });
   document.addEventListener('jmc:events-rendered',scan);
   document.addEventListener('jmc:staff-authorized',()=>{loadAccess(true).catch(()=>{});scan()});

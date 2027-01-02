@@ -41,7 +41,7 @@ if(!live){
  try{local=JSON.parse(localStorage.getItem(key))||JSON.parse(localStorage.getItem('jmc-shopping-demo-v2'))||seed();if(!Array.isArray(local.shops)||!Array.isArray(local.requests))local=seed();local=cleanPreviewData(local);try{localStorage.setItem(key,JSON.stringify(local))}catch{}}catch{local=seed()}
 }
 let wantedExpanded=false;
-let previewIdentity=null,account=null,serverAccount=null,state={shops:[],requests:[]},tab=['mine','incoming','requests','council','manage'].includes(new URLSearchParams(location.search).get('tab'))?new URLSearchParams(location.search).get('tab'):'browse',category='All',search='',busy=false,viewed=null;
+let previewIdentity=null,account=null,serverAccount=null,state={shops:[],requests:[]},tab=['mine','incoming','requests','manage'].includes(new URLSearchParams(location.search).get('tab'))?new URLSearchParams(location.search).get('tab'):'browse',category='All',search='',busy=false,viewed=null;
 const content=$('#market-content'),dialog=$('#market-dialog'),body=$('#dialog-body'),status=$('#market-status');
 const marketId=()=>crypto.randomUUID();
 function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n}
@@ -215,7 +215,7 @@ function render(){
   const title=tab==='manage'?'Manage Shops':tab==='mine'?'My Shops':search.trim()?'Search Results':'All Shops';
   if(tab==='browse'&&!search.trim()&&category==='All'){content.append(councilSummary(),highlights());}
   if(tab==='manage'){
-   content.append(councilPanel(true));
+   content.append(councilPanel());
    if(live&&account?.canManageOthers&&discordShopImports.some(source=>!state.shops.concat(state.archivedShops||[]).some(shop=>normalized(shop.owner_name)===normalized(source.ownerName)&&normalized(shop.name)===normalized(source.name)))){
     content.append(add(node('div','section-head'),node('p','muted','Prepared Discord shop drafts'),btn('Import Shop Drafts',importDiscordShopDrafts,'market-button')));
    }
@@ -225,8 +225,6 @@ function render(){
   else{const draft=shops.filter(x=>x.s.draft),published=shops.filter(x=>!x.s.draft);if(draft.length){content.append(section('Drafts',draft.length+' private'));const grid=node('div','shop-grid');grid.append(...draft.map(x=>card(x.s,x.items)));content.append(grid)}if(published.length){if(draft.length)content.append(section('Published Shops',published.length+' listed'));const grid=node('div','shop-grid');grid.append(...published.map(x=>card(x.s,x.items)));content.append(grid)}}
   if(tab==='manage'){const archived=state.archivedShops||[];content.append(section('Archived Shops',archived.length+' archived'));if(archived.length){const grid=node('div','shop-grid');grid.append(...archived.map(s=>card(s,s.items)));content.append(grid)}else content.append(empty('No archived shops','Archived shops can be restored at any time.'))}
   if(tab==='browse'&&(category==='All'||category==='Services'||search.trim()))content.append(wantedSection(false));
- }else if(tab==='council'){
-  content.append(councilPanel(false));
  }else if(tab==='incoming'){
   const incoming=state.requests.filter(r=>state.shops.some(s=>s.id===r.shop_id&&owner(s)));
   const active=incoming.filter(r=>['open','accepted'].includes(r.status)),history=incoming.filter(r=>!['open','accepted'].includes(r.status)&&!(r.kind==='restock'&&r.status==='declined'));
@@ -235,19 +233,18 @@ function render(){
  }else{
   const outgoing=state.requests.filter(r=>r.requester===account?.id);content.append(section('My Requests',outgoing.length+' request'+(outgoing.length===1?'':'s')));renderRequests(outgoing,false);if(account?.canPost)content.append(wantedSection(true))
  }
- if(tab!=='council')content.append(node('p','help-note','Stock reflects customer reports and owner-confirmed restocks, not live inventory. Purchases and payments take place in-game.'));
+ content.append(node('p','help-note','Stock reflects customer reports and owner-confirmed restocks, not live inventory. Purchases and payments take place in-game.'));
 }
 function councilSummary(){
  const wrap=node('section','council-summary'),rules=state.shoppingRules||{},posts=[...(state.shoppingAnnouncements||[])].sort((a,b)=>(b.updated||b.created)-(a.updated||a.created)).slice(0,2);
- const show=(target)=>{message('');tab='council';render();const el=target?document.getElementById(target):null;(el||content).scrollIntoView({block:'start',behavior:'instant'})};
  const head=add(node('div','council-summary-head'),node('h2','','Shopping District'));
  const grid=node('div','council-summary-grid');
  const excerpt=(value)=>String(value||'').replace(/&#x20;|&#32;|&nbsp;/gi,' ').replace(/\*\*/g,'').trim().replace(/\s+/g,' ');
- const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),btn('View Rules',()=>show('shopping-rules'),'council-summary-link'));
+ const rulesCard=add(node('div','council-summary-card'),add(node('div','council-summary-label'),node('h3','','Shopping Rules'),rules.updated?node('small','muted','Updated '+dateLabel(rules.updated)):null),node('p','council-summary-excerpt',excerpt(rules.body)||'No rules published yet.'),btn('View Rules',showCouncilRules,'council-summary-link'));
  const announcements=add(node('div','council-summary-card'),node('h3','','Announcements'));
  if(!posts.length)announcements.append(node('p','council-summary-excerpt','No announcements yet.'));
- for(const post of posts){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,()=>show('shopping-announcement-'+post.id),'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));announcements.append(row)}
- announcements.append(btn('View All Announcements',()=>show('shopping-announcements'),'council-summary-link'));
+ for(const post of posts){const row=add(node('div','council-summary-post'),add(node('div','council-summary-label'),btn(post.title,()=>showCouncilAnnouncements(post.id),'council-summary-link'),node('small','muted',post.updated>post.created?'Updated '+dateLabel(post.updated):dateLabel(post.created))),node('p','council-summary-excerpt',excerpt(post.body)));announcements.append(row)}
+ announcements.append(btn('View All Announcements',()=>showCouncilAnnouncements(),'council-summary-link'));
  return add(wrap,head,add(grid,rulesCard,announcements));
 }
 function normalizeCouncilRules(value){
@@ -279,29 +276,41 @@ function councilRulesDocument(value){
  }
  return out;
 }
-function councilPanel(manage){
+// Public council information is shown in the existing Shopping dialog.
+function councilRuleContent(rules){
+ const wrap=node('div','council-rule-content');
+ wrap.append(councilRulesDocument(rules.body));
+ if(rules.updated)wrap.append(add(node('small','muted market-owners'),node('span','','Updated '+dateLabel(rules.updated)),rules.author_name?playerLabel(rules.author_name,rules.author_id):null));
+ return wrap;
+}
+function councilAnnouncementCard(post,manage=false){
+ const article=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','',post.title),node('small','muted',dateLabel(post.created))),add(node('small','muted market-owners'),node('span','','By'),post.author_name?playerLabel(post.author_name,post.author_id):node('span','','Shopping Council')),node('p','council-body',post.body));
+ if(post.updated>post.created)article.append(node('small','muted','Updated '+dateLabel(post.updated)));
+ if(manage)article.append(add(node('div','council-post-actions'),btn('Edit',()=>editAnnouncement(post)),btn('Remove',()=>removeAnnouncement(post),'market-button danger')));
+ return article;
+}
+function showCouncilRules(){
+ open('Shopping Rules');body.append(councilRuleContent(state.shoppingRules||{}));
+}
+function showCouncilAnnouncements(postId){
+ open('Shopping Announcements');
+ const posts=[...(state.shoppingAnnouncements||[])].sort((a,b)=>(b.updated||b.created)-(a.updated||a.created));
+ const selected=posts.find(p=>p.id===postId);
+ if(selected){body.append(councilAnnouncementCard(selected),btn('View All Announcements',()=>showCouncilAnnouncements(),'market-button'));return}
+ const list=node('div','council-posts');
+ if(!posts.length)list.append(empty('No announcements yet','Updates from the Shopping Council will appear here.'));
+ else list.append(...posts.map(p=>councilAnnouncementCard(p)));
+ body.append(list);
+}
+function councilPanel(){
  const wrap=node('section','council-panel'),rules=state.shoppingRules||{body:'',revision:0},announcements=state.shoppingAnnouncements||[];
- if(manage){
-  wrap.append(section('Shopping Council','',btn('New Announcement',()=>editAnnouncement(),'market-button primary')));
-  wrap.append(node('p','muted','Manage Shopping District rules, announcements and shop activity. These controls apply only to Shopping.'));
- }else{
-  wrap.append(section('Shopping Council',''),node('p','council-lead','The Shopping District is managed by the Shopping Council, led by spookip.'));
- }
- const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),manage?btn('Edit Rules',()=>editRules(),'market-button'):null));
- if(!manage)rulesBox.id='shopping-rules';
- rulesBox.append(councilRulesDocument(rules.body));
- if(rules.updated)rulesBox.append(add(node('small','muted market-owners'),node('span','','Updated '+dateLabel(rules.updated)),rules.author_name?playerLabel(rules.author_name,rules.author_id):null));
+ wrap.append(section('Shopping Council','',btn('New Announcement',()=>editAnnouncement(),'market-button primary')));
+ wrap.append(node('p','muted','Manage Shopping District rules, announcements and shop activity. These controls apply only to Shopping.'));
+ const rulesBox=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','','Shopping Rules'),btn('Edit Rules',()=>editRules(),'market-button')),councilRuleContent(rules));
  wrap.append(rulesBox);
  const posts=add(node('div','council-posts'),section('Shopping Announcements',announcements.length+' '+(announcements.length===1?'post':'posts')));
- if(!manage)posts.id='shopping-announcements';
  if(!announcements.length)posts.append(empty('No announcements yet','Updates from the Shopping Council will appear here.'));
- for(const post of announcements){
-  const article=add(node('article','council-paper'),add(node('div','council-paper-header'),node('h3','',post.title),node('small','muted',dateLabel(post.created))),add(node('small','muted market-owners'),node('span','','By'),post.author_name?playerLabel(post.author_name,post.author_id):node('span','','Shopping Council')),node('p','council-body',post.body));
-  if(!manage)article.id='shopping-announcement-'+post.id;
-  if(post.updated>post.created)article.append(node('small','muted','Updated '+dateLabel(post.updated)));
-  if(manage)article.append(add(node('div','council-post-actions'),btn('Edit',()=>editAnnouncement(post)),btn('Remove',()=>removeAnnouncement(post),'market-button danger')));
-  posts.append(article);
- }
+ else posts.append(...announcements.map(p=>councilAnnouncementCard(p,true)));
  wrap.append(posts);return wrap;
 }
 function editRules(){
@@ -527,7 +536,7 @@ function editShop(id,assigned=null){
 }
 $('#new-shop').onclick=()=>editShop();
 $('#search').addEventListener('input',e=>{search=e.target.value;tab='browse';render()});
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{message('');tab=b.dataset.tab;if(live&&['incoming','requests','mine','council','manage'].includes(tab)){load().catch(e=>message(e.message,true))}else{if(!live)demoState();render()}});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{message('');tab=b.dataset.tab;if(live&&['incoming','requests','mine','manage'].includes(tab)){load().catch(e=>message(e.message,true))}else{if(!live)demoState();render()}});
 // The same Account → Staff view setting used across JMC controls Manage.
 function syncView(){
  if(live){account=shoppingAccount(serverAccount)}

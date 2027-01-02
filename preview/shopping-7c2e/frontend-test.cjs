@@ -57,3 +57,11 @@ const eligible=directory([{minecraft_name:'FlyNCry',roles:[{name:'Whitelisted'}]
 assert.deepEqual(eligible,[{id:'preview-import-flyncry',name:'FlyNCry'},{id:'existing',name:'Rapa81'}]);
 assert.ok(source.includes('await findMembers(term)'));
 console.log('Preview directory eligibility, stable identities, existing owner preservation: passed');
+
+const councilUi=source.slice(source.indexOf('function councilSummary('),source.indexOf('function editRules('));
+assert.ok(councilUi.includes("btn('View Rules',showCouncilRules"));
+assert.ok(councilUi.includes("open('Shopping Rules')"));
+assert.ok(councilUi.includes("open('Shopping Announcements')"));
+assert.ok(!source.includes("tab='council'"));
+assert.ok(!source.includes("tab==='council'"));
+console.log('Council rules and announcements open existing dialog; obsolete council page removed: passed');

@@ -342,3 +342,13 @@ html body #market-dialog label :is(input:not([type=checkbox]),select){background
   #market-dialog .dialog-top h2{font-size:20px}
   .market .market-intro::before{background:linear-gradient(180deg,#07100d 0%,#07100d calc(100% - 112px),#07100dc9 calc(100% - 65px),#07100d0a 100%),url('/assets/thumbs/s1-shopping-district.png.webp?v=3edd814d9bbb') center bottom/100% auto no-repeat}
 }
+
+/* Council information uses the existing dismissible Shopping dialog. */
+#market-dialog .council-posts{display:grid;gap:12px}
+#market-dialog .council-paper{border:1px solid var(--line);padding:16px;border-radius:12px;background:var(--panel);display:grid;gap:8px;min-width:0}
+#market-dialog .council-paper-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#market-dialog .council-paper h3,#market-dialog .council-body{overflow-wrap:anywhere}
+#market-dialog .council-body{white-space:pre-wrap;margin:0;line-height:1.7}
+#market-dialog .council-rule-content,.market .council-rule-content{display:grid;gap:12px;min-width:0}
+#market-dialog .council-paper + .market-button{margin-top:14px}
+@media(max-width:480px){#market-dialog .council-paper{padding:12px}}

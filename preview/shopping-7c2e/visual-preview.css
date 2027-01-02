@@ -150,3 +150,61 @@ html body.jmc-gallery-preview .gallery-content .filters{border-bottom:1px solid 
 /* Match Marketplace content offset below the shared photo divider. */
 html body main > .jmc-page-intro:first-child + section {padding-top:30px!important}
 @media(max-width:740px){html body main > .jmc-page-intro:first-child + section {padding-top:24px!important}}
+
+/* Shared Marketplace control language. Native controls retain keyboard, screen
+   reader and form semantics; only their appearance changes. */
+body.jmc-visual-preview {
+  --preview-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23b5c6bb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --preview-check-bg:#26392d;
+  --preview-check-border:#45604b;
+}
+html body.jmc-visual-preview :is(main,dialog) select:not([multiple]):not([size]) {
+  min-height:42px; border-radius:var(--jmc-control-radius,10px);
+  background-color:#0c1812; background-image:var(--preview-chevron)!important;
+  background-position:right 13px center!important; background-size:16px 16px!important;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check) {
+  appearance:none;-webkit-appearance:none;box-sizing:border-box;display:inline-grid;
+  place-content:center;width:20px;height:20px;min-width:20px;min-height:20px;
+  max-width:20px;flex:0 0 20px;vertical-align:middle;padding:0;
+  background:var(--preview-check-bg);border:1px solid var(--preview-check-border);
+  border-radius:3px;cursor:pointer;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check):checked {
+  background:#a4ed57;border-color:#a4ed57;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check):checked::before {
+  content:'✓';color:#142010;font:bold 17px/18px system-ui;text-align:center;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check):indeterminate::before {
+  content:'';width:10px;height:2px;background:#a4ed57;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:disabled {opacity:.55;cursor:not-allowed}
+html body.jmc-visual-preview :is(main,dialog) input[type=file] {
+  min-height:44px;max-width:100%;padding:6px;color:#b5c6bb;cursor:pointer;font-size:13px;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=file]::file-selector-button {
+  min-height:0;font:inherit;font-weight:800;
+  color:var(--jmc-accent-text,#c4ff70);background:var(--jmc-control-bg,#8bea3514);
+  border:1px solid var(--jmc-control-border,#8bea3559);border-radius:var(--jmc-control-radius,10px);
+  padding:8px 12px;margin-inline-end:10px;cursor:pointer;
+}
+html body.jmc-visual-preview :is(main,dialog) input[type=file]:disabled::file-selector-button {opacity:.55;cursor:not-allowed}
+html body.jmc-visual-preview :is(main,dialog) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]):not([type=range]):not([type=hidden]):not([type=button]):not([type=submit]),textarea) {
+  border-radius:var(--jmc-control-radius,10px);
+}
+html body.jmc-visual-preview :is(dialog[open],.modal.open,.player-profile-modal.open) {
+  overscroll-behavior:contain;
+}
+html body.jmc-visual-preview :is(dialog,.modal,.player-profile-modal) :is(.gallery-close,#profileClose,#podium-picker-close) {
+  display:inline-grid;place-items:center;line-height:1;min-width:42px;min-height:42px;padding:0;
+}
+html body.jmc-visual-preview :is(.gallery-close,#profileClose,#podium-picker-close)>svg {
+  display:block;flex:none;pointer-events:none;
+}
+@media(forced-colors:active){
+  html body.jmc-visual-preview :is(main,dialog) select:not([multiple]):not([size]){appearance:auto;background-image:none!important;padding-right:12px!important}
+  html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check){appearance:auto}
+  html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check):checked::before,
+  html body.jmc-visual-preview :is(main,dialog) input[type=checkbox]:not([role=switch]):not(.native-check):indeterminate::before{content:none}
+}

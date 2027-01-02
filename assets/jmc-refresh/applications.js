@@ -1,4 +1,4 @@
-/* Shared applications UX for the unified preview. All storage and authorization
+/* Shared JMC applications UX. All storage and authorization
    are server-side; application contents are never put in local/session storage. */
 (()=>{
   'use strict';
@@ -21,7 +21,7 @@
   async function request(route,data){
     const r=await fetch(api+route,{credentials:'include',cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})});
     const body=await r.json().catch(()=>null);
-    if(!r.ok)throw new Error(r.status===404?'Applications are not enabled on this preview yet.':body?.error||'Applications are temporarily unavailable.');
+    if(!r.ok)throw new Error(r.status===404?'Applications are temporarily unavailable. Please try again later.':body?.error||'Applications are temporarily unavailable.');
     if(!body||typeof body!=='object')throw new Error('Applications are temporarily unavailable.');
     return body;
   }
@@ -48,8 +48,8 @@
     if(!Object.hasOwn(types,kind)||dialog?.open)return;trigger=from;const opening=++openGeneration;
     ensureDialog().replaceChildren(renderHeading(kind),status('Checking your account…'));
     const cancel=button('Cancel');cancel.onclick=close;dialog.append(cancel);dialog.showModal();
-    let a,previewOnly=false;
-    try{a=await loadAccess()}catch(e){if(e.message==='Applications are not enabled on this preview yet.'){previewOnly=true;a={canApply:true}}else{if(dialog.open&&opening===openGeneration)dialog.replaceChildren(renderHeading(kind),status(e.message,true),cancel);return}}
+    let a;
+    try{a=await loadAccess()}catch(e){if(dialog.open&&opening===openGeneration)dialog.replaceChildren(renderHeading(kind),status(e.message,true),cancel);return}
     if(!dialog.open||opening!==openGeneration)return;
     const isEvent=kind==='event-team';
     if(!a.canApply){const prompt=node('div','jmc-app-history');dialog.replaceChildren(renderHeading(kind),prompt,cancel);if(window.jmcMembershipPrompt)await window.jmcMembershipPrompt(prompt,'jmc-app-action');else prompt.append(status('Active Whitelisted JMC membership required.'));return;}
@@ -63,7 +63,7 @@
     actions.append(cancel,submit);const messageField=wrap(isEvent?'Message':'Application',message);if(isEvent){subject.addEventListener('change',()=>{message.placeholder=subject.value==='application'?'Tell us why you would like to join the Event Team and the events you would enjoy organizing.':'Tell the Event Team what you need help with…'});const count=node('small','jmc-app-note','0 / 2,000 Characters');message.addEventListener('input',()=>{count.textContent=message.value.length.toLocaleString()+' / 2,000 Characters'});messageField.append(count);form.append(wrap('Subject',subject))}form.append(messageField,error,actions);
     const history=node('section','jmc-app-history');
     dialog.replaceChildren(renderHeading(kind),intro,privacy,form,history);
-    if(previewOnly||isEvent&&!a.eventContactEnabled){submit.disabled=true;error.textContent=isEvent?'Event Team messaging is awaiting the preview backend update.':'Applications are not enabled on this preview yet.';return}
+    if(isEvent&&!a.eventContactEnabled){submit.disabled=true;error.textContent='Event Team messaging is temporarily unavailable. Please try again later.';return}
     request('mine').then(r=>{
       if(!history.isConnected)return;
       const mine=(r.applications||[]).filter(x=>x.kind===kind);

@@ -1,0 +1,8 @@
+/* Use the Marketplace's genuine Minecraft inventory render atlas. */
+#jmc-stats #stats-summary .jmc-item-icon:is(.jmc-item-icon--grass-block,.jmc-item-icon--compass) {
+  background-image:url("../item-catalog-26.4.webp?v=12");
+  background-size:4800% 3600%;
+}
+/* Player head: atlas cell (43,22); clock: atlas cell (47,5). */
+#jmc-stats #stats-summary .jmc-item-icon--grass-block {background-position:91.4893617021% 62.8571428571%}
+#jmc-stats #stats-summary .jmc-item-icon--compass {background-position:100% 14.2857142857%}

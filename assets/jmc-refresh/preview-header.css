@@ -1,0 +1,9 @@
+/* The same Marketplace navigation geometry on every preview page. */
+@media(min-width:1191px) and (max-width:1390px){
+ html body header.nav .container.nav-inner .nav-links{gap:10px!important;padding-inline:4px!important}
+ html body header.nav .container.nav-inner .nav-links>a{font-size:14px!important;margin:0!important}
+}
+@media(min-width:1391px){
+ html body header.nav .container.nav-inner .nav-links{gap:clamp(19px,1.65vw,28px)!important}
+ html body header.nav .container.nav-inner .nav-links>a{margin:0!important}
+}
